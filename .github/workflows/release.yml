@@ -149,8 +149,12 @@ jobs:
         run: echo "BUILD_NUMBER=${{ steps.meta.outputs.build }}" >> "$GITHUB_ENV"
 
       # ── [5] 工具链：Rust + JDK + Android SDK/NDK + Gradle ──────────
-      - name: Install Rust toolchain (stable)
-        uses: dtolnay/rust-toolchain@stable
+      # Rust 固定 1.100.0：uniffi 0.32.0 的 `--library` 元数据提取在 rustc 1.100.1
+      # （2026-11-25）上会失败（`Invalid string data` / UNIFFI_META_*，2.2.0 首次 tag
+      # 实测），而 2.1.0 发布用的 1.100.0 正常；本地 1.92.0 也正常。升级 uniffi 前不要
+      # 改回 @stable（CI 的 stable 会随 runner 滚动）。
+      - name: Install Rust toolchain (pinned 1.100.0)
+        uses: dtolnay/rust-toolchain@1.100.0
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
 
