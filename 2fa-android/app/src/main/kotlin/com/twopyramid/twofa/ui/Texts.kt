@@ -21,6 +21,9 @@ object Texts {
     const val adaptShadersLabel = "着色器适配"
     const val adaptShadersHint = "实验功能：按目标版本改写 shaders，建议先用小体积带 shader 的包试转"
 
+    const val fixAlphaLayersLabel = "图层修复"
+    const val fixAlphaLayersHint = "默认关闭；开启后才按历史规则改写 PNG 像素；关闭时产物逐字节不变"
+
     const val deleteShadersLabel = "彻底删除 shaders"
     const val deleteShadersHint = "删掉后自定义光影不再生效，游戏用原版渲染；只在着色器导致加载失败时使用"
 

@@ -87,7 +87,7 @@ android {
         versionCode = buildNumber
         // 版本号唯一事实来源：本行 + README 徽章 + docs/compose/releases/news-<ver>.md，
         // 三者由 `python tools/set_version.py --check` 校验、`--set` 同步。
-        versionName = "2.1.0"
+        versionName = "2.2.0"
         // BUILD 同时暴露给 Compose（设置 → 关于显示 `BuildConfig.BUILD_NUMBER`）；
         // `BuildConfig.VERSION_NAME` / `VERSION_CODE` 由 AGP 按上面的字段自动生成，无需重复声明。
         buildConfigField("int", "BUILD_NUMBER", buildNumber.toString())

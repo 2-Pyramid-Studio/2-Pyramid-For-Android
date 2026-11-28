@@ -99,7 +99,7 @@ import java.util.Locale
 // ══ Convert（mapping §4 Convert）══════════════════════════════════════
 //
 // 保留 v2.1 全部业务逻辑：SAF 选包（takePersistableUriPermission）、入队快照、前台服务启动、
-// 通知权限、7 个转换开关（fix_alpha_layers 不暴露）、危险项二次确认、26.3/Bedrock 非阻塞警示、
+// 通知权限、7 个转换开关（含图层修复）、危险项二次确认、26.3/Bedrock 非阻塞警示、
 // 真进度（ProgressRepository）、结果面板 skipped/notes。
 //
 // 视觉重做点：版本选择弹窗 / 详情 sheet 全部改用统一 BrandDialog / BrandSheet 壳；
@@ -645,6 +645,13 @@ private fun ConversionOptionsSection(
         hint = Texts.adaptShadersHint,
         checked = options.adaptShaders,
         onCheckedChange = { SettingsRepository.setAdaptShaders(it) },
+    )
+    // fix_alpha_layers：默认 false；开启才改写 PNG 像素，关闭时产物逐字节不变
+    ConversionSwitchRow(
+        label = Texts.fixAlphaLayersLabel,
+        hint = Texts.fixAlphaLayersHint,
+        checked = options.fixAlphaLayers,
+        onCheckedChange = { SettingsRepository.setFixAlphaLayers(it) },
     )
     // delete_shaders：破坏性，默认 false，danger 标记 + 二次确认
     ConversionSwitchRow(
