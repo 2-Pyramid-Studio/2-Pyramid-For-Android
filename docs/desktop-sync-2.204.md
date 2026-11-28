@@ -69,6 +69,11 @@
   sha256 `c36086ab…`，内嵌 `2-Pyramid2.2.0/22000`）；binding 重新生成（接口未变）。
 - 体积：release APK 10,594,451 → **11,692,179 B（+1,097,728 B / +10.36%）**，与预估一致。
 - 独立验证报告（含构建/静态/回归/签名复核/发布清单/未验证项）：`_sync/reports/sync-2.204-verify.md`。
+- **CI 实跑**（tag `Stable-2.2.0`）：release workflow **success（5m10s）**，build workflow **success（5m30s）**；
+  CI 产物 `2-Pyramid-Android-2.2.0.apk` 11,692,179 B，CI SHA-256
+  `a7e15a9aa23f022acadde28067bdbb893aa646e99096de3b76afac6c0f1c4136`（已核对 Release 附带 `.sha256` 与
+  实际下载一致）；badging 与签名和本地产物一致（证书 `d1f93969…`）。本地与 CI 构建的字节哈希不同属预期
+  （构建路径/时间戳），签名与条目内容一致。
 
 ## 4. 发布
 
@@ -78,7 +83,23 @@
 - 签名：仓库内公开 debug keystore `tools/ci/debug.keystore`（与 2.1.0 Release 同一把，跨版本可覆盖安装）。
 - 本地/发布资产：`_sync/dist/2-Pyramid-Android-2.2.0.apk` + `.apk.sha256`
   （本地 sha256 `812cb568…45e3`，sha256sum 格式；CI 发布时由 workflow 重新构建并追加真实哈希）。
-- 发布后观察：GitHub Actions `release.yml` 结果与 CI 构建产物哈希（Release 正文末尾 + `.apk.sha256`）。
+- **已发布**：<https://github.com/realLivedInCorner/2-Pyramid-For-Android/releases/tag/Stable-2.2.0>
+  （Latest；标题 `2-Pyramid for Android Stable 2.2.0-BUILD22000`；资产 APK + `.apk.sha256`；
+  正文 = `news-2.2.0.md` + CI 实际 SHA-256 `a7e15a9a…4136`）。
+
+## 5. CI 排障记录（2.2.0 tag 首次构建失败，已修）
+
+- **现象**：tag 后 Rust 构建末尾 `uniffi-bindgen generate` 报
+  `extracting metadata for 'UNIFFI_META_CONVERT_CORE_ERROR_CONVERTERROR'` →
+  `Invalid string data` / `invalid utf-8 sequence of 1 bytes`。
+- **根因**：workflow 用无版本 `cargo install uniffi --features=cli --locked`；2026-11-28 之前 crates.io 发布了
+  **uniffi 0.33.0**，CI 装到 0.33 CLI，而仓库 `Cargo.lock` 固定 **uniffi 0.32.0** crate——CLI 与库的
+  metadata 格式不匹配，`--library` 提取失败（2.1.0 时 0.32.0 仍是最新 CLI，所以当时正常）。
+- **修复**：两个 workflow 改为 `cargo install uniffi --version 0.32.0 --features=cli --locked --force`
+  （强制覆盖缓存版本；升级 uniffi crate 时需同步修改）。期间一度尝试固定 Rust 1.100.0，已回退——
+  rustc 不是根因。
+- **结果**：build workflow、release workflow 均 success；Release 创建成功。commit 见
+  `fix(ci): pin uniffi-bindgen CLI to the crate's 0.32.0 version`。
 
 ## 5. 已知差异 / 后续
 
