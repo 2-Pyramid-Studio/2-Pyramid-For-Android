@@ -428,6 +428,11 @@ function main() {
   const src = Object.fromEntries(Object.entries(SVG_FILES).map(([key, file]) => [key, parseSvg(file)]));
   const outputs = makeOutputs(src);
 
+  // 行尾归一化：Windows 上 `core.autocrlf=true` 会把入库的 LF 生成物检出成 CRLF，
+  // 直接按字节比较会让 `--check` 在本地误报「待更新」（CI ubuntu 是 LF，不受影响）。
+  // 比较语义 = 内容一致（行尾风格不算差异）；生成物本身仍以 LF 写入。
+  const normalizeEol = (s) => s.replace(/\r\n/g, '\n');
+
   console.log('品牌源: brand/（5 个 SVG 参与生成；2 个 horizontal 与 2 个 PNG 不参与）');
   console.log(`输出目录: 2fa-android/app/src/main/res/${CHECK_ONLY ? '（--check 只校验，不写盘）' : ''}`);
 
@@ -438,7 +443,7 @@ function main() {
       const abs = join(RES, out.rel);
       mkdirSync(dirname(abs), { recursive: true });
       const old = existsSync(abs) ? readFileSync(abs, 'utf8') : null;
-      if (old === out.content) {
+      if (old !== null && normalizeEol(old) === normalizeEol(out.content)) {
         unchanged.push(out.rel);
       } else {
         writeFileSync(abs, out.content, 'utf8');
@@ -449,7 +454,7 @@ function main() {
     for (const out of outputs) {
       const abs = join(RES, out.rel);
       const old = existsSync(abs) ? readFileSync(abs, 'utf8') : null;
-      if (old === out.content) unchanged.push(out.rel);
+      if (old !== null && normalizeEol(old) === normalizeEol(out.content)) unchanged.push(out.rel);
       else changed.push(out.rel);
     }
   }
