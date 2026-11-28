@@ -76,24 +76,43 @@ val buildNumber: Int = run {
 logger.lifecycle("[2FA] versionCode = $buildNumber（from BUILD）")
 
 android {
-    namespace = "com.twopyramid.twofa"
+    namespace = "com.two.pyramid.converter"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.twopyramid.twofa"
+        applicationId = "com.two.pyramid.converter"
         minSdk = 31
         targetSdk = 37
         // 构建号来自仓库根 BUILD（见文件顶部）；发布前显式递增，不在构建时自增。
         versionCode = buildNumber
         // 版本号唯一事实来源：本行 + README 徽章 + docs/compose/releases/news-<ver>.md，
         // 三者由 `python tools/set_version.py --check` 校验、`--set` 同步。
-        versionName = "2.2.0"
+        versionName = "2.3.0"
         // BUILD 同时暴露给 Compose（设置 → 关于显示 `BuildConfig.BUILD_NUMBER`）；
         // `BuildConfig.VERSION_NAME` / `VERSION_CODE` 由 AGP 按上面的字段自动生成，无需重复声明。
         buildConfigField("int", "BUILD_NUMBER", buildNumber.toString())
 
         ndk {
             abiFilters += abiList
+        }
+    }
+
+    // ── 分发 flavor：pure（完全离线）/ net（可选更新组件）─────────────────
+    // 2.3.0 起同一版本产出两个 APK：共用 applicationId / versionCode(BUILD) / versionName /
+    // 签名，因此可互相覆盖安装（切换构建保留数据）。差异只有 net 源集与网络权限：
+    //   pure：UPDATER_ENABLED=false，src/pure/kotlin 提供空的 UpdaterEntry()，编译期无网络代码；
+    //   net ：UPDATER_ENABLED=true，src/net/AndroidManifest.xml 声明 INTERNET/REQUEST_INSTALL_PACKAGES
+    //         + FileProvider，src/net/kotlin 提供 GitHub Releases 检查/下载/sha256 校验/安装引导。
+    // 注意：加 flavor 后 `assembleDebug` 不再存在，须用 assemblePureDebug / assembleNetDebug。
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("pure") {
+            dimension = "distribution"
+            buildConfigField("boolean", "UPDATER_ENABLED", "false")
+        }
+        create("net") {
+            dimension = "distribution"
+            buildConfigField("boolean", "UPDATER_ENABLED", "true")
         }
     }
 

@@ -82,7 +82,7 @@ function Main {
     }
 
     Write-Host "[4/5] Generate Kotlin UniFFI binding via uniffi-bindgen..." -ForegroundColor Cyan
-    $bindingOut = "$AppDir\app\src\main\kotlin\com\twopyramid\twofa\uniffi"
+    $bindingOut = "$AppDir\app\src\main\kotlin\com\two\pyramid\converter\uniffi"
     if (Test-Path $bindingOut) { Remove-Item -Recurse -Force $bindingOut }
     New-Item -ItemType Directory -Force -Path $bindingOut | Out-Null
 

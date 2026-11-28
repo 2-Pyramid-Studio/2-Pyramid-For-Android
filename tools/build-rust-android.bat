@@ -29,11 +29,11 @@ REM 2fa-android\src\main\jniLibs (missing "app") so the freshly built .so was ne
 REM picked up by AGP; fixed at L1.
 set "APP_PROJECT_DIR=%APP_DIR%\app"
 set "OUT_DIR=%APP_PROJECT_DIR%\src\main\jniLibs\%ABI%"
-REM BINDING_DIR is the uniffi-bindgen output dir (a *child* of com/twopyramid/twofa/).
-REM Do NOT point it at com/twopyramid/twofa/ directly — `rmdir /s /q` below would
+REM BINDING_DIR is the uniffi-bindgen output dir (a *child* of com/two/pyramid/converter/).
+REM Do NOT point it at com/two/pyramid/converter/ directly — `rmdir /s /q` below would
 REM wipe all sibling packages (ui, service, queue, native, etc.). The binding
 REM generation only needs to refresh files under the `uniffi/` subdir.
-set "BINDING_DIR=%APP_PROJECT_DIR%\src\main\kotlin\com\twopyramid\twofa\uniffi"
+set "BINDING_DIR=%APP_PROJECT_DIR%\src\main\kotlin\com\two\pyramid\converter\uniffi"
 set "CARGO_TARGET_DIR=%RUST_CRATE_DIR%\target\android"
 
 REM Translate ABI to cargo target triple

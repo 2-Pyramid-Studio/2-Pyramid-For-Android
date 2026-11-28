@@ -8,7 +8,7 @@
 #
 # 产出:
 #   - <APP>/app/src/main/jniLibs/<ABI>/libconvert_core.so
-#   - <APP>/app/src/main/kotlin/com/twopyramid/twofa/uniffi/* (UniFFI binding)
+#   - <APP>/app/src/main/kotlin/com/two/pyramid/converter/uniffi/* (UniFFI binding)
 # ===============================================================
 set -euo pipefail
 
@@ -36,8 +36,8 @@ esac
 # 重要:cargo ndk 的 -o 参数是 base dir,它会自动追加 <ABI>/ 子目录。
 # 所以这里 OUT_DIR 不能带 ABI 后缀,否则会嵌套成 jniLibs/<ABI>/<ABI>/。
 OUT_DIR="$APP_DIR/app/src/main/jniLibs"
-# 只刷 uniffi/ 子目录,不动 com/twopyramid/twofa/ 下的其他 package
-BINDING_DIR="$APP_DIR/app/src/main/kotlin/com/twopyramid/twofa/uniffi"
+# 只刷 uniffi/ 子目录,不动 com/two/pyramid/converter/ 下的其他 package
+BINDING_DIR="$APP_DIR/app/src/main/kotlin/com/two/pyramid/converter/uniffi"
 CARGO_TARGET_DIR="$RUST_CRATE_DIR/target/android"
 
 # ── Android NDK ───────────────────────────────────────────────

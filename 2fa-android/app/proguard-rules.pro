@@ -9,7 +9,7 @@
 # -------------------------------------------------------------
 
 # ── 1. UniFFI / JNA bridge 必须保留 ─────────────────────────────
-# UniFFI 生成的 binding 在 package `uniffi.convert_core`（不是 com.twopyramid.twofa.uniffi.* ，
+# UniFFI 生成的 binding 在 package `uniffi.convert_core`（不是 com.two.pyramid.converter.uniffi.* ，
 # 目录是双 uniffi 但 package 只一个 uniffi）。R8 按 class name 匹配，所以必须用 `uniffi.**`。
 # `external fun` 里的方法名（如 uniffi_convert_core_fn_func_convert_core_version）
 # 必须在 R8 之后还叫这个名，JNA 才能在 .so 里找到对应符号。
@@ -44,9 +44,9 @@
 -keep class androidx.compose.runtime.** { *; }
 
 # ── 4. 我们的 Application + Service + Activity 全保 ─────────────
--keep class com.twopyramid.twofa.TwoFAApp { *; }
--keep class com.twopyramid.twofa.service.ZipQueueService { *; }
--keep class com.twopyramid.twofa.ui.MainActivity { *; }
+-keep class com.two.pyramid.converter.TwoFAApp { *; }
+-keep class com.two.pyramid.converter.service.ZipQueueService { *; }
+-keep class com.two.pyramid.converter.ui.MainActivity { *; }
 
 # ── 5. Kotlin Metadata（debug 崩溃栈需要） ──────────────────────
 # Compose 的 Layout Inspector / Preview 依赖 Kotlin metadata，保留即可。
