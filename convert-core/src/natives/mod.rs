@@ -79,6 +79,24 @@ pub mod drop_glint;
 #[path = "eraser/drop_blockstates.rs"]
 pub mod drop_blockstates;
 
+/// **S2-B：旧原版模型 / blockstate 指纹停用**（`drop_unmodified_legacy_models`）。
+///
+/// 1.9–1.12（format 2/3）老包常把整套原版 `models/**`、`blockstates/**` JSON 原样打包；
+/// 升到 1.13+（format ≥4）后这些"没改过的旧原版 JSON"会覆盖目标版本自己的定义 →
+/// 紫黑方块 / 错误几何 / 手持大小异常。本任务按数据表 `legacy-defaults.json` 的
+/// "规范化 JSON sha256" 指纹识别并**停用（删除）未修改的旧原版**，作者改过的保留。
+///
+/// **实现与数据契约都写在模块自己的文件头**（canonicalization 规则必须与 Python
+/// 生成器逐字一致，跨语言一致性由 `.fixtures.json` 证明）。数据表与夹具由数据队友拥有，
+/// 本模块只 `include_str!` 读取。
+///
+/// **计划位置**：不由 `conversion_maps` 决定，由
+/// `native_run::inject_legacy_models_task` 在 `Scheduler::plan` 之后注入（条件：
+/// 源 format ∈ {2,3}、目标 format ≥4 且 ≠1000），插在 Eraser 段最前。任务本身对
+/// `target<4 || target==1000` 还有二次 no-op 防御。
+#[path = "eraser/legacy_defaults.rs"]
+pub mod legacy_defaults;
+
 #[path = "native/rename_blocks_tables.rs"]
 mod rename_blocks_tables;
 
@@ -640,7 +658,23 @@ pub mod surgeon_cut_gui;
 pub mod gui_surgeon_tx;
 
 
-/// 全部试点：`(名称, 声明, 执行体)`，按阶段顺序排列（与旧管线一致）。
+/// **纹理卫生组**：三个"只改 PNG 字节"的跨版本修复任务。
+///
+/// | 任务 | Tier | 触发 | 作用 |
+/// |---|---|---|---|
+/// | `fix_mislabeled_textures` | Eraser | **始终** | 内容是 JPEG 却叫 `.png` 的贴图 → 重编码成真 PNG |
+/// | `fix_alpha_layers_in_textures` | Surgeon | 用户开关 `fix_alpha_layers` | 历史「图层修复」的 9 条像素规则 |
+/// | `fix_item_transparency` | Surgeon | 源 format ≤1 且目标 ≥2 | 清掉大面积 alpha∈{1,2} 的假透明背景 |
+///
+/// **三者的计划位置都不由 `conversion_maps.rs` 决定**：它们不绑定某条版本边，
+/// 由 `native_run::inject_hygiene_tasks` 在 `Scheduler::plan` 之后**按 tier 有序注入**
+/// （A1 插在计划最前、A7/A2 插在 Surgeon 段最前），细节见那个函数与 `hygiene.rs`。
+///
+/// **来源**：A7 的像素规则移植自本仓库 MIT 历史实现
+/// `archive/legacy-converters/textures/alpha_layers.rs`；A1/A2 按 task-8 的行为契约
+/// 从零实现（竞品 Fast-Pack 是 GPL-3.0-only，只参考行为描述，未打开其源码）。
+#[path = "hygiene.rs"]
+pub mod hygiene;
 
 /// 全部试点：`(名称, 声明, 执行体)`，按阶段顺序排列（与旧管线一致）。
 pub type PilotFn = fn(&mut Tx<'_>) -> Result<Outcome, AromError>;

@@ -1,6 +1,6 @@
 [package]
 name = "convert-core"
-version = "2.1.0"
+version = "2.2.0"
 description = "2-Pyramid for Android convert-core"
 authors = ["2-Pyramid Studio"]
 edition = "2021"

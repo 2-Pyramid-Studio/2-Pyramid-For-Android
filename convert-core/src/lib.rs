@@ -220,6 +220,10 @@ pub fn convert_zip(
         opts.convert_cit,
         opts.delete_cit,
         opts.write_gen_metadata,
+        // folder_output：Android 只出 zip（SAF 侧交付单文件；folder 输出为桌面专属边界，
+        // 见 _sync/desktop-sync-2.204-report.md §4）。引擎虽支持目录物化，但 Android
+        // 的 SAF 无法安全表达「先清空目标目录」，因此不暴露。
+        false,
     );
 
     match result {
@@ -306,7 +310,7 @@ pub fn is_dev_mode() -> bool {
     logger::GLOBAL_LOGGER.is_dev_mode()
 }
 
-/// 版本号（来自 convert-core 的 Cargo.toml，与 App versionName 对齐 2.1.0）
+/// 版本号（来自 convert-core 的 Cargo.toml，与 App versionName 对齐 2.2.0）
 #[uniffi::export]
 pub fn convert_core_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()

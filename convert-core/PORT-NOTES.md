@@ -282,3 +282,57 @@ generated_at / generator_version / generator_build）。
 - **未验证**：真机首次启动解压耗时/失败回退；依赖素材的生成任务在 ARM 设备上的像素结果（host 已验证算法一致）。
 - **顺带踩坑**：`UImageAssets.kt` 注释里写 `` `assets/UImage/**` `` 又触发 Kotlin 嵌套注释（`Unclosed comment`）；
   规则已扩展到所有 Kotlin/Rust 注释：**不要出现 `/*` 序列**。
+
+---
+
+## 11. 增量同步：桌面 2.203.0 → 2.204.0（2026-11-28，Android 2.2.0）
+
+桌面基准 `85e2368`（`release: 2.204.0 (BUILD 22040)`），9 个 commit；引擎代码 12 文件（+3,462 −49）。
+
+### 11.1 同步内容
+
+- **新模块**（直接拷贝，Android 无适配）：
+  - `natives/hygiene.rs`（1,017 行 → Android 950 行）：三个「只改 PNG 字节」的任务——
+    `fix_mislabeled_textures`（JPEG 伪装 PNG → 真 PNG，Eraser，**始终执行**）、
+    `fix_alpha_layers_in_textures`（历史 9 条像素规则，Surgeon，用户开关 `fix_alpha_layers`）、
+    `fix_item_transparency`（源 format ≤1 → 目标 ≥2，清 alpha 1–2 假透明背景，Surgeon）。
+  - `natives/eraser/legacy_defaults.rs`（+ `legacy-defaults.json` 1,033,310 B、`legacy-defaults.fixtures.json` 2,722 B）：
+    `drop_unmodified_legacy_models`——源 format 2/3 → 目标 ≥4 时按「规范化 JSON SHA-256」停用未修改的
+    旧原版 `models/**`、`blockstates/**`；作者改过/目标原生缺失的路径保留并记 note。
+  - `natives/mod.rs`、`task_registry.rs`：新任务登记（REGISTRY 90 → **94** 项）；`native_run.rs` 的
+    `inject_hygiene_tasks` / `inject_legacy_models_task` 条件注入（按 tier 插在 Eraser/Surgeon 段前）。
+- **三路合并**（base=2.203.0 / ours=Android / theirs=2.204.0）；Android 适配点逐条保留：
+  - `native_run.rs`：pipeline 进度埋点（Android `crate::progress`）；
+  - `arom/serialize.rs`：`write_zip` 输出段 1/64 抽样进度；
+  - `pack/version_converter.rs`：`ConversionOutcome`（skipped/notes/source_version）、三段进度埋点、
+    Bedrock 源报 1000；唯一冲突是 `process_zip_timed` 签名，合并为
+    `(…, write_gen_metadata, folder_output: bool) -> Result<ConversionOutcome, String>`；桌面新增的
+    folder-output 测试 helper 改为 `.map(|o| (o.output_path, o.timing))` 以适配 Android 返回类型。
+- **ZIP 输出 DEFLATE 级别 9**（`arom/serialize.rs`）：Java 目标产物容器字节变化、条目内容不变。
+- **文件夹输出**：引擎侧（`Output::Dir` / `build_folder_output_path` / `prepare_folder_output`）
+  已随版本合并，但 **Android facade 固定传 `folder_output = false`**——Android 走 SAF 交付单 zip，
+  SAF 无法安全表达桌面「先清空目标目录」语义（详见 `_sync/desktop-sync-2.204-report.md` §4）。
+  CLI `--versions` / 桌面 UI 输出形态设置不移植。
+- **版本**：`convert-core` 2.1.0 → **2.2.0**；`build.rs` 默认 `BUILD_NUMBER` 21000 → **22000**
+  （Android BUILD 口径；CI 仍由 `BUILD` 注入覆盖）。
+
+### 11.2 验证
+
+- `cargo test --lib`：**261 passed / 0 failed / 6 ignored**（2.1.0 时 220 → +41 条：hygiene/legacy/registry）；
+- `cargo test --test android_smoke`：**6 passed**；
+- `grep -ri tauri convert-core/src`：空；
+- 新 oracle（桌面 2.204.0 CLI `src-tauri/target/release/2-pyramid.exe`）：`_sync/reference/2.204.0/{no-uimage,with-uimage}`
+  15 case 重新生成；Android host runner `_sync/reference/run_host_engine_2.204.ps1` 对 no-uimage oracle
+  **15/15 PASS，unexplained=0**（含 f1→55/97、f15→55/97、TapL 55/97/1000 等）；f1 用例因新的纹理自愈
+  相对 2.203 oracle 有差异，但在**同一 2.204.0 oracle** 下为零差异，证明移植行为一致。
+- `.so`：**6,834,624 B**（2.1.0 为 5,736,688，+1,097,936 B，主要来自 1.03 MB 指纹数据表；sha256
+  `c36086ab…`，内嵌 `2-Pyramid2.2.0/22000`）；release APK **11,692,179 B**（2.1.0 10,594,451，+10.36%），
+  sha256 `812cb568…`、签名证书 `d1f93969…`（= 2.1.0 Release = 仓库 keystore）；APK 尺寸/最终发布 sha 见
+  `docs/desktop-sync-2.204.md` 与 Release。
+
+### 11.3 边界/后续
+
+- 桌面 `tools/gen-mc-reference.py` 不移植（Android 只消费生成物；数据表来源与许可在 legal 中英披露）；
+- 旧原版模型停用依赖包**自称**的 `pack_format`（2/3），填错则不注入（与桌面一致）；
+- 新行为默认开启，产物相对 2.1.0 变化属预期（纹理字节修复、zip 压缩级别、旧模型停用）；
+- 真机游戏内效果（纹理修复/旧模型让位）仍无实机验证，沿用 host 差分 + 单测证据。
