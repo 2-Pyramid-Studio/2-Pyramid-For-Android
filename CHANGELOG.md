@@ -1,6 +1,72 @@
 ## [Unreleased]
 
-> 2.1.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+> 2.2.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+
+## [2.2.0] - 2026-11-28（BUILD 22000）
+
+> 本次主题：**老包升级质量 + 纹理自愈**。转换内核同步到桌面 **2.204.0**：1.9–1.12 的旧包升级到
+> 1.13+ 时，包里未修改的旧原版模型 / 方块状态会让位给目标版本自己的资源；转换期新增纹理自检
+> （JPEG 伪装 PNG、旧包假透明背景自动修复，「图层修复」开关从死开关变回真实实现）；ZIP 改用最高
+> 压缩级别。同时把文档里指向桌面仓库的链接迁到新组织 `2-Pyramid-Studio`。
+>
+> 版本号说明：沿用 Android 独立版本线，桌面 2.204.0 的功能更新对应 Android **2.2.0 / BUILD 22000**
+> （普通 `Stable-` 更新，不是强制更新）。**相对 2.1.0 的产物变化属预期**：纹理自检与旧模型停用默认
+> 开启、ZIP 容器压缩字节不同；「图层修复」默认关闭，不开启时产物逐字节不变。
+
+### Added
+
+- **桌面 2.204.0 内核同步（旧包升级质量）**：新增原生任务 `drop_unmodified_legacy_models`：来源
+  `pack_format` 2/3（1.9–1.12）→ 目标 ≥4（1.13+）时，用「规范化 JSON 的 SHA-256」识别包里
+  **未修改的旧原版** `models/`、`blockstates/` 并在产物中停用，让目标版本加载自己的原生资源；
+  作者改过的文件、解析失败的文件、以及目标原生没有替代的路径保留并记日志。修复典型症状：
+  紫黑方块、方块几何错乱、手持物品大小/角度异常。
+  - 参考数据 `legacy-defaults.json` 随引擎源码提交：只有**包根相对路径**与**规范化 JSON 的 SHA-256**
+    （以及来源 jar 的版本 / SHA-256 / 字节数等来源元信息），**不含任何官方资源**；覆盖 legacy 2/3 的
+    模型 / 方块状态指纹与 23 个 Java 目标档位的 `target_missing`。生成脚本 `tools/gen-mc-reference.py`
+    在桌面主仓库，Android 只消费生成物（见 legal）。
+  - 边界：只覆盖来源 `pack_format` 2/3 → 目标 ≥4，并且依赖源包**自称**的 `pack_format`（填错时任务
+    no-op，与桌面一致）；将来新增 Java 目标格式需重新生成参考数据。
+- **转换期纹理自检（默认自动，无需开关）**：管线新增两个原生任务，只改 PNG 字节、不动其它条目：
+  - `fix_mislabeled_textures`（始终执行）：内容是 JPEG（magic `FF D8 FF`）却命名为 `.png` 的贴图，
+    解码后重编码为真 PNG；正常 PNG 逐字节不变。
+  - `fix_item_transparency`（源 `pack_format` ≤1 且目标 ≥2 时注入）：清理「大面积、触边、alpha=1–2」
+    的假透明背景（alpha 置 0），避免 1.9+ 物品侧面沿假矩形生成；阈值保守，不误删手绘半透明边缘。
+  - 注意：假透明清理依据包**自称**的 `pack_format` 触发；格式号填错、内容其实是新版的包，建议转换前
+    先把版本号改对。
+- **转换页「图层修复」开关（共 7 个开关）**：`ConvertScreen` 的转换选项区在「着色器适配」之后新增
+  `ConversionSwitchRow`（`Texts.fixAlphaLayersLabel` / `fixAlphaLayersHint`），接
+  `SettingsRepository.setFixAlphaLayers`；默认关，开启才改写 PNG 像素，关闭时产物逐字节不变。
+  开关状态会写入 `2pyr-gen.json` 的 `options.fix_alpha_layers`（此前恒为 `false`）。
+- **ZIP 输出最高压缩级别**：Java 目标产物对 Deflated 条目使用 `compression_level(9)`；条目内容不变，
+  容器压缩字节因此与 2.1.0 不同、体积略降（桌面同内容语料实测 41,311 → 39,730 B / −3.83%）。
+- **参考数据合规披露**：`legal/THIRD-PARTY-NOTICES.md` 与英文版补「参考数据（从官方客户端重新生成）」
+  段：Android 只提交路径 + 规范化 JSON 的 SHA-256、不含官方资源、生成器在桌面主仓库、客户端 jar 缓存
+  不随 APK 分发；Mojang 资源权利不变。
+- **发版说明**：[`docs/compose/releases/news-2.2.0.md`](docs/compose/releases/news-2.2.0.md)（Release 正文）。
+
+### Changed
+
+- **转换内核从桌面 2.203.0 → 2.204.0**：按目录级 diff 同步 `arom/` / `natives/` / `pack/` /
+  `bedrock_convert/` / `native_run.rs` / `task_registry.rs`；Android 专属适配层（runtime / logger /
+  image_utils / commands / progress）保持薄层，`grep -ri tauri convert-core/src` 仍为空。
+  **默认产物相对 2.1.0 会变**：纹理自检与旧模型停用默认开启（桌面 2.204.0 的预期行为，不是回归）。
+- **桌面仓库地址迁移**：README / legal 中指向**桌面仓库**的链接从 `realLivedInCorner/2-Pyramid` 改为
+  `2-Pyramid-Studio/2-Pyramid`。**Android 仓库自身仍在原地址**
+  `realLivedInCorner/2-Pyramid-For-Android` —— 组织迁移需要管理员权限，本次未执行，自身链接保持不变。
+- **Android 保持 zip-only 输出**：桌面 2.204.0 的文件夹输出（`--folder`）在 Android 不暴露 —— 通过
+  SAF 交付单个 zip 是既定产品路径，目录物化/清空语义与桌面「不覆盖已有目录」的契约不一致，强行做会
+  引入误删风险；CLI `--versions` 在 Android 无 CLI 亦不适用。该边界已写入 README 与发版说明。
+- **版本 / 构建号推进**：`2.1.0` / BUILD `21000` → `2.2.0` / BUILD `22000`
+  （`tools/set_version.py --set` 同步 `BUILD`、`versionName`、README 徽章）。
+- **README / legal 事实更新**：README（中英）补自动纹理自愈、旧原版模型停用、ZIP 最高压缩、图层修复
+  开关与对应限制；legal 中「与桌面 2.203.0 同源」等现行事实更新为 2.204.0，贡献指南里的开关数量改为
+  七个。
+
+### Fixed
+
+- **「图层修复」开关从空开关变为真实实现**：此前只有 bool 透传、没有任何任务实现或派发；本版引擎
+  恢复历史 9 条像素规则（zero-alpha RGB、半透明亮度/饱和度、不透明边缘邻域修正等），仅在用户开启
+  开关时注入计划。默认关 → 默认产物逐字节不变；开关打开时按历史规则改写 PNG 像素。
 
 ## [2.1.0] - 2026-11-14（BUILD 21000）
 
@@ -147,7 +213,9 @@
 
 ## 发布说明
 
-- 本版发版说明（Release 正文）：[`docs/compose/releases/news-2.1.0.md`](docs/compose/releases/news-2.1.0.md)
+- 2.2.0 发版说明（Release 正文）：[`docs/compose/releases/news-2.2.0.md`](docs/compose/releases/news-2.2.0.md)
+- 与桌面 2.204.0 的同步记录：`docs/desktop-sync-2.204.md`（本次同步的基准、清单、验证证据与已知差异）
+- 2.1.0 发版说明：[`docs/compose/releases/news-2.1.0.md`](docs/compose/releases/news-2.1.0.md)
 - 与桌面 2.203.0 的同步记录（基准、清单、验证证据、已知差异）：
   [`docs/desktop-sync-2.203.md`](docs/desktop-sync-2.203.md)、
   [`docs/desktop-sync-2.203-report.md`](docs/desktop-sync-2.203-report.md)

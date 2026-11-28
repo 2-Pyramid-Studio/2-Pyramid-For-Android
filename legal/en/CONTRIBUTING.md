@@ -2,8 +2,8 @@
 
 Thanks for your interest in **2-Pyramid for Android**! Issues and pull requests are welcome.
 
-This repository is the Android-native port of the desktop [2-Pyramid](https://github.com/realLivedInCorner/2-Pyramid):
-the conversion core (`convert-core/`, Rust) is shared with desktop 2.203.0, and the Android side is Kotlin +
+This repository is the Android-native port of the desktop [2-Pyramid](https://github.com/2-Pyramid-Studio/2-Pyramid):
+the conversion core (`convert-core/`, Rust) is shared with desktop 2.204.0, and the Android side is Kotlin +
 Jetpack Compose.
 
 ---
@@ -62,7 +62,7 @@ SKIP_RUST_BUILD=true ./gradlew :app:assembleDebug
 If you changed **Rust (convert-core)**, you must regenerate the `.so` + binding and run
 `:app:compileDebugKotlin` again. A stale generated binding usually surfaces as inscrutable JNA symbol errors.
 
-**Optional: differential check against desktop 2.203.0** (strongly recommended when conversion behaviour
+**Optional: differential check against desktop 2.204.0** (strongly recommended when conversion behaviour
 changes):
 
 ```bash
@@ -95,7 +95,7 @@ cargo run --release --example convert_cli -- \
 
 ### Rust (convert-core)
 
-- Keep the core **in sync with desktop 2.203.0**: prefer directory-level diffs against the desktop tree over
+- Keep the core **in sync with desktop 2.204.0**: prefer directory-level diffs against the desktop tree over
   ad-hoc rewrites;
 - Stay UI-framework free: **no Tauri / Windows dependencies** (`grep -ri tauri convert-core/src` must be empty);
 - Access paths through `runtime::*_dir()` (Android has no standard HOME); do not hardcode `dirs` system paths;
@@ -165,7 +165,7 @@ Please include:
 - App version and BUILD (Settings → About);
 - Android version and device model;
 - Source / target version (Java `pack_format` or Bedrock);
-- The conversion options (six toggles + naming template) you used;
+- The conversion options (seven toggles + naming template) you used;
 - Reproduction steps and expected result; recent logs are available in Settings → Developer mode (copyable).
 
 A **small, publicly shareable sample pack** makes conversion bugs much faster to fix.

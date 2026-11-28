@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-2.1.0-14171A?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-2.2.0-14171A?style=flat-square">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Android%2012%2B-3DDC84?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=flat-square">
@@ -27,12 +27,12 @@
 
 ## 中文
 
-**2-Pyramid for Android** 是桌面版 [2-Pyramid](https://github.com/realLivedInCorner/2-Pyramid) 的
-Android 原生移植。**v2.1.0** 起与桌面 **2.203.0 的 M3 / A-ROM 转换内核**同源（约 3 万行 Rust），
-剥离 Tauri shell 后通过 UniFFI 桥到 Kotlin / Jetpack Compose；界面按 **Precision Geometry** 设计语言
-重做（暖纸墨令牌、无投影发丝线、统一弹窗壳、可选强调色）。
+**2-Pyramid for Android** 是桌面版 [2-Pyramid](https://github.com/2-Pyramid-Studio/2-Pyramid) 的
+Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（约 3 万行 Rust），**v2.2.0** 已同步到
+桌面 **2.204.0**；剥离 Tauri shell 后通过 UniFFI 桥到 Kotlin / Jetpack Compose；界面按
+**Precision Geometry** 设计语言重做（暖纸墨令牌、无投影发丝线、统一弹窗壳、可选强调色）。
 
-> **版本 / 构建号**：`versionName = 2.1.0`，`versionCode` 来自仓库根 [`BUILD`](./BUILD)（当前 **21000**）。
+> **版本 / 构建号**：`versionName = 2.2.0`，`versionCode` 来自仓库根 [`BUILD`](./BUILD)（当前 **22000**）。
 > 构建只读不写 —— 发布前用 `python tools/set_version.py --set X.Y.Z --build N` 显式推进，
 > 一致性由 `python tools/set_version.py --check` 校验。**没有** `version.properties` 自动 +1。
 
@@ -40,11 +40,17 @@ Android 原生移植。**v2.1.0** 起与桌面 **2.203.0 的 M3 / A-ROM 转换�
 
 - **27 个目标** —— 26 个 Java 版本区间（1.6 → 最新 26.3 / `pack_format` 97）+ Bedrock（实验性）。
   `pack.mcmeta` 目标 ≥69 只写 `min_format`/`max_format`，并保留 `overlays` / `filter` 顶层字段。
-- **M3 / A-ROM 内核** —— 与桌面 2.203.0 同源的单一对象模型（`Pack` / `Tx` / `Layer`）与 46 个原生任务；
-  Java 目标产物直接序列化成 zip，解压并行、图片与条目表缓存。算法零重写，后续同步 = 目录级 diff。
-- **转换选项** —— 着色器适配、彻底删除 shaders（破坏性，二次确认）、1.21.4+ 物品定义升级、
-  OptiFine CIT 转换 / 彻底删除 CIT、`2pyr-gen.json` 参数记录；外加输出命名模板预设
-  （`[Ver][Name]` / `[Ver][Time]` / `[Name]` / 自定义），默认值严格对齐桌面。
+- **M3 / A-ROM 内核** —— 与桌面 2.204.0 同源的单一对象模型（`Pack` / `Tx` / `Layer`）与原生任务集；
+  Java 目标产物直接序列化成 zip（最高 DEFLATE 压缩级别），解压并行、图片与条目表缓存。
+  算法零重写，后续同步 = 目录级 diff。
+- **老包升级质量** —— 1.9–1.12（`pack_format` 2/3）旧包升级到 1.13+ 时，未修改的原版 `models/` /
+  `blockstates/` 按「规范化 JSON 的 SHA-256」识别并在产物中停用，让目标版本加载自己的资源
+  （修紫黑方块 / 几何错乱）；作者改过的文件与目标没有替代的路径保留并记录。
+- **转换期纹理自检** —— JPEG 伪装成 `.png` 的贴图自动重编码为真 PNG；1.6–1.8 旧包的 alpha 1–2
+  假透明背景自动清理（阈值保守，不误删手绘半透明边缘）。
+- **转换选项** —— 着色器适配、图层修复（默认关，开启才改写 PNG 像素）、彻底删除 shaders（破坏性，
+  二次确认）、1.21.4+ 物品定义升级、OptiFine CIT 转换 / 彻底删除 CIT、`2pyr-gen.json` 参数记录；
+  外加输出命名模板预设（`[Ver][Name]` / `[Ver][Time]` / `[Name]` / 自定义），默认值严格对齐桌面。
 - **1.21.4+ 物品定义与 OptiFine CIT** —— 旧包 `overrides` + `CustomModelData` 迁成
   `assets/<ns>/items/<name>.json`；CIT 规则转成物品定义分支（CMD、附魔名 + 等级、双手上下文、弓的多状态
   贴图），翻不了的条件如实跳过并记录。**CIT 转换默认关闭**（用户实机报告过黑紫问题，待实机验证）。
@@ -56,7 +62,8 @@ Android 原生移植。**v2.1.0** 起与桌面 **2.203.0 的 M3 / A-ROM 转换�
   强制类型）；浅色 / 深色 / 跟随系统三档主题 + 自选强调色（深色下 OKLab 42% 白混合提亮，保色相）。
 - **完全本地** —— 资源包全程在设备本地处理；**APK 未声明 `INTERNET` 权限**，无联网、无账号、无遥测、
   **无应用内自动更新**。
-- **轻量 APK** —— R8 + 资源裁剪后约 **10.2 MB**（`arm64-v8a` only；`.so` ≈ 5.5 MB）。
+- **轻量 APK** —— R8 + 资源裁剪后约 **11 MB**（`arm64-v8a` only；`.so` 内编入转换引擎与约 1 MB
+  旧版模型参考数据，相对 2.1.0 体积小幅增加）。
 - **JNA 桥接** —— UniFFI 0.32 生成的 Kotlin binding 通过 JNA 调 `.so` 中的 Rust 函数。
 
 ### ⚠️ 已知限制（请先读）
@@ -67,6 +74,13 @@ Android 原生移植。**v2.1.0** 起与桌面 **2.203.0 的 M3 / A-ROM 转换�
   SAF 输入/输出、256x/512x 大包内存与耗时仍需要真机确认。
 - **目标版本新增内容为「近似生成」**：升级时若目标版本引入了原包不存在的新方块 / 新物品，程序会从最接近
   的现有贴图按手工标定的色相/饱和度/明度参数派生近似贴图。**这些不是原版资源，与原版视觉存在差异**。
+- **默认产物相对 2.1.0 会变化**：纹理自检与旧原版模型停用默认开启（这是桌面 2.204.0 的预期行为，不是
+  回归）；ZIP 容器压缩字节也不同（条目内容逐条一致）。「图层修复」默认关闭，开启才改写 PNG 像素。
+- **旧原版模型停用有边界**：只覆盖来源 `pack_format` 2/3 → 目标 ≥4（1.9–1.12 → 1.13+），且依据源包
+  **自称**的 `pack_format` 触发（填错时该任务 no-op）；参考数据覆盖当前 23 个 Java 目标档位，将来新增
+  目标格式需重新生成（生成器在桌面主仓库，Android 只消费生成物）。
+- **Android 只输出 zip**：产物经 SAF 交付为单个 zip；桌面 2.204.0 的文件夹输出与 CLI `--versions` 是
+  桌面专属能力，未移植（SAF 目录物化语义与桌面「不覆盖已有目录」契约不一致，避免误删风险）。
 - **Bedrock 双向转换为实验性**：j2b / b2j 未完成且已知存在问题，仅用于测试；选中该目标会弹出警示。
 - **OptiFine CIT 转换默认关闭**：用户报告 1.20.1 → 1.21.9–1.21.10 转换后弓 / 钻石剑紫黑；离线 codec
   复核已修正确定的格式错误，但未实机渲染验证、原因尚未复现，故默认不生成。开启前请在游戏内验证；
@@ -76,8 +90,8 @@ Android 原生移植。**v2.1.0** 起与桌面 **2.203.0 的 M3 / A-ROM 转换�
 - **发行版默认只写 Warn / Error 日志**：Release 构建下 Info 级日志（含进度明细）不写文件；需要完整日志
   时，在设置 → 开发者模式打开后再复现。
 - **底层差异**：Android 版 `zip` 未开 `time` feature → 产物容器时间戳为 1980（内容一致；差分按条目内容
-  哈希比对，不比整 zip 字节）。桌面专属能力（更新器 / 安装器 / Overlay / Foray / 文件浏览器 / 日志脱敏 /
-  CLI 工具）未移植。
+  哈希比对，不比整 zip 字节）；ZIP 压缩级别 9 使容器压缩字节与旧版不同。桌面专属能力（更新器 / 安装器 /
+  Overlay / Foray / 文件浏览器 / 日志脱敏 / CLI 工具 / 文件夹输出）未移植。
 
 ### 🚀 快速开始
 
@@ -88,11 +102,11 @@ Android 原生移植。**v2.1.0** 起与桌面 **2.203.0 的 M3 / A-ROM 转换�
 2. 校验完整性（可选但推荐）：
 
    ```bash
-   sha256sum -c 2-Pyramid-Android-2.1.0.apk.sha256
+   sha256sum -c 2-Pyramid-Android-2.2.0.apk.sha256
    ```
 
    ```powershell
-   Get-FileHash .\2-Pyramid-Android-2.1.0.apk -Algorithm SHA256
+   Get-FileHash .\2-Pyramid-Android-2.2.0.apk -Algorithm SHA256
    ```
 
 3. 允许「安装未知应用」后侧载安装（Android 12+ / arm64-v8a；覆盖安装保留设置与历史）；
@@ -144,7 +158,7 @@ cd 2fa-android
 | 5. CI | `.github/workflows/release.yml`：校验版本 → `build-rust-android.sh` → `assembleRelease` → `sha256sum` → `gh release create` |
 
 发布资产固定为 **APK + 同名 `.apk.sha256`**，Release 标题形如
-`2-Pyramid for Android Stable 2.1.0-BUILD21000`。日常 PR / main 验证走 `build.yml`（含无 tag 的版本自检）。
+`2-Pyramid for Android Stable 2.2.0-BUILD22000`。日常 PR / main 验证走 `build.yml`（含无 tag 的版本自检）。
 
 ### 🏗️ 架构
 
@@ -200,7 +214,7 @@ cd 2fa-android
 
 ```
 2-Pyramid-For-Android/
-├── BUILD                          构建号（版本 21000；versionCode 直接读取）
+├── BUILD                          构建号（版本 22000；versionCode 直接读取）
 ├── CHANGELOG.md                   变更记录（Keep a Changelog 风格）
 ├── brand/                         Precision Geometry 矢量源 + logo-256[-white].png（README 用）
 ├── legal/                         法律文本（中英各 6 份）
@@ -229,7 +243,7 @@ cd 2fa-android
 │   ├── tests/android_smoke.rs     facade 端到端 smoke test
 │   ├── examples/convert_cli.rs    host 差分 runner（不参与 Android 构建）
 │   └── PORT-NOTES.md              移植/适配/差异记录
-├── docs/                          与桌面 2.203.0 的同步报告 / 分层方案 / 同步记录
+├── docs/                          与桌面 2.203.0 / 2.204.0 的同步报告 / 分层方案 / 同步记录
 └── LICENSE（MIT） · README.md
 ```
 
@@ -272,14 +286,14 @@ SKIP_RUST_BUILD=true ./gradlew :app:assembleDebug
 ## English
 
 **2-Pyramid for Android** is the Android-native port of the desktop
-[2-Pyramid](https://github.com/realLivedInCorner/2-Pyramid) resource-pack converter.
-Since **v2.1.0** it shares the desktop **2.203.0 M3 / A-ROM conversion core** (~30 kLOC Rust), with the Tauri
-shell stripped and the engine bridged into Kotlin / Jetpack Compose via UniFFI. The UI follows the
-**Precision Geometry** design language — warm-paper ink tokens, no default shadows (1dp hairlines), a single
-dialog shell, and a user-selectable accent color.
+[2-Pyramid](https://github.com/2-Pyramid-Studio/2-Pyramid) resource-pack converter.
+Since **v2.1.0** it shares the desktop M3 / A-ROM conversion core (~30 kLOC Rust); **v2.2.0** syncs it to desktop
+**2.204.0**, with the Tauri shell stripped and the engine bridged into Kotlin / Jetpack Compose via UniFFI. The UI
+follows the **Precision Geometry** design language — warm-paper ink tokens, no default shadows (1dp hairlines), a
+single dialog shell, and a user-selectable accent color.
 
-> **Version / build number**: `versionName = 2.1.0`; `versionCode` comes from the repository-root
-> [`BUILD`](./BUILD) file (currently **21000**). Builds are read-only — a release explicitly advances it with
+> **Version / build number**: `versionName = 2.2.0`; `versionCode` comes from the repository-root
+> [`BUILD`](./BUILD) file (currently **22000**). Builds are read-only — a release explicitly advances it with
 > `python tools/set_version.py --set X.Y.Z --build N`, and `python tools/set_version.py --check` verifies
 > consistency. There is **no** `version.properties` auto-increment.
 
@@ -287,12 +301,20 @@ dialog shell, and a user-selectable accent color.
 
 - **27 targets** — 26 Java version ranges (1.6 → latest 26.3 / `pack_format` 97) + Bedrock (experimental).
   `pack.mcmeta` for targets ≥69 writes only `min_format`/`max_format` while preserving `overlays` / `filter`.
-- **M3 / A-ROM core** — the same single object model (`Pack` / `Tx` / `Layer`) and 46 native tasks as desktop
-  2.203.0; Java-target output is streamed straight to zip, with parallel extraction and image/entry-table
-  caching. No algorithm rewrites; future syncs are directory-level diffs.
-- **Conversion options** — shader adaptation, delete shaders (destructive, double-confirmed), 1.21.4+ item
-  definition upgrade, OptiFine CIT conversion / delete CIT, `2pyr-gen.json` metadata, plus output naming
-  template presets (`[Ver][Name]` / `[Ver][Time]` / `[Name]` / custom). Defaults strictly aligned with desktop.
+- **M3 / A-ROM core** — the same single object model (`Pack` / `Tx` / `Layer`) and native task set as desktop
+  2.204.0; Java-target output is streamed straight to zip (max DEFLATE level), with parallel extraction and
+  image/entry-table caching. No algorithm rewrites; future syncs are directory-level diffs.
+- **Legacy pack upgrade quality** — for 1.9–1.12 packs (`pack_format` 2/3) upgraded to 1.13+, unmodified
+  vanilla `models/` / `blockstates/` are recognised by canonical-JSON SHA-256 and retired from the output so the
+  target version loads its own assets (fixes purple/black blocks and geometry glitches); author-modified files
+  and paths without a target replacement are kept and reported.
+- **Conversion-time texture self-healing** — JPEG files disguised as `.png` are re-encoded as real PNGs, and
+  fake alpha 1–2 backgrounds in 1.6–1.8 packs are cleaned up (conservative thresholds; hand-drawn translucent
+  edges are not touched).
+- **Conversion options** — shader adaptation, layer fix (off by default; rewrites PNG pixels only when enabled),
+  delete shaders (destructive, double-confirmed), 1.21.4+ item definition upgrade, OptiFine CIT conversion /
+  delete CIT, `2pyr-gen.json` metadata, plus output naming template presets (`[Ver][Name]` / `[Ver][Time]` /
+  `[Name]` / custom). Defaults strictly aligned with desktop.
 - **1.21.4+ item definitions and OptiFine CIT** — legacy `overrides` + `CustomModelData` migrate to
   `assets/<ns>/items/<name>.json`; CIT rules become item-definition branches (CMD, enchantment name + level,
   hand contexts, bow state textures); conditions that cannot be expressed exactly are skipped and reported.
@@ -308,7 +330,8 @@ dialog shell, and a user-selectable accent color.
   42% white while preserving hue).
 - **Fully local** — packs never leave the device; the APK declares **no `INTERNET` permission** — no network,
   no account, no telemetry, **no in-app auto-update**.
-- **Tiny APK** — ~**10.2 MB** after R8 + resource shrinking (`arm64-v8a` only; `.so` ≈ 5.5 MB).
+- **Tiny APK** — ~**11 MB** after R8 + resource shrinking (`arm64-v8a` only; the `.so` bundles the engine
+  plus ~1 MB of legacy-model reference data, a small increase over 2.1.0).
 - **JNA bridge** — the UniFFI 0.32 generated Kotlin binding calls into the Rust `.so` via JNA.
 
 ### ⚠️ Known Limitations (read first)
@@ -322,6 +345,16 @@ bugs to be fixed:
 - **New content in newer target versions is approximated**: blocks/items introduced by the target version but
   absent from your pack are derived from the closest existing texture using hand-calibrated HSV parameters.
   **These are not vanilla assets and will differ visually.**
+- **Default output changes versus 2.1.0**: texture self-healing and legacy-model retirement are on by default
+  (expected desktop 2.204.0 behaviour, not a regression), and ZIP container compressed bytes differ (per-entry
+  contents are identical). "Layer fix" is off by default; PNG pixels are rewritten only when enabled.
+- **Legacy-model retirement has boundaries**: it only covers source `pack_format` 2/3 → target ≥4 (1.9–1.12 →
+  1.13+), is triggered by the `pack_format` the source pack **declares** (a wrong value makes the task a no-op),
+  and the reference data covers the current 23 Java target tiers — new target formats require regenerating it
+  (the generator lives in the desktop repository; Android only consumes the generated artifact).
+- **ZIP-only output on Android**: the result is delivered as a single zip through SAF; desktop 2.204.0's folder
+  output and CLI `--versions` are desktop-only and are not ported (SAF directory materialisation semantics do
+  not match the desktop "never overwrite an existing directory" contract, which would risk data loss).
 - **Bedrock conversion is experimental**: j2b / b2j are incomplete and known to be broken — testing only;
   selecting that target shows a warning.
 - **OptiFine CIT conversion is off by default**: users reported purple/black bow and diamond-sword models after
@@ -334,9 +367,9 @@ bugs to be fixed:
 - **Release builds log Warn / Error only**: Info-level logs (including progress details) are not written in
   release builds; enable **Settings → Developer mode** first if you need full logs.
 - **Under the hood**: Android's `zip` has no `time` feature, so output container timestamps are 1980 (contents
-  are identical; diffs compare per-entry content hashes, not whole-zip bytes). Desktop-only capabilities
-  (updater / installer / overlay projects / Foray / in-app file browser / log redaction / CLI tools) are not
-  ported.
+  are identical; diffs compare per-entry content hashes, not whole-zip bytes), and DEFLATE level 9 changes
+  compressed bytes versus older releases. Desktop-only capabilities (updater / installer / overlay projects /
+  Foray / in-app file browser / log redaction / CLI tools / folder output) are not ported.
 
 ### 🚀 Quick Start
 
@@ -347,7 +380,7 @@ bugs to be fixed:
 2. Verify integrity (recommended):
 
    ```bash
-   sha256sum -c 2-Pyramid-Android-2.1.0.apk.sha256
+   sha256sum -c 2-Pyramid-Android-2.2.0.apk.sha256
    ```
 
 3. Allow "install unknown apps" and sideload it (Android 12+, arm64-v8a). Installing over an older version
@@ -403,7 +436,7 @@ cd 2fa-android
 | 5. CI | `.github/workflows/release.yml`: verify version → `build-rust-android.sh` → `assembleRelease` → `sha256sum` → `gh release create` |
 
 Release assets are always **APK + same-named `.apk.sha256`**, with titles like
-`2-Pyramid for Android Stable 2.1.0-BUILD21000`. PR / main validation runs in `build.yml` (including a
+`2-Pyramid for Android Stable 2.2.0-BUILD22000`. PR / main validation runs in `build.yml` (including a
 tag-less version self-check).
 
 ### 🏗️ Architecture
@@ -417,7 +450,7 @@ Android (Kotlin / Compose)
   native/    RustNative (UniFFI bridge + progress callbacks)
         │ UniFFI 0.32 + JNA
         ▼
-convert-core/ (Rust crate, same source as desktop 2.203.0)
+convert-core/ (Rust crate, same source as desktop 2.204.0)
   lib.rs    UniFFI facade: ConvertOptions / ConvertRequest / ConvertReport / ConvertProgress / convert_zip
   arom/     A-ROM object model + engine (BFS scheduler / version edges)
   natives/  46 native conversion tasks (eraser/architect/surgeon/reverse)
@@ -455,7 +488,7 @@ convert-core/ (Rust crate, same source as desktop 2.203.0)
 
 ```
 2-Pyramid-For-Android/
-├── BUILD                          build number (currently 21000; read by versionCode)
+├── BUILD                          build number (currently 22000; read by versionCode)
 ├── CHANGELOG.md                   changelog (Keep a Changelog style)
 ├── brand/                         Precision Geometry vector sources + logo-256[-white].png
 ├── legal/                         legal documents (6 Chinese + 6 English)
@@ -476,7 +509,7 @@ convert-core/ (Rust crate, same source as desktop 2.203.0)
 │   ├── tests/android_smoke.rs     end-to-end facade smoke test
 │   ├── examples/convert_cli.rs    host-side differential runner (not part of the Android build)
 │   └── PORT-NOTES.md              port/adaptation notes
-├── docs/                          desktop 2.203.0 sync report / layered plan / sync record
+├── docs/                          desktop 2.203.0 / 2.204.0 sync reports / layered plan / sync records
 └── LICENSE (MIT) · README.md
 ```
 

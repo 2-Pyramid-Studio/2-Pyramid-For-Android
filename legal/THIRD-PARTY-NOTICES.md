@@ -1,6 +1,6 @@
 # 第三方组件声明 / Third-Party Notices
 
-**生效日期：** 2026-11-14
+**生效日期：** 2026-11-28
 
 2-Pyramid for Android 包含若干第三方开源组件。这些组件按其**各自许可证**提供；本声明仅作汇总，
 完整文本以各组件仓库 / `Cargo.lock` / `gradle/libs.versions.toml` 为准。
@@ -66,8 +66,16 @@
 - **Minecraft** 的名称、商标与游戏内行为归 Mojang Studios / Microsoft 所有。本软件**不包含**
   Minecraft 客户端或官方资源包；转换对象为你自己合法持有的资源包。
 - 转换过程中生成的贴图衍生自**你导入的**资源包，著作权仍归原权利人。
+- **参考数据（从官方客户端重新生成）**：转换规则需要「旧原版模型/方块状态的规范化指纹」等参考数据。
+  这些数据由**桌面主仓库** [`2-Pyramid`](https://github.com/2-Pyramid-Studio/2-Pyramid) 的生成脚本
+  （`tools/gen-mc-reference.py`）从**官方 Minecraft Java 客户端 jar / Mojang 官方版本清单**重新生成；
+  Android 仓库只消费生成物：引擎源码（`convert-core/`）内随附的 `legacy-defaults.json` 仅包含
+  **包根相对路径**与**规范化 JSON 的 SHA-256**（以及来源 jar 的版本 / SHA-256 / 字节数等来源元信息），
+  **不包含、不分发任何官方纹理、模型、音效或其它游戏资源文件**。它用于识别「未修改的原版文件」，
+  在目标版本已有同一路径时让这些文件让位；Android 不包含该生成脚本，也不联网下载客户端 jar。
+  Minecraft 官方资源仍归 Mojang Studios / Microsoft 所有，使用本软件不授予任何官方资源的分发权。
 - **`UImage` 参照素材**：APK 内置 80 张 PNG（约 0.56 MB，`2fa-android/app/src/main/assets/UImage/`），
-  来自维护者桌面项目 [2-Pyramid](https://github.com/realLivedInCorner/2-Pyramid) 的对应目录，
+  来自维护者桌面项目 [2-Pyramid](https://github.com/2-Pyramid-Studio/2-Pyramid) 的对应目录，
   用于「用原版风格素材生成/叠加贴图」类任务。其中涉及 Minecraft 材质的内容，权利归其权利人所有；
   本项目**不主张**著作权，仅作转换参照。若权利人认为分发方式不妥，请通过 Issues 联系维护者，我们会
   评估移除。
@@ -95,4 +103,6 @@ LGPL-2.1-or-later OR Apache-2.0, used here under Apache-2.0). See `convert-core/
 `2fa-android/gradle/libs.versions.toml` for the authoritative dependency lists. Minecraft branding belongs to
 Mojang/Microsoft; we ship no official game assets. The bundled `UImage` reference assets come from the
 maintainer's desktop project, are used only as conversion reference material, and no ownership is claimed
-over the underlying Minecraft-derived content.
+over the underlying Minecraft-derived content. The reference table `legacy-defaults.json` ships only
+pack-relative paths and canonical-JSON SHA-256 digests; its generator lives in the desktop repository and is
+not part of the Android app.

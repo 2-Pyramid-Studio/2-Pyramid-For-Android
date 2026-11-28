@@ -2,8 +2,8 @@
 
 感谢你对 **2-Pyramid for Android** 的兴趣！欢迎 Issue 与 Pull Request。
 
-本仓库是桌面版 [2-Pyramid](https://github.com/realLivedInCorner/2-Pyramid) 的 Android 原生移植：
-转换内核（`convert-core/`，Rust）与桌面 2.203.0 同源，Android 侧是 Kotlin + Jetpack Compose。
+本仓库是桌面版 [2-Pyramid](https://github.com/2-Pyramid-Studio/2-Pyramid) 的 Android 原生移植：
+转换内核（`convert-core/`，Rust）与桌面 2.204.0 同源，Android 侧是 Kotlin + Jetpack Compose。
 
 ---
 
@@ -61,7 +61,7 @@ SKIP_RUST_BUILD=true ./gradlew :app:assembleDebug
 改到 **Rust（convert-core）** 时，必须重新生成 `.so` + binding，并再跑一次
 `:app:compileDebugKotlin` —— 生成物与 Rust 源码不一致时，问题会以很难排查的 JNA 符号错误出现。
 
-**可选：与桌面 2.203.0 的产物差分**（改动转换行为时强烈建议）：
+**可选：与桌面 2.204.0 的产物差分**（改动转换行为时强烈建议）：
 
 ```bash
 cd convert-core
@@ -92,7 +92,7 @@ cargo run --release --example convert_cli -- \
 
 ### Rust（convert-core）
 
-- 与桌面 2.203.0 **同源**：改引擎时优先对齐桌面同路径文件做目录级 diff，不要凭感觉重写；
+- 与桌面 2.204.0 **同源**：改引擎时优先对齐桌面同路径文件做目录级 diff，不要凭感觉重写；
 - 完全独立于 UI 框架：**不允许**引入 Tauri / Windows 依赖（`grep -ri tauri convert-core/src` 必须为空）；
 - 路径一律走 `runtime::*_dir()`（Android 没有标准 HOME），不要硬编码 `dirs` 系统目录；
 - 新代码避免在非测试路径新增 `unwrap()` / `expect()`；
@@ -153,7 +153,7 @@ docs: sync legal documents with Android distribution facts
 - 应用版本与 BUILD（设置 → 关于）；
 - Android 版本与设备型号；
 - 源包版本 / 目标版本（Java `pack_format` 或 Bedrock）；
-- 转换选项（六个开关与命名模板）的勾选情况；
+- 转换选项（七个开关与命名模板）的勾选情况；
 - 复现步骤与期望结果；设置 → 开发者模式里可查看最近日志（可复制）。
 
 转换类问题若能提供**可公开的小样例包**，修复会快很多。
