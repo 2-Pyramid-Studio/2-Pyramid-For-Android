@@ -144,19 +144,27 @@ jobs:
       - name: Build convert-core (Rust → .so + Kotlin binding)
         run: bash tools/build-rust-android.sh arm64-v8a
 
-      # ── [8] Gradle assembleDebug ─────────────────────────────
-      - name: Build debug APK
+      # ── [8] Gradle assembleDebug（pure + net 两个 flavor）─────
+      - name: Build debug APKs (pure + net)
         working-directory: 2fa-android
         env:
           # 关掉 Gradle 的更新检查,加速
           GRADLE_OPTS: "-Dorg.gradle.daemon=false"
-        run: bash ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: bash ./gradlew :app:assemblePureDebug :app:assembleNetDebug --no-daemon --stacktrace
 
-      # ── [9] 上传 APK 作为 artifact ───────────────────────────
-      - name: Upload debug APK
+      # ── [9] 上传两个 APK 作为 artifact ───────────────────────
+      - name: Upload pure debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-${{ github.sha }}
-          path: 2fa-android/app/build/outputs/apk/debug/*.apk
+          name: app-debug-pure-${{ github.sha }}
+          path: 2fa-android/app/build/outputs/apk/pure/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload net debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-net-${{ github.sha }}
+          path: 2fa-android/app/build/outputs/apk/net/debug/*.apk
           if-no-files-found: error
           retention-days: 7

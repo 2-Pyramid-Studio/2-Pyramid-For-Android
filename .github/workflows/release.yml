@@ -124,7 +124,8 @@ jobs:
             echo "news=$news"
             echo "title=$title"
             echo "is_beta=$is_beta"
-            echo "apk_name=2-Pyramid-Android-${version}.apk"
+            echo "apk_pure_name=2-Pyramid-Android-${version}-pure.apk"
+            echo "apk_net_name=2-Pyramid-Android-${version}-net.apk"
           } >> "$GITHUB_OUTPUT"
 
           echo "tag=$tag  版本=$version  渠道=$channel  BUILD=$build"
@@ -221,43 +222,59 @@ jobs:
       - name: Build convert-core (Rust → .so + Kotlin binding)
         run: bash tools/build-rust-android.sh arm64-v8a
 
-      # ── [8] assembleRelease ───────────────────────────────────────
+      # ── [8] assembleRelease（pure + net 两个 flavor）───────────────
       # 发行 APK 的签名密钥是**仓库内公开的 debug keystore** `tools/ci/debug.keystore`
       # （alias/password 为 Android 标准 debug 值，见 app/build.gradle.kts）：CI 与本地
       # 共用同一把密钥，跨版本签名稳定、可覆盖安装；它不是商店发行密钥，完整性以
       # Release 附带的 .apk.sha256 为准（legal/SECURITY.md）。因此这里**不需要**现场生成密钥。
-      - name: Build release APK (signed with the project debug keystore)
+      #
+      # 两个产物：
+      #   pure — 无 INTERNET 权限、无 updater 代码（完全离线，与 2.2.0 行为一致）；
+      #   net  — 带可选更新组件（设置页「检查更新」→ GitHub Releases → sha256 校验 →
+      #          系统安装器由用户确认；不自动安装）。updater 只在 `src/net` 源集。
+      # 两者同 applicationId/versionCode/签名，可互相覆盖安装（切换构建保留数据）。
+      - name: Build release APKs (pure + net, project debug keystore)
         working-directory: 2fa-android
         env:
           GRADLE_OPTS: "-Dorg.gradle.daemon=false"
-        run: bash ./gradlew :app:assembleRelease --no-daemon --stacktrace
+        run: bash ./gradlew :app:assemblePureRelease :app:assembleNetRelease --no-daemon --stacktrace
 
-      # ── [9] 重命名 + 计算 SHA-256 ──────────────────────────────────
+      # ── [9] 重命名 + 计算 SHA-256（两个产物各一份）─────────────────
       # 资产名带版本号（不是 versionCode），用户下载后能直接看出是哪个版本；
       # 校验文件用 sha256sum 标准格式 `<hash>  <filename>`，`sha256sum -c` 可直接验。
-      - name: Rename APK and compute SHA-256
+      - name: Rename APKs and compute SHA-256
         id: pack
         shell: bash
         run: |
           set -euo pipefail
-          src_dir="2fa-android/app/build/outputs/apk/release"
-          apk="$(find "$src_dir" -maxdepth 1 -name '*.apk' -print -quit)"
-          if [[ -z "$apk" ]]; then
-            echo "::error::$src_dir 下没有找到 release APK"
-            ls -la "$src_dir" 2>/dev/null || true
-            exit 1
-          fi
-
+          apk_root="2fa-android/app/build/outputs/apk"
           mkdir -p dist
-          name="${{ steps.meta.outputs.apk_name }}"
-          cp "$apk" "dist/$name"
-          ( cd dist && sha256sum "$name" > "$name.sha256" )
-
-          echo "apk=dist/$name" >> "$GITHUB_OUTPUT"
-          echo "sha=dist/$name.sha256" >> "$GITHUB_OUTPUT"
+          for flavor in pure net; do
+            src_dir="$apk_root/$flavor/release"
+            apk="$(find "$src_dir" -maxdepth 1 -name '*.apk' -print -quit)"
+            if [[ -z "$apk" ]]; then
+              echo "::error::$src_dir 下没有找到 $flavor release APK"
+              ls -la "$src_dir" 2>/dev/null || true
+              exit 1
+            fi
+            if [[ "$flavor" == "pure" ]]; then
+              name="${{ steps.meta.outputs.apk_pure_name }}"
+            else
+              name="${{ steps.meta.outputs.apk_net_name }}"
+            fi
+            cp "$apk" "dist/$name"
+            ( cd dist && sha256sum "$name" > "$name.sha256" )
+            if [[ "$flavor" == "pure" ]]; then
+              echo "pure_apk=dist/$name" >> "$GITHUB_OUTPUT"
+              echo "pure_sha=dist/$name.sha256" >> "$GITHUB_OUTPUT"
+            else
+              echo "net_apk=dist/$name" >> "$GITHUB_OUTPUT"
+              echo "net_sha=dist/$name.sha256" >> "$GITHUB_OUTPUT"
+            fi
+          done
           ls -l dist
           echo "--- sha256 ---"
-          cat "dist/$name.sha256"
+          cat dist/*.sha256
 
       # ── [10] 创建 GitHub Release ───────────────────────────────────
       # 资产只发 APK + 同名 .sha256（应用内没有自动更新，用户手动下载侧载）。
@@ -287,24 +304,29 @@ jobs:
             args+=(--latest)
           fi
 
-          # Release 正文 = 仓库内 news 文件 + **本次 CI 构建产物的真实 SHA-256**。
+          # Release 正文 = 仓库内 news 文件 + **本次 CI 构建产物的真实 SHA-256**（两个 flavor）。
           # （本地产物与 CI 产物的哈希天然不同；校验值以实际发布的资产为准，
-          #   同时仍有同名 `.apk.sha256` 资产可 `sha256sum -c`。）
+          #   同时仍有各自的 `.apk.sha256` 资产可 `sha256sum -c`。net 版 updater
+          #   下载资产后会重新计算 SHA-256 并与同 Release 的 `.sha256` 比对。）
           notes="$RUNNER_TEMP/release-notes.md"
-          sha_hex="$(awk '{print $1}' "${{ steps.pack.outputs.sha }}")"
+          pure_sha_hex="$(awk '{print $1}' "${{ steps.pack.outputs.pure_sha }}")"
+          net_sha_hex="$(awk '{print $1}' "${{ steps.pack.outputs.net_sha }}")"
           {
             cat "${{ steps.meta.outputs.news }}"
             echo ""
             echo "---"
             echo ""
-            echo "**本次 CI 构建产物 SHA-256**（\`${{ steps.meta.outputs.apk_name }}\`）："
+            echo "**本次 CI 构建产物 SHA-256**："
             echo ""
-            echo "\`$sha_hex\`"
+            echo "- \`${{ steps.meta.outputs.apk_pure_name }}\`（纯净版，无网络）：\`$pure_sha_hex\`"
+            echo "- \`${{ steps.meta.outputs.apk_net_name }}\`（网络版，含可选更新）：\`$net_sha_hex\`"
           } > "$notes"
 
           gh "${args[@]}" --notes-file "$notes" \
-            "${{ steps.pack.outputs.apk }}" \
-            "${{ steps.pack.outputs.sha }}"
+            "${{ steps.pack.outputs.pure_apk }}" \
+            "${{ steps.pack.outputs.pure_sha }}" \
+            "${{ steps.pack.outputs.net_apk }}" \
+            "${{ steps.pack.outputs.net_sha }}"
 
       # ── [11] 步骤摘要（给人看的发布回执）──────────────────────────
       - name: Write release summary
@@ -316,6 +338,6 @@ jobs:
             echo "- tag：\`${{ github.ref_name }}\`（渠道前缀 ${{ steps.meta.outputs.channel }}）"
             echo "- BUILD：\`${{ steps.meta.outputs.build }}\`（versionCode，取自仓库根 BUILD）"
             echo "- 正文：\`${{ steps.meta.outputs.news }}\`"
-            echo "- 资产：\`${{ steps.meta.outputs.apk_name }}\` + 同名 \`.sha256\`"
-            echo "- 本仓库**没有应用内自动更新**；升级 = 手动下载新 APK 侧载覆盖。"
+            echo "- 资产：\`${{ steps.meta.outputs.apk_pure_name }}\` + \`.sha256\`、\`${{ steps.meta.outputs.apk_net_name }}\` + \`.sha256\`"
+            echo "- pure = 完全离线（无 INTERNET）；net = 可选更新（手动检查 → sha256 校验 → 系统安装器确认，不自动安装）。"
           } >> "$GITHUB_STEP_SUMMARY"
