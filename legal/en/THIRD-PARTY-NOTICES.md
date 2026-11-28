@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-**Effective date:** 2026-11-28
+**Effective date:** 2026-11-29
 
 2-Pyramid for Android includes several third-party open-source components. They are provided under their
 **respective licenses**; this notice is a summary only, and the authoritative texts are the components'
@@ -56,6 +56,13 @@ remains MIT.
 > JNA is dual-licensed; this project uses it under the **Apache-2.0** option and ships the Android native
 > library `libjnidispatch.so` extracted from the `jna-platform` AAR. For LGPL terms / relinking information,
 > see the JNA upstream repository.
+
+### Update component (net build only)
+
+The updater inside the net build is **not a third-party SDK**: it calls the **public GitHub Releases REST API**
+(`api.github.com`) directly and downloads Release assets from `github.com` / `objects.githubusercontent.com`,
+using Android platform APIs (`HttpURLConnection` and `org.json`). It therefore adds **no runtime
+dependencies** — the table above remains the complete list; the pure build omits the component entirely.
 
 ## 3. Build-time tools (not shipped in the APK)
 

@@ -1,6 +1,6 @@
 # 安全策略 / Security Policy
 
-**生效日期：** 2026-11-14
+**生效日期：** 2026-11-29
 **适用范围：** 2-Pyramid for Android 应用与官方发布渠道的 APK。
 
 ---
@@ -9,9 +9,12 @@
 
 | 版本线 | 支持状态 |
 |---|---|
-| 当前版本线（**2.1.x**，最新正式版 Stable tag） | 安全修复优先 |
+| 当前版本线（**2.3.x**，最新正式版 Stable tag） | 安全修复优先 |
 | 最新 Beta / UnStable | 尽力修复，不保证 SLA |
-| 更早版本（**2.0.x 及以前**，pre-M3 内核） | 建议升级；一般不再单独出补丁 |
+| 更早版本（**2.2.x 及以前**） | 建议升级；一般不再单独出补丁 |
+
+> 注意：2.3.0 起 `applicationId` 改为 `com.two.pyramid.converter`，与 2.2.x 及更早的
+> `com.twopyramid.twofa` 是两个不同应用，**旧版不能覆盖升级到 2.3.0**（可共存；干净切换需卸载旧版）。
 
 ## 2. 如何报告漏洞
 
@@ -19,7 +22,7 @@
 
 推荐路径：
 
-1. 打开仓库 [Security Advisories](https://github.com/realLivedInCorner/2-Pyramid-For-Android/security/advisories)
+1. 打开仓库 [Security Advisories](https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/security/advisories)
    提交 **Private vulnerability report**；若该入口不可用，请开带 `[SECURITY]` 前缀的 Issue，
    维护者会引导转入私下渠道；
 2. 附上：受影响版本与 BUILD（设置 → 关于）、Android 版本、设备型号、复现步骤、预期与实际行为、
@@ -29,8 +32,14 @@
 
 ## 3. 安全设计要点（便于你评估风险）
 
-- **无网络能力**：APK 不声明 `INTERNET` 权限，应用无法联网——不存在数据外传通道，
-  也没有远程更新/远程配置面。详见 [`PRIVACY.md`](./PRIVACY.md)。
+- **网络能力（pure / net）**：**pure 构建不声明 `INTERNET` 权限**，应用无法联网——不存在数据外传通道，
+  也没有远程更新面（详见 [`PRIVACY.md`](./PRIVACY.md)）。**net 构建**声明 `INTERNET`，但只提供**可选、
+  仅手动**的更新检查：仅在你点击「检查更新」时访问 GitHub Releases（HTTPS），下载的 APK 会与 Release
+  提供的 `.sha256` 做**本地重算比对**，不匹配立即删除；**没有「跳过校验」入口**，不后台检查、不静默
+  下载、不自动安装；校验通过后交由 Android 系统安装器、由用户确认安装。
+- **更新完整性**：更新包完整性 = **HTTPS** + Release `.sha256` 本地重算 + 系统安装器用户确认；
+  APK 下载失败/超时只显示可读错误并可重试，不做后台重试。更新源固定为仓库当前 GitHub Releases 地址
+  （`api.github.com` / `github.com` / `objects.githubusercontent.com`），应用不向更新源发送用户数据。
 - **最小文件权限**：不申请宽泛存储权限；只通过 SAF 访问你主动选择的输入包与输出目录，
   授权范围由系统限制在你选中的位置。
 - **无 root / 无系统级权限**：应用以普通应用沙箱运行，不请求 root、无障碍、设备管理等敏感权限。
@@ -40,7 +49,8 @@
   应用不加载外部代码或插件。
 - **Rust panic 边界**：转换内核以 `panic = "unwind"` 编译，UniFFI 的 `catch_unwind` 会把 Rust panic
   转成 Kotlin 异常，而不是让整个前台服务进程闪退。
-- **发布完整性**：Release 资产为 APK + 同名 `2-Pyramid-Android-<版本>.apk.sha256`。请核对哈希。
+- **发布完整性**：每版 Release 资产为两个 APK（`2-Pyramid-Android-<版本>-pure.apk` /
+  `-net.apk`）+ 各自同名 `.apk.sha256`。请核对哈希（net 的内置更新也会在本地重算比对）。
 - **签名说明（重要）**：官方 APK 使用仓库内公开的 **debug keystore**（`tools/ci/debug.keystore`）签名
   （便于覆盖安装与自建包互操作；CI 与本地构建共用同一把密钥，跨版本签名稳定）。
   debug keystore 是 Android 开发工具公开的标准调试密钥（口令公开），**任何人都能生成同样签名的包**，
@@ -55,6 +65,8 @@
   回调等路径仍需要更多真机确认；发现异常请按第 2 节报告；
 - **debug keystore 签名**（见上）意味着「签名不符」不能作为拒绝安装的唯一理由——覆盖安装体验优先于
   签名一致性，请务必核对哈希；
+- **更新流程未真机全量验证**：net 的 API 检查、HTTPS 下载、SHA-256 校验、系统安装器确认与「安装未知
+  应用」授权引导仍需真机实测；怀疑更新链路异常请按第 2 节报告；
 - 从非官方渠道下载的 APK 可能被重新签名或篡改，SHA 校验链路被绕过；请只信任本仓库的 GitHub Releases。
 
 ## 5. 致谢
@@ -64,8 +76,11 @@
 ---
 
 **English summary:** Report vulnerabilities privately via GitHub Security Advisories or a `[SECURITY]` issue
-without exploit details. We aim to reply within 7 business days. The app has no `INTERNET` permission (no
-network capability at all), requests no broad storage permissions (SAF only), and hardens zip parsing.
-Release assets ship with a `.sha256`; note that official APKs are signed with the standard public debug
-keystore, which does **not** prove origin — integrity comes only from the official release page plus the
-published checksum, so build from source if you need stronger guarantees.
+without exploit details. We aim to reply within 7 business days. The **pure** build has no `INTERNET`
+permission (no network capability at all); the **net** build adds only an optional, manually triggered updater
+(GitHub Releases check, HTTPS download, locally recomputed `.sha256` verification, system-installer user
+confirmation — no background checks, no automatic installs, no skip-verification path). Neither build requests
+broad storage permissions (SAF only). Releases ship two APKs (`-pure` / `-net`), each with a same-named
+`.sha256`; official APKs are signed with the standard public debug keystore, which does **not** prove origin —
+integrity comes only from the official release page plus the published checksums, so build from source if you
+need stronger guarantees.

@@ -10,7 +10,7 @@ Jetpack Compose.
 
 ## 1. Before you start
 
-- Search [Issues](https://github.com/realLivedInCorner/2-Pyramid-For-Android/issues) first to avoid duplicates.
+- Search [Issues](https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/issues) first to avoid duplicates.
 - For larger features or UI changes, open an issue to align on the approach before writing code.
 - Code of conduct: be respectful and stay technical; no personal attacks or unrelated political arguments.
 
@@ -36,9 +36,9 @@ cp 2fa-android/local.properties.example 2fa-android/local.properties
 tools/build-rust-android.bat arm64-v8a      # Windows
 bash tools/build-rust-android.sh arm64-v8a  # Linux / macOS / CI
 
-# 3) Build the APK
+# 3) Build the APKs (product flavors: pure = fully offline / net = optional updater)
 cd 2fa-android
-./gradlew :app:assembleDebug
+./gradlew :app:assemblePureDebug :app:assembleNetDebug   # release: assemblePureRelease / assembleNetRelease
 ```
 
 > `.so`, UniFFI bindings, `target/`, `app/build/` and `jniLibs/` are gitignored — **do not commit them**.
@@ -50,17 +50,20 @@ cd 2fa-android
 ```bash
 # Rust (host; Windows / Linux / macOS)
 cd convert-core
-cargo test --lib                  # 220 passed / 6 ignored (real-pack E2E needs AROM_REAL_PACK)
+cargo test --lib                  # 261 passed / 6 ignored (real-pack E2E needs AROM_REAL_PACK)
 cargo test --test android_smoke   # 6 passed
 
 # Kotlin / APK (reuse the existing .so and binding; no Rust rebuild needed for Kotlin-only changes)
 cd ../2fa-android
-SKIP_RUST_BUILD=true ./gradlew :app:compileDebugKotlin
-SKIP_RUST_BUILD=true ./gradlew :app:assembleDebug
+SKIP_RUST_BUILD=true ./gradlew :app:compilePureDebugKotlin :app:compileNetDebugKotlin
+SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 ```
 
 If you changed **Rust (convert-core)**, you must regenerate the `.so` + binding and run
-`:app:compileDebugKotlin` again. A stale generated binding usually surfaces as inscrutable JNA symbol errors.
+`:app:compilePureDebugKotlin` / `:app:compileNetDebugKotlin` again. A stale generated binding usually
+surfaces as inscrutable JNA symbol errors. With flavors in place `assembleDebug` / `assembleRelease` no longer
+exist — always pass the flavor name. Updater code must live only in the `app/src/net/` source set
+(`app/src/pure/` keeps a same-signature no-op implementation).
 
 **Optional: differential check against desktop 2.204.0** (strongly recommended when conversion behaviour
 changes):
@@ -84,7 +87,7 @@ cargo run --release --example convert_cli -- \
 | Pack I/O, production orchestration, analysis, output diff | `convert-core/src/pack/` |
 | Bedrock ↔ Java conversion | `convert-core/src/bedrock_convert/` |
 | UniFFI facade / progress / Android adapters | `convert-core/src/{lib.rs,progress.rs,runtime.rs,logger.rs,image_utils.rs,commands/}` |
-| Queue / foreground service / UniFFI bridge | `2fa-android/app/src/main/kotlin/com/twopyramid/twofa/{native,service,queue}/` |
+| Queue / foreground service / UniFFI bridge | `2fa-android/app/src/main/kotlin/com/two/pyramid/converter/{native,service,queue}/` |
 | Compose screens / components / design tokens | `.../ui/{screens,components,theme}/` |
 | Settings / history persistence | `.../settings/`, `.../history/` |
 | Brand vector sources + generator | `brand/` + `tools/generate-android-brand.mjs` |

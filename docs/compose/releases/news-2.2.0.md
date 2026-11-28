@@ -43,8 +43,7 @@ Android 保持 **zip-only** 输出：SAF 交付单个 zip 是既定产品路径�
 ## 四、仓库迁移与参考数据
 
 桌面主仓库迁移为 **<https://github.com/2-Pyramid-Studio/2-Pyramid>**，本版已更新 README / legal 的桌面
-仓库链接；**Android 仓库自身仍在** `realLivedInCorner/2-Pyramid-For-Android`（组织迁移需管理员权限，
-本次未执行）。
+仓库链接；**Android 仓库自身当时仍在旧组织地址**（组织迁移需管理员权限，本次未执行；2.3.0 起已迁到 `2-Pyramid-Studio`）。
 
 旧模型识别用的参考数据只提交**包根相对路径**与**规范化 JSON 的 SHA-256**，不含任何官方资源，生成器在
 桌面主仓库（详见 `legal/THIRD-PARTY-NOTICES.md`）。

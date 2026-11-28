@@ -1,6 +1,6 @@
 # Disclaimer
 
-**Effective date:** 2026-11-14
+**Effective date:** 2026-11-29
 **Applies to:** 2-Pyramid for Android (the Android app and officially built APKs)
 
 Please read this disclaimer before using the software. It explains the risks; accepting it is not a condition
@@ -52,15 +52,24 @@ to the distribution, contact the maintainer via Issues and we will evaluate remo
 ## 4. Distribution and updates
 
 - The app is distributed as a **sideloaded APK from this repository's GitHub Releases**; it is **not** listed
-  on Google Play or any other store;
-- **There is no in-app auto-update and no background update check**: upgrading means manually downloading the
-  new APK and installing it over the old one;
-- Official releases include a same-named `.sha256`. **If you obtain the APK from an unofficial channel, its
-  integrity and provenance are your responsibility** — official APKs are signed with the project's debug
-  keystore (see `SECURITY.md`), and that signature does not prove provenance; only the official release page
-  plus the checksum can.
-- Installing over an existing copy keeps in-app settings and history; if the signing key differs from the old
-  install (for example a build you made yourself), you may have to uninstall first.
+  on Google Play or any other store. Every release ships two builds — **pure** (fully offline) and **net**
+  (includes the optional updater) — which are feature-identical, share the same signature and can be
+  installed over each other;
+- **pure has no in-app update check**: upgrading means manually downloading the new APK from Releases and
+  installing it over the old one;
+- **net** offers a **manual-only** update check: the update is downloaded over HTTPS, re-hashed locally
+  against the Release `.sha256`, and then installed through the system installer with user confirmation —
+  **no automatic installs and no background checks** (see `SECURITY.md` and `PRIVACY.md`);
+- Official releases include a same-named `.sha256` for each APK. **If you obtain the APK from an unofficial
+  channel, its integrity and provenance are your responsibility** — official APKs are signed with the
+  project's debug keystore (see `SECURITY.md`), and that signature does not prove provenance; only the
+  official release page plus the checksum can.
+- **Package rename (2.3.0)**: the application ID is now `com.two.pyramid.converter`, a **different app**
+  from the 2.2.0-and-earlier `com.twopyramid.twofa`: the old version **cannot be upgraded in place**
+  (the two can coexist); a clean switch requires uninstalling the old version, and its settings / history
+  are **not** migrated. Installing 2.3.0 pure over net (or vice versa) keeps settings and history; if the
+  signing key differs from an existing install (for example a build you made yourself), you may have to
+  uninstall first.
 
 ## 5. Open-source components
 
@@ -68,11 +77,13 @@ The software includes third-party open-source components, listed in
 [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md). They are provided under their respective licenses; the
 authors are not liable for defects in third-party components.
 
-## 6. No network, no telemetry
+## 6. Network and telemetry
 
-The APK does **not** declare the `INTERNET` permission, so the app cannot access the network: conversion is
-fully local, packs are never uploaded, there is no account, no telemetry, no crash reporting, and no in-app
-update check. See [`PRIVACY.md`](./PRIVACY.md).
+The **pure** build does **not** declare the `INTERNET` permission and cannot access the network: conversion
+is fully local, packs are never uploaded, there is no account, no telemetry, no crash reporting and no update
+check of any kind. The **net** build declares `INTERNET`, but only contacts GitHub Releases when the user
+manually checks for updates (HTTPS download + local re-hash against the Release `.sha256` + confirmation in
+the system installer); it uploads no user data and has no telemetry. See [`PRIVACY.md`](./PRIVACY.md).
 
 ## 7. Limitation of liability
 
@@ -89,4 +100,4 @@ design; we thank their authors. Such references do not imply co-authorship, empl
 
 **中文版：** [legal/DISCLAIMER.md](../DISCLAIMER.md)
 
-**Contact:** https://github.com/realLivedInCorner/2-Pyramid-For-Android/issues
+**Contact:** https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/issues

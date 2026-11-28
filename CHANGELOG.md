@@ -1,6 +1,76 @@
 ## [Unreleased]
 
-> 2.2.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+> 2.3.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+
+## [2.3.0] - 2026-11-29（BUILD 23000）
+
+> 本次主题：**可选更新 + 双构建**。每次发布由同一份代码产出两个 APK：**pure（纯净版）**保持完全离线
+> （无 `INTERNET` 权限、编译期不含 updater 代码）；**net（网络版）**额外提供一个**可选、仅手动**的
+> 更新组件（GitHub Releases 检查 → HTTPS 下载 → SHA-256 校验 → 系统安装器由用户确认）。
+> 两个构建功能一致、`applicationId` / `versionCode` / 签名相同，可互相覆盖安装。
+> 本版**没有转换引擎或转换行为改动**（转换能力与 2.2.0 相同），是普通 `Stable-` 更新。
+>
+> **注意（破坏性变更）**：本版包名改为 `com.two.pyramid.converter`，与旧版 `com.twopyramid.twofa`
+> 是两个不同应用，**2.2.0 不能覆盖升级到 2.3.0**；同时 Android 仓库已迁移到
+> `2-Pyramid-Studio/2-Pyramid-For-Android`。详见下方 Breaking。
+
+### Breaking
+
+- **包名（`applicationId` / `namespace` / Kotlin package）改为 `com.two.pyramid.converter`**（旧
+  `com.twopyramid.twofa`）。Android 将不同包名视为**两个不同应用**：**旧版 2.2.0 不能覆盖升级到
+  2.3.0**；两者可以共存，要干净切换请先卸载旧版再安装 2.3.0（旧版的设置与转换历史**不会继承**，
+  需重新设置）。2.3.0 自身的 pure / net 之间仍可互相覆盖安装（同包名、同签名）。
+- **更新源切换到新仓库**：**2.3.0 起** net 构建的更新器检查
+  `2-Pyramid-Studio/2-Pyramid-For-Android` 的 GitHub Releases；2.2.0 及更早没有更新器，不参与
+  应用内更新。
+- **Android 仓库迁移**：README / legal / `.github` 与发版说明中指向 **Android 自身仓库**的 URL 已
+  全部更新为 `2-Pyramid-Studio/2-Pyramid-For-Android`；桌面仓库链接保持
+  `2-Pyramid-Studio/2-Pyramid`。
+
+### Added
+
+- **pure / net 双构建（product flavor，dimension `distribution`）**：
+  - **pure**：与 2.2.0 行为一致，Manifest **不声明 `INTERNET`**，updater 仅保留同签名空实现
+    （`src/pure`），编译产物不含任何更新/网络代码；
+  - **net**：额外声明 `INTERNET` 与 `REQUEST_INSTALL_PACKAGES`，带更新组件与
+    `FileProvider`（authority `${applicationId}.updater`，仅 `cacheDir/updates`）；
+  - 两者共用 `applicationId`、`versionCode`（仓库根 `BUILD`）、`versionName` 与 debug keystore 签名，
+    因此可互相覆盖安装；pure ↔ net 切换同样覆盖安装，设置与转换历史保留；
+  - 设置 → 关于显示版本类型（**纯净版 (pure)** / **网络版 (net)**）；
+  - 本地验证：`assemblePureDebug` / `assembleNetDebug` 均 BUILD SUCCESSFUL；`aapt2` 确认 pure **无**
+    `INTERNET` / `REQUEST_INSTALL_PACKAGES`、net **有**；两 APK 同 `applicationId` / `versionCode` /
+    apksigner 证书 → 可互相覆盖安装；pure 产物无 updater 实现类 / `FileProvider` / updater 资源。
+- **可选更新组件（仅 net）**：设置 → 关于 →「检查更新」（复用既有 `SettingRow` / `BrandDialog` /
+  `Paper` 令牌，无写死颜色）。行为：
+  - 仅**手动触发**：不自动检查、不后台检查、不静默下载、不自动安装；关闭对话框即停止；
+  - 检查 GitHub Releases `latest`（`api.github.com`，仓库
+    `2-Pyramid-Studio/2-Pyramid-For-Android`；2.3.0 起更新器只面向新仓库，2.2.0 及更早没有更新器），
+    剥离 tag 渠道前缀后做数字版本比较；`latest` 不含 prerelease，故只推送 **Stable / Safe** 渠道；
+  - 选择资产 `2-Pyramid-Android-<版本>-net.apk` + 同名 `.sha256`（缺失则明确报错，不静默降级）；
+  - 经 **HTTPS** 下载（跟随 302、15s 超时、带 User-Agent）到 `cacheDir/updates/` 并回调进度；
+  - 读取 Release `.sha256` 后在**本地重新计算 SHA-256 并比对**，不匹配立即删除并报错，
+    **没有「跳过校验」入口**；
+  - 校验通过后通过 `FileProvider` 交给 **Android 系统安装器**，由用户确认安装；未授予
+    「安装未知应用」时用 `canRequestPackageInstalls()` 检测并引导到 `ACTION_MANAGE_UNKNOWN_APP_SOURCES`；
+  - 全部 suspend + `Dispatchers.IO`，JSON 解析用 Android 自带 `org.json`，**不新增运行时依赖**。
+- **发版说明**：[`docs/compose/releases/news-2.3.0.md`](docs/compose/releases/news-2.3.0.md)（Release 正文）。
+
+### Changed
+
+- **Release 资产改为双 APK**：`2-Pyramid-Android-<版本>-pure.apk` 与
+  `2-Pyramid-Android-<版本>-net.apk`，各自附带同名 `.apk.sha256`（每版共 4 个资产）；
+  Release 正文同时列出两个 APK 的 CI 实际 SHA-256（updater 的 `.sha256` 校验以此为准）。
+  日常 PR / main 验证同时构建 `pure` 与 `net` 两个 debug 变体。
+- **文档 / 法务同步双构建事实**：README（中英）新增 pure / net 差异表、下载选择、互相覆盖安装与
+  net 更新说明；`legal/PRIVACY.md` 披露 net 的网络行为（仅 `api.github.com` 检查 +
+  `github.com` / `objects.githubusercontent.com` 下载；无遥测、不上传用户数据；pure 无 `INTERNET`）；
+  `legal/SECURITY.md` 补更新完整性（HTTPS + Release `.sha256` 本地重算 + 系统安装器用户确认；
+  无跳过校验入口）；`EULA` / `DISCLAIMER` / `THIRD-PARTY-NOTICES` 补可选网络构建说明。
+- **版本 / 构建号推进**：`2.2.0` / BUILD `22000` → `2.3.0` / BUILD `23000`
+  （`tools/set_version.py --set` 同步 `BUILD`、`versionName`、README 徽章）。
+- **CI 构建命令改为 flavor 任务**：`assemblePureDebug` / `assembleNetDebug` /
+  `assemblePureRelease` / `assembleNetRelease`（带 flavor 后 `assembleDebug` / `assembleRelease`
+  不再存在）；updater 代码只允许放在 `app/src/net` 源集。
 
 ## [2.2.0] - 2026-11-28（BUILD 22000）
 
@@ -51,8 +121,7 @@
   image_utils / commands / progress）保持薄层，`grep -ri tauri convert-core/src` 仍为空。
   **默认产物相对 2.1.0 会变**：纹理自检与旧模型停用默认开启（桌面 2.204.0 的预期行为，不是回归）。
 - **桌面仓库地址迁移**：README / legal 中指向**桌面仓库**的链接从 `realLivedInCorner/2-Pyramid` 改为
-  `2-Pyramid-Studio/2-Pyramid`。**Android 仓库自身仍在原地址**
-  `realLivedInCorner/2-Pyramid-For-Android` —— 组织迁移需要管理员权限，本次未执行，自身链接保持不变。
+  `2-Pyramid-Studio/2-Pyramid`。**Android 仓库自身当时仍在旧组织地址**（组织迁移需管理员权限，本次未执行，自身链接保持不变）；2.3.0 起 Android 仓库也已迁移到 `2-Pyramid-Studio`。
 - **Android 保持 zip-only 输出**：桌面 2.204.0 的文件夹输出（`--folder`）在 Android 不暴露 —— 通过
   SAF 交付单个 zip 是既定产品路径，目录物化/清空语义与桌面「不覆盖已有目录」的契约不一致，强行做会
   引入误删风险；CLI `--versions` 在 Android 无 CLI 亦不适用。该边界已写入 README 与发版说明。
@@ -213,8 +282,9 @@
 
 ## 发布说明
 
-- 2.2.0 发版说明（Release 正文）：[`docs/compose/releases/news-2.2.0.md`](docs/compose/releases/news-2.2.0.md)
-- 与桌面 2.204.0 的同步记录：`docs/desktop-sync-2.204.md`（本次同步的基准、清单、验证证据与已知差异）
+- 2.3.0 发版说明（Release 正文）：[`docs/compose/releases/news-2.3.0.md`](docs/compose/releases/news-2.3.0.md)
+- 2.2.0 发版说明：[`docs/compose/releases/news-2.2.0.md`](docs/compose/releases/news-2.2.0.md)
+- 与桌面 2.204.0 的同步记录：`docs/desktop-sync-2.204.md`（2.2.0 同步的基准、清单、验证证据与已知差异）
 - 2.1.0 发版说明：[`docs/compose/releases/news-2.1.0.md`](docs/compose/releases/news-2.1.0.md)
 - 与桌面 2.203.0 的同步记录（基准、清单、验证证据、已知差异）：
   [`docs/desktop-sync-2.203.md`](docs/desktop-sync-2.203.md)、

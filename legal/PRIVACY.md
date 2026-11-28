@@ -1,18 +1,19 @@
 # 隐私说明 / Privacy Policy
 
-**生效日期：** 2026-11-14
+**生效日期：** 2026-11-29
 **适用产品：** 2-Pyramid for Android（Android 应用，含官方构建的 APK）
 
-2-Pyramid for Android 的设计原则是：**完全本地处理、无账号、无遥测、无网络权限**。
-下文说明我们实际会与不会收集什么。
+2-Pyramid for Android 的设计原则是：**完全本地处理、无账号、无遥测**。从 v2.3.0 起提供两种构建：
+**pure（纯净版）无网络权限、完全不联网**；**net（网络版）仅在用户手动检查更新时联网**。下文分别说明。
 
 ---
 
 ## 一句话结论
 
-转换资源包时，你的文件**不会离开设备**。APK **不声明 `INTERNET` 权限**，Android 系统层面就不允许本
-应用联网——没有上传、没有遥测、没有崩溃自动上报，也没有应用内更新检查。转换产物默认带有一份**不含
-个人信息**的转换参数记录（`2pyr-gen.json`，见第 2.1 节），可在转换选项里关闭。
+转换资源包时，你的文件**不会离开设备**。**pure 构建不声明 `INTERNET` 权限**，Android 系统层面就不允许
+它联网；**net 构建**只在**你手动点击「检查更新」**时访问 GitHub（检查新版本 → HTTPS 下载 APK →
+本地 SHA-256 校验），不上传任何用户数据、没有遥测、没有崩溃自动上报，也不在后台检查更新。
+转换产物默认带有一份**不含个人信息**的转换参数记录（`2pyr-gen.json`，见第 2.1 节），可在转换选项里关闭。
 
 ---
 
@@ -26,14 +27,17 @@
 
 ## 2. 权限与它们的唯一用途
 
-应用只声明以下权限（见 `AndroidManifest.xml`）：
+应用只声明以下权限（见 `AndroidManifest.xml`；`INTERNET` 与 `REQUEST_INSTALL_PACKAGES` **仅 net 构建**
+声明）：
 
-| 权限 | 用途 | 行为说明 |
-|---|---|---|
-| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` | 转换在后台队列中继续执行（前台服务，类型为 `dataSync`） | 转换期间通知栏显示进度；离开界面不会中断转换 |
-| `POST_NOTIFICATIONS`（Android 13+） | 显示上述前台服务通知与队列进度 | 拒绝授权时转换仍可进行，只是看不到通知 |
+| 权限 | 构建 | 用途 | 行为说明 |
+|---|---|---|---|
+| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` | pure / net | 转换在后台队列中继续执行（前台服务，类型为 `dataSync`） | 转换期间通知栏显示进度；离开界面不会中断转换 |
+| `POST_NOTIFICATIONS`（Android 13+） | pure / net | 显示上述前台服务通知与队列进度 | 拒绝授权时转换仍可进行，只是看不到通知 |
+| `INTERNET` | **仅 net** | 仅用于「设置 → 关于 → 检查更新」的版本查询与 APK 下载 | 只在用户手动触发时联网；pure 构建没有该权限，系统层面禁止联网 |
+| `REQUEST_INSTALL_PACKAGES` | **仅 net** | 把已校验的更新 APK 交给 Android 系统安装器 | 是否允许安装由系统「安装未知应用」设置决定，用户在系统安装器中确认 |
 
-**不申请** `INTERNET`、`READ/WRITE_EXTERNAL_STORAGE`、`MANAGE_EXTERNAL_STORAGE` 等权限。
+两种构建都**不申请** `READ/WRITE_EXTERNAL_STORAGE`、`MANAGE_EXTERNAL_STORAGE` 等宽泛存储权限。
 
 文件访问一律通过系统 **Storage Access Framework（SAF）**：你主动选择一个输入包文件与一个输出目录，
 系统文件选择器把这两处授权给应用（持久化授权只覆盖你选中的位置）。应用**只**读取你选择的那一个输入
@@ -48,12 +52,15 @@
 | 运行日志 | 应用私有 `filesDir/logs/2_pyramid_<日期>.log` | 日期滚动；release 默认只写 Warn/Error，打开开发者模式后写 Info；可在设置里查看最近日志 |
 | UImage 参照素材 | 应用私有 `filesDir/UImage` | 随 APK 分发的素材，首次启动解压得到（见第 4 节） |
 | 临时文件 | 应用私有 `cacheDir`（含 SAF 输入包的副本 `cacheDir/zips`） | 转换用临时目录；系统清理缓存或卸载时删除 |
+| 更新下载的 APK（仅 net） | 应用私有 `cacheDir/updates/` | 仅在你确认下载更新时写入；校验通过后交由系统安装器；取消/安装完成后可清理，卸载即删除 |
 | 转换输出 | **你通过 SAF 选择的输出目录** | 由你决定位置；应用不额外复制 |
 
 - Android 的系统备份：应用声明 `android:allowBackup="false"`，**不参与**云备份/设备迁移，
   数据不会被同步到 Google 账号或其他设备。
 - 卸载应用会删除上述**全部应用私有数据**（设置 / 历史 / 日志 / 素材 / 缓存）；你通过 SAF 输出到
   自有目录的转换产物**不受影响**，需要你自行管理。
+- **包名变更（2.3.0）**：新应用的私有数据目录与旧包名 `com.twopyramid.twofa` 完全独立；旧版的设置 /
+  历史 / 日志不会被 2.3.0 读取或迁移（两者可共存，卸载其中一个不影响另一个）。
 
 日志可能包含**资源包文件名与输出路径**，便于排障。日志只保存在应用私有目录，不会自动发送给任何人；
 如果你把日志内容复制粘贴到公开 Issue，其中的路径/文件名同样会公开——请自行检查后再分享。
@@ -81,14 +88,29 @@
 
 ## 3. 网络访问
 
-**没有任何网络访问。**
+### 3.1 pure 构建：完全没有网络访问
 
-- APK **不声明 `INTERNET` 权限**，应用无法建立网络连接；
-- **没有自动更新/更新检查**：升级由你从 GitHub Releases 手动下载并覆盖安装；
+- **不声明 `INTERNET` 权限**，应用无法建立任何网络连接；
+- **不含任何更新组件**：升级 = 你从 GitHub Releases 手动下载 APK 并覆盖安装；
 - 没有远程配置、没有在线素材下载、没有第三方 API 调用。
 
-因此也不存在「数据出境」「第三方处理者」：除你主动通过 GitHub（浏览器/客户端）下载 APK 或提交 Issue
-之外，应用本身不参与任何网络传输。
+### 3.2 net 构建：仅「手动检查更新」时联网
+
+net 构建声明 `INTERNET` 权限，但应用只在**你主动点击「设置 → 关于 → 检查更新」**时发起网络请求；
+不自动检查、不后台检查、不静默下载、不自动安装。具体行为：
+
+- **版本检查**：`GET https://api.github.com/repos/2-Pyramid-Studio/2-Pyramid-For-Android/releases/latest`
+  （GitHub Releases 公共 API，仅读取公开的 Release 元数据，如版本号与资产列表）；
+- **APK 下载**：从 GitHub 的 Release 资产地址（`github.com` / `objects.githubusercontent.com`）通过
+  **HTTPS** 下载更新包到应用私有缓存目录；下载后读取 Release 提供的 `.sha256` 并在**本地重新计算
+  比对**，校验不通过立即删除；
+- **不发送任何用户数据**：不上传资源包、转换结果、设置、历史、日志、设备标识或账号信息；
+- **无遥测**：没有分析 / 统计 / 崩溃自动上报 SDK，也没有远程配置；
+- **GitHub 可见的请求元数据**：作为 HTTPS 请求的正常组成，GitHub 会看到你的 IP 地址与 User-Agent 等
+  常规连接信息，适用 GitHub 自身的隐私政策；这不包含你的资源包或应用内数据；
+- 网络失败、超时或无网时只显示可读错误并可重试，不会在后台重试或循环轮询。
+
+除此之外没有其它网络访问：转换过程全程本机完成，产物不会上传。
 
 ## 4. 随包分发的素材（UImage）
 
@@ -104,8 +126,12 @@ APK 内置 80 张 `UImage` 参照素材（约 0.56 MB），用于「用原版风
 
 ## 5. 第三方处理者
 
-无。应用不向任何第三方发送数据（它没有联网能力）。GitHub 作为托管与分发平台，其自身处理 Issues / PR /
-Release 下载的元数据，适用 GitHub 自己的隐私政策——那部分是**平台行为**，与应用无关。
+- **pure 构建**：无（没有任何联网能力）。
+- **net 构建**：仅在你手动检查/下载更新时向 **GitHub** 发起 HTTPS 请求（Release 元数据与 APK 下载），
+  GitHub 按其自身隐私政策处理这些请求的常规元数据；应用**不向 GitHub 发送**你的资源包、转换数据或
+  应用内个人信息。除 GitHub 外没有其它第三方处理者。
+- 无论哪种构建，GitHub 作为托管与分发平台，其自身处理 Issues / PR / Release 下载的元数据，适用
+  GitHub 自己的隐私政策——那部分是**平台行为**，与应用无关。
 
 ## 6. 未成年人
 
@@ -124,13 +150,16 @@ Release 下载的元数据，适用 GitHub 自己的隐私政策——那部分�
 
 ---
 
-**English summary:** 2-Pyramid for Android processes resource packs entirely on your device. The APK does
-**not** declare the `INTERNET` permission, so there is no upload, no telemetry, no crash reporting and no
-in-app update check. Files are accessed only through the system Storage Access Framework: you pick one input
-pack and one output folder. Settings, history and logs live in app-private storage; `allowBackup="false"`
-keeps them out of cloud backup, and uninstalling removes them. Java-target outputs gain a
-`2pyr-gen.json` parameter record (no personal data, ignored by Minecraft, can be disabled). The app ships 80
-`UImage` reference assets from the maintainer's desktop project — they are neither collected nor uploaded,
-and no ownership is claimed over the underlying Minecraft-derived content.
+**English summary:** 2-Pyramid for Android processes resource packs entirely on your device. Two builds are
+available: **pure** declares **no `INTERNET` permission** and never goes online; **net** only contacts GitHub
+when *you* manually tap "check for updates" (Releases API + HTTPS APK download, verified against the Release
+`.sha256`; no background checks, no telemetry, no upload of your packs, settings, history or logs — GitHub
+sees the usual request metadata such as IP and User-Agent). Files are accessed only through the system
+Storage Access Framework: you pick one input pack and one output folder. Settings, history, logs and
+downloaded update packages live in app-private storage; `allowBackup="false"` keeps them out of cloud backup,
+and uninstalling removes them. Java-target outputs gain a `2pyr-gen.json` parameter record (no personal data,
+ignored by Minecraft, can be disabled). The app ships 80 `UImage` reference assets from the maintainer's
+desktop project — they are neither collected nor uploaded, and no ownership is claimed over the underlying
+Minecraft-derived content.
 
-**联系方式：** GitHub Issues — https://github.com/realLivedInCorner/2-Pyramid-For-Android/issues
+**联系方式：** GitHub Issues — https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/issues

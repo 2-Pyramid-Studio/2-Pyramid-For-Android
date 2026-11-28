@@ -1,6 +1,6 @@
 # 免责声明 / Disclaimer
 
-**生效日期：** 2026-11-14
+**生效日期：** 2026-11-29
 **适用产品：** 2-Pyramid for Android（Android 应用，含官方构建的 APK）
 
 请在使用前仔细阅读本声明。以下内容供你了解使用风险；接受与否不影响你依 MIT 许可证取得的权利。
@@ -43,22 +43,30 @@
 
 ## 4. 分发方式与更新
 
-- 本应用通过**本仓库 GitHub Releases 侧载 APK** 分发，**没有上架 Google Play 等商店**；
-- **没有应用内自动更新，也不会在后台检查更新**：升级需要你手动下载新版本 APK 覆盖安装；
-- 官方 Release 附带同名 `.sha256`。**若你从非官方渠道获取 APK，其完整性与来源由你自行负责**——
-  官方 APK 沿用项目一贯的 debug keystore 签名（见 `SECURITY.md`），该签名不能证明来源，
+- 本应用通过**本仓库 GitHub Releases 侧载 APK** 分发，**没有上架 Google Play 等商店**；每版提供
+  **pure（完全离线）** 与 **net（含可选更新组件）** 两个构建，功能一致、签名相同、可互相覆盖安装；
+- **pure 没有应用内更新检查**：升级需要你从 Releases 手动下载新版本 APK 覆盖安装；
+- **net** 提供**仅手动**的更新检查：更新包经 HTTPS 下载、与 Release `.sha256` 本地重算比对，
+  再由系统安装器确认安装；**不自动安装、不后台检查**（见 `SECURITY.md` 与 `PRIVACY.md`）；
+- 官方 Release 为每个 APK 附带同名 `.sha256`。**若你从非官方渠道获取 APK，其完整性与来源由你自行
+  负责**——官方 APK 沿用项目一贯的 debug keystore 签名（见 `SECURITY.md`），该签名不能证明来源，
   只有官方发布页 + `.sha256` 才能。
-- 覆盖安装旧版本会保留应用内设置与历史；若签名与旧版本不一致（例如你自行构建过），可能必须先卸载。
+- **包名变更（2.3.0）**：applicationId 改为 `com.two.pyramid.converter`，与 2.2.0 及更早的
+  `com.twopyramid.twofa` 是**两个不同应用**：旧版**不能覆盖升级**（两者可共存）；干净切换需先卸载
+  旧版，旧版设置与转换历史**不会迁移**；2.3.0 的 pure / net 之间覆盖安装保留设置与历史。若签名与
+  已安装的同包名版本不一致（例如你自行构建过），可能必须先卸载。
 
 ## 5. 开源组件
 
 本软件包含若干第三方开源组件，详见 [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md)。
 这些组件按其各自许可证提供，作者不对第三方组件的缺陷承担责任。
 
-## 6. 无网络与无遥测
+## 6. 网络与遥测
 
-APK **不声明 `INTERNET` 权限**，因此应用无法访问网络：转换全程在本机完成，不上传资源包，没有账号、
-没有遥测、没有崩溃自动上报，也不存在应用内更新检查。详见 [`PRIVACY.md`](./PRIVACY.md)。
+**pure 构建不声明 `INTERNET` 权限**，无法访问网络：转换全程在本机完成，不上传资源包，没有账号、
+没有遥测、没有崩溃自动上报，也没有任何更新检查。**net 构建**声明 `INTERNET`，但仅在用户手动检查
+更新时访问 GitHub Releases（HTTPS 下载 + Release `.sha256` 本地重算 + 系统安装器确认），
+不上传用户数据、无遥测。详见 [`PRIVACY.md`](./PRIVACY.md)。
 
 ## 7. 责任限制
 
@@ -75,10 +83,11 @@ APK **不声明 `INTERNET` 权限**，因此应用无法访问网络：转换全
 
 **English summary:** The software is provided as-is without warranty. Conversion results are not guaranteed;
 back up your packs and verify in a test environment. 2-Pyramid for Android is an unofficial third-party tool,
-not affiliated with or endorsed by Mojang/Microsoft. It is sideloaded from GitHub Releases with no in-app
-auto-update and no network permission at all. Official APKs are signed with the project's debug keystore —
-that signature does not prove authenticity; verify the published `.sha256` and download only from this
-repository. Bundled `UImage` reference assets belong to their respective rights holders; this project claims
-no ownership and will review removal requests.
+not affiliated with or endorsed by Mojang/Microsoft. It is sideloaded from GitHub Releases in two builds:
+**pure** (fully offline, no network permission) and **net** (optional, manual-only updater: HTTPS download
+verified against the Release `.sha256` and confirmed in the system installer; no automatic installs). Official
+APKs are signed with the project's debug keystore — that signature does not prove authenticity; verify the
+published `.sha256` and download only from this repository. Bundled `UImage` reference assets belong to their
+respective rights holders; this project claims no ownership and will review removal requests.
 
-**联系方式：** https://github.com/realLivedInCorner/2-Pyramid-For-Android/issues
+**联系方式：** https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/issues

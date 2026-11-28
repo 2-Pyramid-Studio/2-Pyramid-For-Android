@@ -9,7 +9,7 @@
 
 ## 1. 开始之前
 
-- 先搜 [Issues](https://github.com/realLivedInCorner/2-Pyramid-For-Android/issues)，避免重复；
+- 先搜 [Issues](https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/issues)，避免重复；
 - 较大的功能或界面改动请先开 Issue 对齐方案，再动手；
 - 行为准则：保持尊重、聚焦技术；不接受人身攻击或无关政治争论。
 
@@ -35,9 +35,9 @@ cp 2fa-android/local.properties.example 2fa-android/local.properties
 tools/build-rust-android.bat arm64-v8a      # Windows
 bash tools/build-rust-android.sh arm64-v8a  # Linux / macOS / CI
 
-# 3) 打 APK
+# 3) 打 APK（product flavor：pure 完全离线 / net 含可选更新组件）
 cd 2fa-android
-./gradlew :app:assembleDebug
+./gradlew :app:assemblePureDebug :app:assembleNetDebug       # release：assemblePureRelease / assembleNetRelease
 ```
 
 > `.so`、UniFFI binding、`target/`、`app/build/`、`jniLibs/` 都已 gitignore，**不要提交**。
@@ -49,17 +49,19 @@ cd 2fa-android
 ```bash
 # Rust（host，Windows / Linux / macOS 均可）
 cd convert-core
-cargo test --lib                  # 220 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
+cargo test --lib                  # 261 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
 cargo test --test android_smoke   # 6 passed
 
 # Kotlin / APK（复用现有 .so 与 binding，改 Kotlin 不必重编 Rust）
 cd ../2fa-android
-SKIP_RUST_BUILD=true ./gradlew :app:compileDebugKotlin
-SKIP_RUST_BUILD=true ./gradlew :app:assembleDebug
+SKIP_RUST_BUILD=true ./gradlew :app:compilePureDebugKotlin :app:compileNetDebugKotlin
+SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 ```
 
-改到 **Rust（convert-core）** 时，必须重新生成 `.so` + binding，并再跑一次
-`:app:compileDebugKotlin` —— 生成物与 Rust 源码不一致时，问题会以很难排查的 JNA 符号错误出现。
+改到 **Rust（convert-core）** 时，必须重新生成 `.so` + binding，并再跑一次两个 flavor 的
+`:app:compilePureDebugKotlin` / `:app:compileNetDebugKotlin` —— 生成物与 Rust 源码不一致时，问题会以
+很难排查的 JNA 符号错误出现。加 flavor 后 `assembleDebug` / `assembleRelease` 不再存在，必须带
+flavor 名。更新组件代码只能放在 `app/src/net/` 源集（`app/src/pure/` 只保留同签名空实现）。
 
 **可选：与桌面 2.204.0 的产物差分**（改动转换行为时强烈建议）：
 
@@ -81,7 +83,7 @@ cargo run --release --example convert_cli -- \
 | 包 I/O、生产编排、结构分析、产物差分 | `convert-core/src/pack/` |
 | Bedrock ↔ Java 互转 | `convert-core/src/bedrock_convert/` |
 | UniFFI facade / 进度 / Android 适配层 | `convert-core/src/{lib.rs,progress.rs,runtime.rs,logger.rs,image_utils.rs,commands/}` |
-| 队列 / 前台服务 / UniFFI 桥 | `2fa-android/app/src/main/kotlin/com/twopyramid/twofa/{native,service,queue}/` |
+| 队列 / 前台服务 / UniFFI 桥 | `2fa-android/app/src/main/kotlin/com/two/pyramid/converter/{native,service,queue}/` |
 | Compose 页面 / 组件 / 设计令牌 | `.../ui/{screens,components,theme}/` |
 | 设置 / 历史持久化 | `.../settings/`、`.../history/` |
 | 品牌矢量源 + 生成器 | `brand/` + `tools/generate-android-brand.mjs` |
@@ -181,6 +183,7 @@ docs: sync legal documents with Android distribution facts
 (no Tauri/Windows deps) and path access goes through `runtime::*_dir()`. Keep generated artifacts
 (`.so`, UniFFI bindings, `target/`, `app/build/`) out of git. Never write `/*` inside Rust doc comments or
 Kotlin comments — it breaks the generated UniFFI binding. Run `cargo test --lib`, `cargo test --test
-android_smoke`, and `SKIP_RUST_BUILD=true ./gradlew :app:compileDebugKotlin` before opening a PR; use clear
+android_smoke`, and `SKIP_RUST_BUILD=true ./gradlew :app:compilePureDebugKotlin :app:compileNetDebugKotlin`
+before opening a PR; use clear
 English imperative conventional-commit messages. Contributions are MIT-licensed to the public; do not commit
 unauthorized Minecraft assets or personal data. Version bumps are explicit: `python tools/set_version.py`.

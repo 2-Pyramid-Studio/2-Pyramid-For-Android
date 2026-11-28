@@ -83,7 +83,7 @@
 - 签名：仓库内公开 debug keystore `tools/ci/debug.keystore`（与 2.1.0 Release 同一把，跨版本可覆盖安装）。
 - 本地/发布资产：`_sync/dist/2-Pyramid-Android-2.2.0.apk` + `.apk.sha256`
   （本地 sha256 `812cb568…45e3`，sha256sum 格式；CI 发布时由 workflow 重新构建并追加真实哈希）。
-- **已发布**：<https://github.com/realLivedInCorner/2-Pyramid-For-Android/releases/tag/Stable-2.2.0>
+- **已发布**：<https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/releases/tag/Stable-2.2.0>
   （Latest；标题 `2-Pyramid for Android Stable 2.2.0-BUILD22000`；资产 APK + `.apk.sha256`；
   正文 = `news-2.2.0.md` + CI 实际 SHA-256 `a7e15a9a…4136`）。
 
@@ -107,5 +107,6 @@
 2. **旧模型停用依赖包自称的 `pack_format`**（2/3）；填错则不注入（与桌面一致，文档已说明）；
 3. Android 无 folder 输出/CLI `--versions`（产品边界，见上）；
 4. 新行为仍无真机游戏内验证（仅 host 差分 + 单测）；沿用既有「未实机验证」声明；
-5. Android 仓库自身仍在 `realLivedInCorner`（迁移到 `2-Pyramid-Studio` 需组织管理员手动 transfer；
-   本次只更新了指向桌面仓库的链接）。
+5. Android 仓库自身当时仍在 `realLivedInCorner`；**2.3.0（2026-11-29）已迁移到
+   `2-Pyramid-Studio/2-Pyramid-For-Android`**（GitHub transfer 保留 Releases；旧 URL 由 GitHub 重定向），
+   同时包名迁移到 `com.two.pyramid.converter`（详见 `docs/compose/releases/news-2.3.0.md`）。

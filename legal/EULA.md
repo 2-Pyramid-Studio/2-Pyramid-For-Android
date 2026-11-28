@@ -1,6 +1,6 @@
 # 2-Pyramid for Android 最终用户须知（End User Agreement）
 
-**生效日期：** 2026-11-14
+**生效日期：** 2026-11-29
 **适用对象：** 获取并使用 2-Pyramid for Android APK 的个人或组织。
 
 ---
@@ -49,7 +49,13 @@
 
 ## 3. 分发渠道、签名与更新
 
-- 本应用以 **GitHub Releases 侧载 APK** 的形式分发，**没有应用内自动更新，也不会在后台检查更新**。
+- 本应用以 **GitHub Releases 侧载 APK** 的形式分发，每版提供两个构建：**pure（纯净版，完全离线、
+  无网络权限）** 与 **net（网络版，含可选更新组件）**。两者功能一致、签名相同，可互相覆盖安装。
+- **net 构建**提供可选、**仅手动**的更新检查（设置 → 关于）：更新包经 HTTPS 下载、与 Release
+  `.sha256` 本地重算比对、再由系统安装器确认安装；**不自动安装、不后台检查**。
+  **pure 构建**完全离线，升级 = 手动下载新 APK 覆盖安装。
+- **包名**：2.3.0 起 `applicationId` 为 `com.two.pyramid.converter`；与 2.2.0 及更早的
+  `com.twopyramid.twofa` 是**两个不同应用**，不能互相覆盖升级（可共存）。
 - 官方 APK 沿用项目一贯的 **debug keystore** 签名（便于覆盖安装与自建包互操作）。该密钥是 Android
   开发工具公开的标准调试密钥，**任何人都能生成同样签名的包**，因此签名**不能证明**来源或完整性；
   请只从本仓库 Releases 下载，并用官方发布的同名 `.sha256` 校验。
@@ -74,9 +80,10 @@
 
 ## 6. 隐私
 
-**完全本地处理、无账号、无遥测、无网络权限**：资源包不会离开你的设备。应用只读写你通过系统文件选择器
-（SAF）主动授权的输入包与输出目录；没有应用内更新检查，也从不联网。转换产物默认包含一份转换参数
-记录（`2pyr-gen.json`，不含个人信息，见第 2 节，可在转换选项关闭）。详见 [`PRIVACY.md`](./PRIVACY.md)。
+**完全本地处理、无账号、无遥测**：资源包不会离开你的设备。应用只读写你通过系统文件选择器（SAF）
+主动授权的输入包与输出目录。**pure 构建无网络权限、从不联网**；**net 构建**只在你手动检查更新时
+访问 GitHub，且不上传任何用户数据（详见 [`PRIVACY.md`](./PRIVACY.md)）。转换产物默认包含一份转换参数
+记录（`2pyr-gen.json`，不含个人信息，见第 2 节，可在转换选项关闭）。
 
 ## 7. 第三方组件
 
@@ -85,14 +92,16 @@
 ## 8. 变更与联系
 
 本协议更新会在仓库说明。更新**不影响**你依 MIT 已取得的权利，也不新增任何 MIT 之外的义务。
-疑问请开 [Issues](https://github.com/realLivedInCorner/2-Pyramid-For-Android/issues)。
+疑问请开 [Issues](https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/issues)。
 
 ---
 
 **English (summary):** The Software is MIT-licensed; this agreement does **not** add restrictions beyond MIT.
 It reminds you to comply with the Minecraft EULA, read the disclaimer and privacy notice, and use trademarks
-without implying official Mojang/Microsoft affiliation. The app is distributed as a sideloaded APK with no
-in-app auto-update; official builds are signed with the project's debug keystore, which does not prove
+without implying official Mojang/Microsoft affiliation. Each release is a sideloaded APK in two builds:
+**pure** (fully offline, no network permission) and **net** (optional, manual-only updater — HTTPS download
+verified against the Release `.sha256`, then confirmed in the system installer; no automatic installs or
+background checks). Official builds are signed with the project's debug keystore, which does not prove
 authenticity — verify the published `.sha256`. Successful Java-target conversions write a small parameter
 record (`2pyr-gen.json`) into the output pack by default — it contains no personal information, is ignored by
 the Minecraft client, and can be disabled in the conversion options. If anything here conflicts with MIT,

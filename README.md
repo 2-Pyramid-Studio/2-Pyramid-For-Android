@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-2.2.0-14171A?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-2.3.0-14171A?style=flat-square">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Android%2012%2B-3DDC84?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=flat-square">
@@ -31,8 +31,11 @@
 Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（约 3 万行 Rust），**v2.2.0** 已同步到
 桌面 **2.204.0**；剥离 Tauri shell 后通过 UniFFI 桥到 Kotlin / Jetpack Compose；界面按
 **Precision Geometry** 设计语言重做（暖纸墨令牌、无投影发丝线、统一弹窗壳、可选强调色）。
+**v2.3.0** 起每次发布提供 **pure（纯净版）** 与 **net（网络版）** 两个 APK：前者完全离线，
+后者带**可选、仅手动**的更新组件（见「两种构建」）。**自 v2.3.0 起包名为 `com.two.pyramid.converter`**
+（旧版 `com.twopyramid.twofa` 是不同应用、不能覆盖升级）；Android 仓库已迁移到 `2-Pyramid-Studio`。
 
-> **版本 / 构建号**：`versionName = 2.2.0`，`versionCode` 来自仓库根 [`BUILD`](./BUILD)（当前 **22000**）。
+> **版本 / 构建号**：`versionName = 2.3.0`，`versionCode` 来自仓库根 [`BUILD`](./BUILD)（当前 **23000**）。
 > 构建只读不写 —— 发布前用 `python tools/set_version.py --set X.Y.Z --build N` 显式推进，
 > 一致性由 `python tools/set_version.py --check` 校验。**没有** `version.properties` 自动 +1。
 
@@ -60,11 +63,37 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
   `filesDir/UImage`；依赖原版素材的生成任务（tipped arrow / smithing overlay / snow bucket / overlay icons 等）可用。
 - **原生 Android** —— Kotlin 2.0 + Jetpack Compose Material 3；前台服务队列（`dataSync`，Android 14+
   强制类型）；浅色 / 深色 / 跟随系统三档主题 + 自选强调色（深色下 OKLab 42% 白混合提亮，保色相）。
-- **完全本地** —— 资源包全程在设备本地处理；**APK 未声明 `INTERNET` 权限**，无联网、无账号、无遥测、
-  **无应用内自动更新**。
+- **完全本地** —— 资源包全程在设备本地处理；**pure 构建未声明 `INTERNET` 权限**、完全离线；
+  net 构建只在你手动检查更新时访问 GitHub（见「两种构建」），转换过程不联网、无账号、无遥测。
+- **可选更新（仅 net）** —— 设置 → 关于 →「检查更新」：手动检查 GitHub Releases（只含 Stable / Safe
+  正式版）、HTTPS 下载、本地重算 SHA-256 校验、系统安装器由你确认；不自动安装、不后台检查、无遥测。
 - **轻量 APK** —— R8 + 资源裁剪后约 **11 MB**（`arm64-v8a` only；`.so` 内编入转换引擎与约 1 MB
-  旧版模型参考数据，相对 2.1.0 体积小幅增加）。
+  旧版模型参考数据，相对 2.1.0 体积小幅增加；pure / net 体积差异很小）。
 - **JNA 桥接** —— UniFFI 0.32 生成的 Kotlin binding 通过 JNA 调 `.so` 中的 Rust 函数。
+
+### 🧭 两种构建：pure / net
+
+从 **v2.3.0** 起，同一版本发布两个 APK。两者转换能力、界面与设置完全一致，
+`applicationId` / `versionCode` / 签名也相同，**可以互相覆盖安装**：
+
+| | **pure（纯净版）** | **net（网络版）** |
+|---|---|---|
+| `INTERNET` 权限 | **无**（系统层面禁止联网） | 有（仅更新检查 / 下载使用） |
+| 更新组件 | **无**（编译期不包含 updater 代码） | 设置 → 关于 →「检查更新」（仅手动） |
+| `REQUEST_INSTALL_PACKAGES` | 无 | 有（更新时由系统安装器确认） |
+| 体积 | 略小 | 略大（仅多更新组件，差异很小） |
+
+- **下载哪个**：不想让应用有任何联网能力 → `2-Pyramid-Android-<版本>-pure.apk`；接受「设置里手动
+  检查更新」→ `2-Pyramid-Android-<版本>-net.apk`。每个 APK 都附带同名 `.apk.sha256`。
+- **切换 / 覆盖安装**：2.3.0 的 pure / net 之间可直接互相覆盖安装（同包名、同签名），设置与历史保留。
+  **2.2.0 及更早的旧版包名为 `com.twopyramid.twofa`，与 2.3.0 的 `com.two.pyramid.converter` 是
+  两个不同应用：旧版不能覆盖升级到 2.3.0**（可以共存）；要干净切换请先卸载旧版再安装 2.3.0，
+  旧版的设置 / 转换历史**不会迁移**。
+- **net 的更新行为**：只在设置 → 关于点「检查更新」时联网（不自动、不后台、不静默下载）；查询
+  GitHub Releases 的 `latest`（只指向非 prerelease 的正式版，即 Stable / Safe 渠道），确认后经
+  **HTTPS** 下载并**本地重算 SHA-256 校验**（不匹配立即删除），再交给 Android 系统安装器由你确认
+  安装；**不自动安装**，也没有「跳过校验」入口。
+- **pure 的更新行为**：与 2.2.0 相同 —— 无联网能力，升级 = 从 Releases 手动下载新 APK 覆盖安装。
 
 ### ⚠️ 已知限制（请先读）
 
@@ -72,6 +101,13 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
 
 - **未在真机验证**：构建与差分验证在 PC 完成；UImage 首次启动解压、TMPDIR、JNA 跨线程进度回调、
   SAF 输入/输出、256x/512x 大包内存与耗时仍需要真机确认。
+- **更新流程未真机验证（仅 net）**：更新检查 API、HTTPS 下载、SHA-256 校验、系统安装器确认与
+  「安装未知应用」授权引导仍需真机实测；弱网 / 断网交互同理。
+- **更新只在 Stable / Safe 渠道推送**：GitHub `latest` 不含 prerelease，`Beta-*` / `UnStable-*`
+  需要手动下载；不支持增量 / 断点续传（每次下载完整 APK）。
+- **2.3.0 起包名变更**：`com.two.pyramid.converter` 与旧版 `com.twopyramid.twofa` 是**两个不同应用**，
+  旧版无法覆盖升级（可共存）；2.3.0 的 net 更新器只检查新仓库
+  `2-Pyramid-Studio/2-Pyramid-For-Android`。
 - **目标版本新增内容为「近似生成」**：升级时若目标版本引入了原包不存在的新方块 / 新物品，程序会从最接近
   的现有贴图按手工标定的色相/饱和度/明度参数派生近似贴图。**这些不是原版资源，与原版视觉存在差异**。
 - **默认产物相对 2.1.0 会变化**：纹理自检与旧原版模型停用默认开启（这是桌面 2.204.0 的预期行为，不是
@@ -90,29 +126,37 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
 - **发行版默认只写 Warn / Error 日志**：Release 构建下 Info 级日志（含进度明细）不写文件；需要完整日志
   时，在设置 → 开发者模式打开后再复现。
 - **底层差异**：Android 版 `zip` 未开 `time` feature → 产物容器时间戳为 1980（内容一致；差分按条目内容
-  哈希比对，不比整 zip 字节）；ZIP 压缩级别 9 使容器压缩字节与旧版不同。桌面专属能力（更新器 / 安装器 /
-  Overlay / Foray / 文件浏览器 / 日志脱敏 / CLI 工具 / 文件夹输出）未移植。
+  哈希比对，不比整 zip 字节）；ZIP 压缩级别 9 使容器压缩字节与旧版不同。桌面专属能力（桌面更新器 /
+  安装器 / Overlay / Foray / 文件浏览器 / 日志脱敏 / CLI 工具 / 文件夹输出）未移植；Android 的 net
+  构建另有独立的**可选**更新组件（见「两种构建」）。
 
 ### 🚀 快速开始
 
 #### 用户（直接安装）
 
-1. 前往本仓库 [Releases](https://github.com/realLivedInCorner/2-Pyramid-For-Android/releases)，
-   下载最新 `2-Pyramid-Android-<版本>.apk` 与同名 `.apk.sha256`；
-2. 校验完整性（可选但推荐）：
+1. 前往本仓库 [Releases](https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/releases)，按需选择
+   构建：`2-Pyramid-Android-<版本>-pure.apk`（完全离线）或 `2-Pyramid-Android-<版本>-net.apk`
+   （可手动检查更新）；下载该 APK 与同名 `.apk.sha256`；
+2. 校验完整性（可选但推荐；文件名替换为你下载的那一个）：
 
    ```bash
-   sha256sum -c 2-Pyramid-Android-2.2.0.apk.sha256
+   sha256sum -c 2-Pyramid-Android-2.3.0-net.apk.sha256
    ```
 
    ```powershell
-   Get-FileHash .\2-Pyramid-Android-2.2.0.apk -Algorithm SHA256
+   Get-FileHash .\2-Pyramid-Android-2.3.0-net.apk -Algorithm SHA256
    ```
 
-3. 允许「安装未知应用」后侧载安装（Android 12+ / arm64-v8a；覆盖安装保留设置与历史）；
+3. 允许「安装未知应用」后侧载安装（Android 12+ / arm64-v8a；2.3.0 的 pure / net 覆盖安装保留设置与历史；
+   **从 2.2.0 旧包名升级需先卸载旧版**，见下）；
 4. 首次启动从系统文件选择器选 zip 包与输出目录，选目标版本与转换选项，点「开始转换」。
 
-> 本应用**没有应用内自动更新**，升级 = 手动下载新 APK 覆盖安装。官方 APK 使用仓库内公开的
+> **更新方式**：`pure` 无联网能力，升级 = 手动下载新 APK 覆盖安装；`net` 可在设置 → 关于 →
+> 「检查更新」里手动检查并下载（HTTPS + Release `.sha256` 本地校验 + 系统安装器确认，不自动安装、
+> 不后台检查；只检查新仓库 `2-Pyramid-Studio/2-Pyramid-For-Android`）。
+> **包名变更**：2.3.0 起为 `com.two.pyramid.converter`，与 2.2.0 的 `com.twopyramid.twofa` 是两个
+> 不同应用 —— 旧版不能覆盖升级、两者可共存，干净切换需先卸载旧版（设置 / 历史不迁移）；2.3.0 的
+> pure ↔ net 可直接覆盖安装。官方 APK 使用仓库内公开的
 > debug keystore（`tools/ci/debug.keystore`，Android 标准 debug 口令）签名（便于覆盖安装与自建包互操作），
 > 该签名**不能证明来源**；完整性以官方 Release 页 + `.sha256` 为准，
 > 需要更强保证请从源码自行构建（见下）。详见 [`legal/SECURITY.md`](./legal/SECURITY.md)。
@@ -120,7 +164,7 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
 #### 开发者（本地构建）
 
 ```bash
-git clone git@github.com:realLivedInCorner/2-Pyramid-For-Android.git
+git clone git@github.com:2-Pyramid-Studio/2-Pyramid-For-Android.git
 cd 2-Pyramid-For-Android
 
 # 0. 工具链：Rust stable + cargo-ndk + uniffi-bindgen + JDK 17 + Android SDK（NDK 27.3.13750724）
@@ -135,10 +179,12 @@ cp 2fa-android/local.properties.example 2fa-android/local.properties
 tools/build-rust-android.bat arm64-v8a      # Windows
 bash tools/build-rust-android.sh arm64-v8a  # Linux / macOS / CI
 
-# 3. 构建 APK（Gradle 会自动重跑第 2 步；只想编 Kotlin 可 SKIP_RUST_BUILD=true）
+# 3. 构建 APK（两个 flavor × 两个 build type；Gradle 会自动重跑第 2 步）
 cd 2fa-android
-./gradlew :app:assembleDebug     # APK: app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:assembleRelease   # 仓库内 debug keystore 签名（tools/ci/debug.keystore），R8 + 资源裁剪
+SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
+SKIP_RUST_BUILD=true ./gradlew :app:assemblePureRelease :app:assembleNetRelease
+# 产物：app/build/outputs/apk/{pure,net}/{debug,release}/
+# pure = 无 INTERNET / 无 updater 代码；net = 可选更新组件（updater 只在 app/src/net 源集）
 ```
 
 > SDK/NDK 由 Gradle 配置期从 `ANDROID_HOME` / `local.properties` 解析并注入 cargo-ndk 子进程；
@@ -147,7 +193,8 @@ cd 2fa-android
 
 ### 🔄 更新与发布
 
-**没有应用内自动更新，也不检查更新。** 升级是一个显式动作：
+**更新是一个显式动作**：`pure` 构建没有联网能力，只能从 Releases 手动下载新 APK 覆盖安装；
+`net` 构建可在设置 → 关于 →「检查更新」里**手动**检查 / 下载（不自动安装、不后台检查，见「两种构建」）。
 
 | 步骤 | 命令 / 位置 |
 |---|---|
@@ -155,10 +202,12 @@ cd 2fa-android
 | 2. 写发版说明 | `docs/compose/releases/news-<版本>.md`（Release 正文直接用它） |
 | 3. 版本 / BUILD | `python tools/set_version.py --set <版本> --build <N>`，再 `--check --version Stable-<版本>` |
 | 4. 打渠道 tag | `Stable-*` / `Safe-*` / `Beta-*` / `UnStable-*`（前缀决定 Release 是 latest 还是 prerelease） |
-| 5. CI | `.github/workflows/release.yml`：校验版本 → `build-rust-android.sh` → `assembleRelease` → `sha256sum` → `gh release create` |
+| 5. CI | `.github/workflows/release.yml`：校验版本 → `build-rust-android.sh` → `assemblePureRelease` + `assembleNetRelease` → 各自 `sha256sum` → `gh release create` |
 
-发布资产固定为 **APK + 同名 `.apk.sha256`**，Release 标题形如
-`2-Pyramid for Android Stable 2.2.0-BUILD22000`。日常 PR / main 验证走 `build.yml`（含无 tag 的版本自检）。
+发布资产为**两个 APK + 各自同名 `.apk.sha256`（共 4 个）**：
+`2-Pyramid-Android-<版本>-pure.apk` 与 `2-Pyramid-Android-<版本>-net.apk`；Release 正文同时列出两个
+APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.3.0-BUILD23000`。
+日常 PR / main 验证走 `build.yml`（构建 pure / net 双 debug 变体 + 无 tag 的版本自检）。
 
 ### 🏗️ 架构
 
@@ -214,7 +263,7 @@ cd 2fa-android
 
 ```
 2-Pyramid-For-Android/
-├── BUILD                          构建号（版本 22000；versionCode 直接读取）
+├── BUILD                          构建号（版本 23000；versionCode 直接读取）
 ├── CHANGELOG.md                   变更记录（Keep a Changelog 风格）
 ├── brand/                         Precision Geometry 矢量源 + logo-256[-white].png（README 用）
 ├── legal/                         法律文本（中英各 6 份）
@@ -225,9 +274,9 @@ cd 2fa-android
 │   ├── generate-android-brand.mjs 品牌素材生成器（纯 Node、幂等）
 │   ├── ci/debug.keystore          发行用公开 debug keystore（CI 与本地共用，跨版本签名稳定）
 │   └── build-rust-android.{bat,ps1,sh}  编 .so + 生成 Kotlin binding（Gradle 自动调用）
-├── 2fa-android/                   Android Studio 项目
-│   ├── app/src/main/
-│   │   ├── kotlin/com/twopyramid/twofa/
+├── 2fa-android/                   Android Studio 项目（product flavor：pure / net）
+│   ├── app/src/main/              共享代码与资源
+│   │   ├── kotlin/com/two/pyramid/converter/
 │   │   │   ├── ui/          Compose 屏幕 + 主题令牌 + 组件
 │   │   │   ├── service/     Foreground Service 队列
 │   │   │   ├── queue/       QueueRepository + ProgressRepository
@@ -237,6 +286,8 @@ cd 2fa-android
 │   │   │   ├── util/        SAF / UImage 解压
 │   │   │   └── uniffi/      ← uniffi-bindgen 生成（gitignore）
 │   │   └── assets/UImage/   80 张参照素材（随 APK 打包）
+│   ├── app/src/net/               网络版专属：更新组件 + 网络权限（编译期不进 pure）
+│   ├── app/src/pure/              纯净版专属：updater 空实现
 │   └── gradle/libs.versions.toml  依赖版本唯一来源
 ├── convert-core/                  Rust 转换内核（M3 / A-ROM）
 │   ├── src/{arom,natives,pack,bedrock_convert,color}/ + lib.rs/native_run.rs/…
@@ -255,15 +306,17 @@ cd 2fa-android
 
 ```bash
 cd convert-core
-cargo test --lib                 # 220 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
+cargo test --lib                 # 261 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
 cargo test --test android_smoke  # 6 passed
 cargo build --release --examples # 可选：host 差分 runner
 
 cd ../2fa-android
-SKIP_RUST_BUILD=true ./gradlew :app:compileDebugKotlin
-SKIP_RUST_BUILD=true ./gradlew :app:assembleDebug
+SKIP_RUST_BUILD=true ./gradlew :app:compilePureDebugKotlin :app:compileNetDebugKotlin
+SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 ```
 
+改动 updater 时只能放在 `app/src/net/` 源集（`app/src/pure/` 只保留同签名空实现），并确保两个 flavor
+都能编译；加 flavor 后 `assembleDebug` / `assembleRelease` 不再存在，请用 flavor 任务。
 提交信息用英文祈使句 + conventional commits（如 `feat(ui): adopt Precision Geometry tokens`）。
 `BUILD` 与版本号是显式动作，不要为构建号 `+1`。
 
@@ -274,9 +327,9 @@ SKIP_RUST_BUILD=true ./gradlew :app:assembleDebug
 | [LICENSE](./LICENSE) | MIT —— 源代码与官方构建产物 |
 | [legal/EULA.md](./legal/EULA.md) | 最终用户须知；**不**限制 MIT 权利 |
 | [legal/DISCLAIMER.md](./legal/DISCLAIMER.md) | 免责声明；非 Mojang / Microsoft 官方工具 |
-| [legal/PRIVACY.md](./legal/PRIVACY.md) | 本地优先隐私；无网络权限、无遥测 |
+| [legal/PRIVACY.md](./legal/PRIVACY.md) | 本地优先隐私；pure 无网络权限，net 仅更新检查（无遥测） |
 | [legal/THIRD-PARTY-NOTICES.md](./legal/THIRD-PARTY-NOTICES.md) | 开源依赖声明（Rust / Kotlin / Compose / JNA …） |
-| [legal/SECURITY.md](./legal/SECURITY.md) | 漏洞报告与安全边界 |
+| [legal/SECURITY.md](./legal/SECURITY.md) | 漏洞报告、更新完整性与安全边界 |
 | [legal/CONTRIBUTING.md](./legal/CONTRIBUTING.md) | 贡献指南 |
 
 英文版在 [`legal/en/`](./legal/en/)。完整变更记录见 [CHANGELOG.md](./CHANGELOG.md)。
@@ -290,10 +343,13 @@ SKIP_RUST_BUILD=true ./gradlew :app:assembleDebug
 Since **v2.1.0** it shares the desktop M3 / A-ROM conversion core (~30 kLOC Rust); **v2.2.0** syncs it to desktop
 **2.204.0**, with the Tauri shell stripped and the engine bridged into Kotlin / Jetpack Compose via UniFFI. The UI
 follows the **Precision Geometry** design language — warm-paper ink tokens, no default shadows (1dp hairlines), a
-single dialog shell, and a user-selectable accent color.
+single dialog shell, and a user-selectable accent color. Since **v2.3.0** every release ships **two APKs**:
+**pure** (fully offline) and **net** (adds an optional, manual-only updater — see "Two builds"). The app id /
+package has been **`com.two.pyramid.converter`** since v2.3.0 (the old `com.twopyramid.twofa` is a different
+app that cannot be upgraded in place), and the Android repository now lives under `2-Pyramid-Studio`.
 
-> **Version / build number**: `versionName = 2.2.0`; `versionCode` comes from the repository-root
-> [`BUILD`](./BUILD) file (currently **22000**). Builds are read-only — a release explicitly advances it with
+> **Version / build number**: `versionName = 2.3.0`; `versionCode` comes from the repository-root
+> [`BUILD`](./BUILD) file (currently **23000**). Builds are read-only — a release explicitly advances it with
 > `python tools/set_version.py --set X.Y.Z --build N`, and `python tools/set_version.py --check` verifies
 > consistency. There is **no** `version.properties` auto-increment.
 
@@ -328,11 +384,43 @@ single dialog shell, and a user-selectable accent color.
 - **Native Android** — Kotlin 2.0 + Jetpack Compose Material 3; foreground-service queue (`dataSync`, required
   on Android 14+); light / dark / system themes and a custom accent color (dark mode lightens it in OKLab with
   42% white while preserving hue).
-- **Fully local** — packs never leave the device; the APK declares **no `INTERNET` permission** — no network,
-  no account, no telemetry, **no in-app auto-update**.
+- **Fully local** — packs are processed entirely on the device; the **pure build declares no `INTERNET`
+  permission** and is fully offline. The net build only contacts GitHub when *you* tap "check for updates"
+  (see "Two builds"); conversion itself never goes online. No account, no telemetry.
+- **Optional updater (net only)** — Settings → About → "Check for updates": manual GitHub Releases check
+  (Stable / Safe only), HTTPS download, locally recomputed SHA-256 verification, and the Android system
+  installer for user confirmation. No background checks, no silent or automatic installs, no telemetry.
 - **Tiny APK** — ~**11 MB** after R8 + resource shrinking (`arm64-v8a` only; the `.so` bundles the engine
-  plus ~1 MB of legacy-model reference data, a small increase over 2.1.0).
+  plus ~1 MB of legacy-model reference data, a small increase over 2.1.0; pure/net differ only marginally).
 - **JNA bridge** — the UniFFI 0.32 generated Kotlin binding calls into the Rust `.so` via JNA.
+
+### 🧭 Two builds: pure / net
+
+Since **v2.3.0** each release ships two APKs. They are identical in conversion features, UI and settings,
+share the same `applicationId` / `versionCode` / signing key, and **can be installed over each other**:
+
+| | **pure** | **net** |
+|---|---|---|
+| `INTERNET` permission | **None** (no network at OS level) | Yes (used only for update checks / downloads) |
+| Update component | **None** (updater compiled out) | Settings → About → "Check for updates" (manual only) |
+| `REQUEST_INSTALL_PACKAGES` | None | Yes (system installer confirms the update) |
+| Size | Slightly smaller | Slightly larger (updater component only; difference is small) |
+
+- **Which one?** Want zero network capability → `2-Pyramid-Android-<version>-pure.apk`; fine with a manual
+  "check for updates" button → `2-Pyramid-Android-<version>-net.apk`. Each APK comes with a same-named
+  `.apk.sha256`.
+- **Switching / overwrite installs**: the 2.3.0 pure / net builds install over each other directly (same
+  package name and signature), keeping settings and history. **2.2.0 and earlier used the old package
+  `com.twopyramid.twofa`, which is a different app from 2.3.0's `com.two.pyramid.converter`: the old version
+  cannot be upgraded in place** (the two can coexist); for a clean switch, uninstall the old version first —
+  its settings / conversion history are **not** migrated.
+- **net update behaviour**: the app goes online only when you tap "check for updates" (no automatic, background
+  or silent downloads). It queries GitHub Releases `latest` (non-prerelease only, i.e. Stable / Safe channels),
+  downloads the APK over **HTTPS**, **recomputes SHA-256 locally** against the Release `.sha256` (mismatch is
+  deleted immediately) and hands it to the Android system installer for confirmation. **No automatic installs**
+  and **no "skip verification" path**.
+- **pure update behaviour**: same as 2.2.0 — no network capability; upgrade by manually downloading a new APK
+  from Releases and installing over the old one.
 
 ### ⚠️ Known Limitations (read first)
 
@@ -342,6 +430,15 @@ bugs to be fixed:
 - **Not validated on a physical device**: builds and differential verification were done on a PC; the
   first-launch UImage extraction, TMPDIR, cross-thread JNA progress callbacks, SAF I/O and large-pack
   memory usage still need device testing.
+- **Update flow not validated on a device (net only)**: the update-check API, HTTPS download, SHA-256
+  verification, system-installer confirmation and "install unknown apps" permission guide still need
+  on-device testing; weak/no-network interactions likewise.
+- **In-app updates cover Stable / Safe only**: GitHub `latest` excludes prereleases, so `Beta-*` /
+  `UnStable-*` must be downloaded manually; there are no incremental or resumable downloads (the full APK
+  is downloaded each time).
+- **Package rename in 2.3.0**: `com.two.pyramid.converter` and the old `com.twopyramid.twofa` are **two
+  different applications**, so the old version cannot be upgraded in place (they can coexist); the net
+  updater checks only the new repository `2-Pyramid-Studio/2-Pyramid-For-Android`.
 - **New content in newer target versions is approximated**: blocks/items introduced by the target version but
   absent from your pack are derived from the closest existing texture using hand-calibrated HSV parameters.
   **These are not vanilla assets and will differ visually.**
@@ -368,37 +465,46 @@ bugs to be fixed:
   release builds; enable **Settings → Developer mode** first if you need full logs.
 - **Under the hood**: Android's `zip` has no `time` feature, so output container timestamps are 1980 (contents
   are identical; diffs compare per-entry content hashes, not whole-zip bytes), and DEFLATE level 9 changes
-  compressed bytes versus older releases. Desktop-only capabilities (updater / installer / overlay projects /
-  Foray / in-app file browser / log redaction / CLI tools / folder output) are not ported.
+  compressed bytes versus older releases. Desktop-only capabilities (desktop updater / installer / overlay
+  projects / Foray / in-app file browser / log redaction / CLI tools / folder output) are not ported; the net
+  build has its own independent **optional** updater (see "Two builds").
 
 ### 🚀 Quick Start
 
 #### Users
 
-1. Open this repository's [Releases](https://github.com/realLivedInCorner/2-Pyramid-For-Android/releases) and
-   download the latest `2-Pyramid-Android-<version>.apk` plus its `.apk.sha256`;
-2. Verify integrity (recommended):
+1. Open this repository's [Releases](https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/releases) and
+   pick a build: `2-Pyramid-Android-<version>-pure.apk` (fully offline) or
+   `2-Pyramid-Android-<version>-net.apk` (manual update checks); download that APK and its `.apk.sha256`;
+2. Verify integrity (recommended; use the file you downloaded):
 
    ```bash
-   sha256sum -c 2-Pyramid-Android-2.2.0.apk.sha256
+   sha256sum -c 2-Pyramid-Android-2.3.0-net.apk.sha256
    ```
 
-3. Allow "install unknown apps" and sideload it (Android 12+, arm64-v8a). Installing over an older version
-   keeps settings and history.
+3. Allow "install unknown apps" and sideload it (Android 12+, arm64-v8a). The 2.3.0 pure / net builds install
+   over each other while keeping settings and history; **upgrading from a 2.2.0 install requires uninstalling
+   the old version first** (see below).
 4. On first launch, pick a pack and an output folder with the system file picker, choose a target version and
    options, then hit "Start conversion".
 
-> There is **no in-app auto-update**; upgrading means downloading the new APK manually. Official APKs are
-> signed with the repository's public debug keystore (`tools/ci/debug.keystore`, standard Android debug
-> credentials; keeps overwrite-installs and self-built packages interoperable);
-> that signature **does not prove provenance** — integrity comes from the official Release page plus the
-> `.sha256`. Build from source if you need stronger guarantees (see below). Details:
-> [`legal/en/SECURITY.md`](./legal/en/SECURITY.md).
+> **Updates**: `pure` has no network capability — upgrade by manually downloading a new APK and installing it
+> over the old one. `net` can check for and download updates manually in Settings → About → "Check for
+> updates" (HTTPS + locally verified Release `.sha256` + system-installer confirmation; no automatic installs,
+> no background checks; checks the new repository `2-Pyramid-Studio/2-Pyramid-For-Android` only).
+> **Package rename**: since 2.3.0 the app id is `com.two.pyramid.converter`, a different application from the
+> 2.2.0 `com.twopyramid.twofa` — the old version cannot be upgraded in place (both can coexist); a clean
+> switch means uninstalling the old version (settings/history are not migrated), while 2.3.0's pure ↔ net
+> builds install over each other directly. Official APKs
+> are signed with the repository's public debug keystore (`tools/ci/debug.keystore`, standard Android debug
+> credentials; keeps overwrite-installs and self-built packages interoperable); that signature **does not
+> prove provenance** — integrity comes from the official Release page plus the `.sha256`. Build from source if
+> you need stronger guarantees (see below). Details: [`legal/en/SECURITY.md`](./legal/en/SECURITY.md).
 
 #### Developers
 
 ```bash
-git clone git@github.com:realLivedInCorner/2-Pyramid-For-Android.git
+git clone git@github.com:2-Pyramid-Studio/2-Pyramid-For-Android.git
 cd 2-Pyramid-For-Android
 
 # 0. Toolchain: Rust stable + cargo-ndk + uniffi-bindgen + JDK 17 + Android SDK (NDK 27.3.13750724)
@@ -413,10 +519,12 @@ cp 2fa-android/local.properties.example 2fa-android/local.properties
 tools/build-rust-android.bat arm64-v8a      # Windows
 bash tools/build-rust-android.sh arm64-v8a  # Linux / macOS / CI
 
-# 3. Build the APK (Gradle's buildRustAndroid re-runs step 2; use SKIP_RUST_BUILD=true for Kotlin-only)
+# 3. Build the APKs (two flavors × two build types; Gradle's buildRustAndroid re-runs step 2)
 cd 2fa-android
-./gradlew :app:assembleDebug     # APK: app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:assembleRelease   # signed with the repository debug keystore (tools/ci/debug.keystore); R8 + resource shrinking
+SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
+SKIP_RUST_BUILD=true ./gradlew :app:assemblePureRelease :app:assembleNetRelease
+# outputs: app/build/outputs/apk/{pure,net}/{debug,release}/
+# pure = no INTERNET / no updater code; net = optional updater (updater lives only in app/src/net)
 ```
 
 > Gradle resolves the SDK/NDK from `ANDROID_HOME` / `local.properties` at configuration time and injects them
@@ -425,7 +533,9 @@ cd 2fa-android
 
 ### 🔄 Updates & Releases
 
-**There is no in-app auto-update and no update check.** Upgrading is an explicit action:
+**Updating is an explicit action**: the `pure` build has no network capability — upgrade by manually
+downloading a new APK from Releases. The `net` build can check for and download updates **manually** in
+Settings → About → "Check for updates" (no automatic installs, no background checks; see "Two builds").
 
 | Step | Command / location |
 |---|---|
@@ -433,11 +543,12 @@ cd 2fa-android
 | 2. Release notes | `docs/compose/releases/news-<version>.md` (used as the Release body) |
 | 3. Version / BUILD | `python tools/set_version.py --set <version> --build <N>`, then `--check --version Stable-<version>` |
 | 4. Channel tag | `Stable-*` / `Safe-*` / `Beta-*` / `UnStable-*` (prefix decides latest vs. prerelease) |
-| 5. CI | `.github/workflows/release.yml`: verify version → `build-rust-android.sh` → `assembleRelease` → `sha256sum` → `gh release create` |
+| 5. CI | `.github/workflows/release.yml`: verify version → `build-rust-android.sh` → `assemblePureRelease` + `assembleNetRelease` → `sha256sum` for each → `gh release create` |
 
-Release assets are always **APK + same-named `.apk.sha256`**, with titles like
-`2-Pyramid for Android Stable 2.2.0-BUILD22000`. PR / main validation runs in `build.yml` (including a
-tag-less version self-check).
+Release assets are **two APKs, each with its own same-named `.apk.sha256`** (4 assets total):
+`2-Pyramid-Android-<version>-pure.apk` and `2-Pyramid-Android-<version>-net.apk`; the Release body lists the
+actual SHA-256 of both APKs. Titles look like `2-Pyramid for Android Stable 2.3.0-BUILD23000`. PR / main
+validation runs in `build.yml` (builds both pure/net debug variants, plus a tag-less version self-check).
 
 ### 🏗️ Architecture
 
@@ -488,7 +599,7 @@ convert-core/ (Rust crate, same source as desktop 2.204.0)
 
 ```
 2-Pyramid-For-Android/
-├── BUILD                          build number (currently 22000; read by versionCode)
+├── BUILD                          build number (currently 23000; read by versionCode)
 ├── CHANGELOG.md                   changelog (Keep a Changelog style)
 ├── brand/                         Precision Geometry vector sources + logo-256[-white].png
 ├── legal/                         legal documents (6 Chinese + 6 English)
@@ -499,10 +610,12 @@ convert-core/ (Rust crate, same source as desktop 2.204.0)
 │   ├── generate-android-brand.mjs brand asset generator (pure Node, idempotent)
 │   ├── ci/debug.keystore          public release debug keystore (CI + local; stable signatures)
 │   └── build-rust-android.{bat,ps1,sh}  .so + Kotlin binding build
-├── 2fa-android/                   Android Studio project
-│   ├── app/src/main/
-│   │   ├── kotlin/com/twopyramid/twofa/  ui / service / queue / native / settings / history / util
+├── 2fa-android/                   Android Studio project (product flavors: pure / net)
+│   ├── app/src/main/              shared code and resources
+│   │   ├── kotlin/com/two/pyramid/converter/  ui / service / queue / native / settings / history / util
 │   │   └── assets/UImage/         80 reference PNGs bundled in the APK
+│   ├── app/src/net/               net-only: updater + network permissions (never compiled into pure)
+│   ├── app/src/pure/              pure-only: no-op updater entry point
 │   └── gradle/libs.versions.toml  single source of dependency versions
 ├── convert-core/                  Rust conversion core (M3 / A-ROM)
 │   ├── src/{arom,natives,pack,bedrock_convert,color}/ + lib.rs/native_run.rs/…
@@ -521,16 +634,19 @@ PRs are welcome — see [`legal/en/CONTRIBUTING.md`](./legal/en/CONTRIBUTING.md)
 
 ```bash
 cd convert-core
-cargo test --lib                 # 220 passed / 6 ignored (real-pack E2E needs AROM_REAL_PACK)
+cargo test --lib                 # 261 passed / 6 ignored (real-pack E2E needs AROM_REAL_PACK)
 cargo test --test android_smoke  # 6 passed
 
 cd ../2fa-android
-SKIP_RUST_BUILD=true ./gradlew :app:compileDebugKotlin
-SKIP_RUST_BUILD=true ./gradlew :app:assembleDebug
+SKIP_RUST_BUILD=true ./gradlew :app:compilePureDebugKotlin :app:compileNetDebugKotlin
+SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 ```
 
-Use English imperative conventional-commit messages (e.g. `feat(ui): adopt Precision Geometry tokens`).
-`BUILD` and version bumps are explicit actions — never auto-increment the build number.
+Updater changes must live only in the `app/src/net/` source set (`app/src/pure/` keeps a same-signature no-op
+implementation), and both flavors must keep compiling; with flavors in place `assembleDebug` / `assembleRelease`
+no longer exist — use the flavor tasks. Use English imperative conventional-commit messages
+(e.g. `feat(ui): adopt Precision Geometry tokens`). `BUILD` and version bumps are explicit actions — never
+auto-increment the build number.
 
 ### ⚖️ Legal
 
@@ -539,9 +655,9 @@ Use English imperative conventional-commit messages (e.g. `feat(ui): adopt Preci
 | [LICENSE](./LICENSE) | MIT — source code and official build artifacts |
 | [legal/en/EULA.md](./legal/en/EULA.md) | End-user notice; does **not** restrict MIT rights |
 | [legal/en/DISCLAIMER.md](./legal/en/DISCLAIMER.md) | Disclaimer; not an official Mojang/Microsoft tool |
-| [legal/en/PRIVACY.md](./legal/en/PRIVACY.md) | Local-first privacy; no network permission, no telemetry |
+| [legal/en/PRIVACY.md](./legal/en/PRIVACY.md) | Local-first privacy; pure has no network permission, net only checks for updates (no telemetry) |
 | [legal/en/THIRD-PARTY-NOTICES.md](./legal/en/THIRD-PARTY-NOTICES.md) | Open-source notices (Rust / Kotlin / Compose / JNA …) |
-| [legal/en/SECURITY.md](./legal/en/SECURITY.md) | Vulnerability reporting and security boundaries |
+| [legal/en/SECURITY.md](./legal/en/SECURITY.md) | Vulnerability reporting, update integrity and security boundaries |
 | [legal/en/CONTRIBUTING.md](./legal/en/CONTRIBUTING.md) | Contributing guide |
 
 Chinese originals are in [`legal/`](./legal/). Full change history: [CHANGELOG.md](./CHANGELOG.md).

@@ -9,10 +9,10 @@
 
 **Do not open a public issue for a security problem.** Use GitHub's private reporting:
 
-<https://github.com/realLivedInCorner/2-Pyramid-For-Android/security/advisories/new>
+<https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/security/advisories/new>
 
 若该入口不可用，可开一个带 `[SECURITY]` 前缀的 Issue，**只描述影响面**，维护者会引导转入私下渠道。
-其它联系与支持走 [Issues](https://github.com/realLivedInCorner/2-Pyramid-For-Android/issues)。
+其它联系与支持走 [Issues](https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/issues)。
 
 报告请附：受影响版本与 BUILD（设置 → 关于）、Android 版本与设备型号、复现步骤、预期与实际行为、
 样本包的最小公开样例（可私传）。

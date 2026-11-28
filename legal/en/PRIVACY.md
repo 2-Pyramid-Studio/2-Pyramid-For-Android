@@ -1,19 +1,22 @@
 # Privacy Policy
 
-**Effective date:** 2026-11-14
+**Effective date:** 2026-11-29
 **Applies to:** 2-Pyramid for Android (the Android app and officially built APKs)
 
-2-Pyramid for Android is designed around one principle: **fully local processing, no account, no telemetry,
-no network permission**. This document explains exactly what is and is not collected.
+2-Pyramid for Android is designed around one principle: **fully local processing, no account, no telemetry**.
+Since v2.3.0 there are two builds: **pure** has **no network permission and never goes online**; **net** only
+goes online when *you* manually check for updates. This document explains what is and is not collected.
 
 ---
 
 ## One-line summary
 
-When converting resource packs, your files **never leave the device**. The APK **does not declare the
-`INTERNET` permission**, so at the OS level the app cannot access the network — no uploads, no telemetry, no
-crash reporting, no in-app update checks. Java-target output contains a **no-personal-data** conversion
-parameter record (`2pyr-gen.json`, section 2.1) that can be disabled in the conversion options.
+When converting resource packs, your files **never leave the device**. The **pure** build **does not declare
+the `INTERNET` permission**, so at the OS level it cannot access the network. The **net** build contacts
+GitHub only when **you manually tap "check for updates"** (version check → HTTPS APK download → local SHA-256
+verification); it never uploads user data, has no telemetry and no automatic crash reporting, and performs no
+background update checks. Both builds' Java-target output contains a **no-personal-data** conversion parameter
+record (`2pyr-gen.json`, section 2.1) that can be disabled in the conversion options.
 
 ---
 
@@ -28,14 +31,18 @@ parameter record (`2pyr-gen.json`, section 2.1) that can be disabled in the conv
 
 ## 2. Permissions and their only purposes
 
-The app declares only the following permissions (see `AndroidManifest.xml`):
+The app declares only the following permissions (see `AndroidManifest.xml`; `INTERNET` and
+`REQUEST_INSTALL_PACKAGES` are declared by the **net build only**):
 
-| Permission | Purpose | Behaviour |
-|---|---|---|
-| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` | Keep conversions running in a background queue (foreground service, type `dataSync`) | A progress notification is shown while converting; leaving the screen does not abort the conversion |
-| `POST_NOTIFICATIONS` (Android 13+) | Show the foreground-service notification and queue progress | If denied, conversion still works; only the notification is missing |
+| Permission | Build | Purpose | Behaviour |
+|---|---|---|---|
+| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` | pure / net | Keep conversions running in a background queue (foreground service, type `dataSync`) | A progress notification is shown while converting; leaving the screen does not abort the conversion |
+| `POST_NOTIFICATIONS` (Android 13+) | pure / net | Show the foreground-service notification and queue progress | If denied, conversion still works; only the notification is missing |
+| `INTERNET` | **net only** | Only for the "Settings → About → Check for updates" version query and APK download | Goes online only when the user explicitly triggers a check; the pure build has no such permission and is blocked from networking at OS level |
+| `REQUEST_INSTALL_PACKAGES` | **net only** | Hand the verified update APK to the Android system installer | Installation still requires the system "install unknown apps" setting and user confirmation in the system installer |
 
-The app does **not** request `INTERNET`, `READ/WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE` or similar.
+Neither build requests broad storage permissions such as `READ/WRITE_EXTERNAL_STORAGE` or
+`MANAGE_EXTERNAL_STORAGE`.
 
 File access goes exclusively through the Android **Storage Access Framework (SAF)**: you pick one input pack
 file and one output folder, and the system picker grants the app access to exactly those locations (the
@@ -51,12 +58,16 @@ to the output folder you chose; without that grant it cannot touch other files.
 | Runtime logs | App-private `filesDir/logs/2_pyramid_<date>.log` | Date-rolled; release builds log Warn/Error only, Info after enabling developer mode; recent logs viewable in Settings |
 | `UImage` reference assets | App-private `filesDir/UImage` | Shipped inside the APK, extracted on first launch (section 4) |
 | Temporary files | App-private `cacheDir` (including SAF input copies under `cacheDir/zips`) | Conversion scratch space; removed when the OS clears the cache or the app is uninstalled |
+| Downloaded update APK (net only) | App-private `cacheDir/updates/` | Written only when you confirm an update download; handed to the system installer after verification; cleaned up on cancel/after install, removed on uninstall |
 | Conversion output | **The output folder you choose via SAF** | Its location is up to you; the app keeps no additional copy |
 
 - Android system backup: the app declares `android:allowBackup="false"`, so it is **excluded from** cloud
   backup / device transfer; data is never synced to a Google account or another device.
 - Uninstalling removes **all** of the app-private data above (settings / history / logs / assets / cache).
   Conversion output you saved through SAF into your own folder is **unaffected** and remains yours to manage.
+- **Package rename (2.3.0)**: the new app's private data directory is fully independent of the old package
+  `com.twopyramid.twofa`; the old version's settings / history / logs are neither read nor migrated by 2.3.0
+  (both can coexist; uninstalling one does not affect the other).
 
 Logs may contain **pack file names and output paths** to aid debugging. Logs stay in app-private storage and
 are never sent automatically. If you copy log text into a public issue, those paths/names become public
@@ -87,15 +98,34 @@ options or delete the file afterwards (deleting it does not affect the pack).
 
 ## 3. Network access
 
-**None.**
+### 3.1 pure build: no network access at all
 
-- The APK does **not** declare the `INTERNET` permission and cannot open network connections;
-- **No auto-update / update checks**: upgrades are manual downloads from GitHub Releases;
+- It does **not** declare the `INTERNET` permission and cannot open network connections;
+- It contains **no update component**: upgrading means manually downloading the APK from GitHub Releases and
+  installing it over the old version;
 - No remote configuration, no online asset downloads, no third-party API calls.
 
-Consequently there is no "data transfer abroad" and no "third-party processor": apart from you deliberately
-visiting GitHub (browser/client) to download the APK or file an issue, the app itself performs no network
-transmission.
+### 3.2 net build: online only for a manual "check for updates"
+
+The net build declares the `INTERNET` permission, but it only makes network requests when **you explicitly tap
+"Settings → About → Check for updates"**. It never checks automatically, never checks in the background, never
+downloads silently and never installs automatically. Concretely:
+
+- **Version check**: `GET https://api.github.com/repos/2-Pyramid-Studio/2-Pyramid-For-Android/releases/latest`
+  (public GitHub Releases API; only public Release metadata such as the version and asset list is read);
+- **APK download**: the update package is downloaded over **HTTPS** from GitHub's Release asset hosts
+  (`github.com` / `objects.githubusercontent.com`) into app-private cache; the Release `.sha256` is then read
+  and the file is **re-hashed locally** — a mismatch deletes it immediately;
+- **No user data is sent**: no packs, conversion results, settings, history, logs, device identifiers or
+  account information are uploaded;
+- **No telemetry**: no analytics/statistics/crash-reporting SDKs and no remote configuration;
+- **Request metadata visible to GitHub**: as with any HTTPS request, GitHub sees your IP address and
+  User-Agent and similar connection metadata, governed by GitHub's own privacy policy; this does not include
+  your packs or in-app data;
+- On network failure, timeout or no connection, the app only shows a readable error with a retry option — it
+  never retries in the background or polls in a loop.
+
+There is no other network access: conversion is fully local and output is never uploaded.
 
 ## 4. Assets shipped with the app (UImage)
 
@@ -114,9 +144,13 @@ See the [`brand/`](../brand/) directory and [`THIRD-PARTY-NOTICES.md`](./THIRD-P
 
 ## 5. Third-party processors
 
-None. The app sends no data to any third party (it has no network capability). GitHub as the hosting and
-distribution platform processes metadata for Issues / PRs / Release downloads under GitHub's own privacy
-policy — that is **platform behaviour**, not the app's.
+- **pure build**: none (it has no network capability).
+- **net build**: only when you manually check for/download an update does it make HTTPS requests to
+  **GitHub** (Release metadata and APK download); GitHub processes the usual request metadata under its own
+  privacy policy. The app **sends no** packs, conversion data or in-app personal information to GitHub. There
+  are no third-party processors other than GitHub.
+- In both builds, GitHub as the hosting and distribution platform processes metadata for Issues / PRs /
+  Release downloads under GitHub's own privacy policy — that is **platform behaviour**, not the app's.
 
 ## 6. Children
 
@@ -139,4 +173,4 @@ highlighted in Release Notes and `CHANGELOG.md`.
 
 **中文版：** [legal/PRIVACY.md](../PRIVACY.md)
 
-**Contact:** GitHub Issues — https://github.com/realLivedInCorner/2-Pyramid-For-Android/issues
+**Contact:** GitHub Issues — https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/issues

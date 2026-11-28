@@ -1,6 +1,6 @@
 # Security Policy
 
-**Effective date:** 2026-11-14
+**Effective date:** 2026-11-29
 **Applies to:** the 2-Pyramid for Android app and APKs from official release channels.
 
 ---
@@ -9,9 +9,13 @@
 
 | Version line | Support status |
 |---|---|
-| Current line (**2.1.x**, latest Stable tag) | Security fixes prioritized |
+| Current line (**2.3.x**, latest Stable tag) | Security fixes prioritized |
 | Latest Beta / UnStable | Best effort, no SLA |
-| Older versions (**2.0.x and earlier**, pre-M3 core) | Upgrade recommended; generally no further patches |
+| Older versions (**2.2.x and earlier**) | Upgrade recommended; generally no further patches |
+
+> Note: since 2.3.0 the `applicationId` is `com.two.pyramid.converter`, a different app from the 2.2.x
+> and earlier `com.twopyramid.twofa`; the old version **cannot be upgraded in place** to 2.3.0 (they can
+> coexist; a clean switch requires uninstalling the old version).
 
 ## 2. Reporting a vulnerability
 
@@ -19,7 +23,7 @@
 
 Recommended path:
 
-1. Open [Security Advisories](https://github.com/realLivedInCorner/2-Pyramid-For-Android/security/advisories)
+1. Open [Security Advisories](https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/security/advisories)
    and file a **Private vulnerability report**. If that entry point is unavailable, open an issue prefixed
    `[SECURITY]` and the maintainer will move it to a private channel.
 2. Include: affected version and BUILD (Settings → About), Android version, device model, reproduction steps,
@@ -30,9 +34,17 @@ disclosure timeline.
 
 ## 3. Security design notes (for your risk assessment)
 
-- **No network capability**: the APK does not declare the `INTERNET` permission, so it cannot open network
-  connections — there is no data-exfiltration channel and no remote update/config surface. See
-  [`PRIVACY.md`](./PRIVACY.md).
+- **Network capability (pure / net)**: the **pure** build does not declare the `INTERNET` permission, so it
+  cannot open network connections — there is no data-exfiltration channel and no remote-update surface (see
+  [`PRIVACY.md`](./PRIVACY.md)). The **net** build declares `INTERNET` but exposes only an **optional,
+  manually triggered** updater: it contacts GitHub Releases (HTTPS) only when you tap "check for updates"; the
+  downloaded APK is **re-hashed locally** against the Release `.sha256` and deleted on mismatch — there is
+  **no "skip verification" path**, no background checks, no silent downloads and no automatic installs; after
+  verification the APK is handed to the Android system installer for user confirmation.
+- **Update integrity**: update-package integrity = **HTTPS** + Release `.sha256` recomputed locally + user
+  confirmation in the system installer. Download failures/timeouts only show a readable error with retry (no
+  background retries). The update source is fixed to the repository's GitHub Releases
+  (`api.github.com` / `github.com` / `objects.githubusercontent.com`) and the app never sends user data to it.
 - **Least-privilege file access**: no broad storage permission; input packs and output folders are accessed
   only through SAF, with the grant scoped to locations you explicitly choose.
 - **No root / no system privileges**: the app runs in the ordinary app sandbox and never requests root,
@@ -45,8 +57,9 @@ disclosure timeline.
   executed on the GPU from untrusted binaries. The app loads no external code or plugins.
 - **Rust panic boundary**: the conversion core is built with `panic = "unwind"`, so UniFFI's `catch_unwind`
   turns Rust panics into Kotlin exceptions instead of crashing the foreground service process.
-- **Release integrity**: each Release ships the APK plus a same-named `2-Pyramid-Android-<version>.apk.sha256`.
-  Verify the hash.
+- **Release integrity**: each Release ships two APKs (`2-Pyramid-Android-<version>-pure.apk` / `-net.apk`),
+  each with a same-named `.apk.sha256`. Verify the hashes (the net build's built-in updater also re-hashes the
+  download locally before installing).
 - **Signing (important)**: official APKs are signed with the repository's public **debug keystore**
   (`tools/ci/debug.keystore`; CI and local builds share the same key, so signatures stay stable across
   versions and overwrite-installs keep working). The Android debug keystore is the standard, publicly known
@@ -64,6 +77,9 @@ disclosure timeline.
 - **Debug-keystore signing** (above) means "signature mismatch" cannot be the sole reason to refuse an
   install — overwrite-install convenience takes priority over signature consistency, so always verify the
   checksum;
+- **Update flow not fully validated on a device**: the net build's API check, HTTPS download, SHA-256
+  verification, system-installer confirmation and "install unknown apps" permission guide still need
+  on-device testing; report suspected updater-chain issues via section 2;
 - APKs from unofficial channels may be re-signed or tampered with, bypassing the SHA chain; trust only this
   repository's GitHub Releases.
 

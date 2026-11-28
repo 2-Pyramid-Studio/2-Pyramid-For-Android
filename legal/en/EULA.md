@@ -1,6 +1,6 @@
 # 2-Pyramid for Android End User Agreement
 
-**Effective date:** 2026-11-14
+**Effective date:** 2026-11-29
 **Applies to:** individuals or organizations obtaining and using the 2-Pyramid for Android APK.
 
 ---
@@ -58,8 +58,16 @@ parameters of that conversion. This behaviour:
 
 ## 3. Distribution channel, signing and updates
 
-- The app is distributed as a **sideloaded APK on GitHub Releases**. There is **no in-app auto-update and no
-  background update check**.
+- The app is distributed as a **sideloaded APK on GitHub Releases**. Every release ships two builds:
+  **pure** (fully offline, no network permission) and **net** (includes the optional updater). They are
+  feature-identical, share the same signature, and can be installed over each other.
+- The **net** build offers an optional, **manually triggered** update check (Settings → About): the update is
+  downloaded over HTTPS, re-hashed locally against the Release `.sha256`, and then installed through the
+  system installer with user confirmation — **no automatic installs and no background checks**. The **pure**
+  build is fully offline; upgrade by manually downloading a new APK and installing it over the old one.
+- **Package name**: since 2.3.0 the application ID is `com.two.pyramid.converter`, a **different app**
+  from the 2.2.0-and-earlier `com.twopyramid.twofa`; the two cannot be upgraded over each other (they can
+  coexist).
 - Official APKs are signed with the project's **debug keystore** (this keeps overwrite-installs and
   self-built packages interoperable). That keystore is the standard public debug key shipped with Android
   development tools: **anyone can produce an identically signed package**, so the signature **does not
@@ -91,11 +99,12 @@ nor adds obligations.
 
 ## 6. Privacy
 
-**Fully local processing, no account, no telemetry, no network permission**: your packs never leave the
-device. The app reads and writes only the input pack and output folder you explicitly grant through the system
-file picker (SAF). There is no in-app update check and the app never goes online. Java-target output contains
-a conversion-parameter record by default (`2pyr-gen.json`, no personal data, see section 2, can be disabled).
-See [`PRIVACY.md`](./PRIVACY.md).
+**Fully local processing, no account, no telemetry**: your packs never leave the device. The app reads and
+writes only the input pack and output folder you explicitly grant through the system file picker (SAF). The
+**pure** build has no network permission and never goes online; the **net** build contacts GitHub only when
+you manually check for updates, and it uploads no user data (see [`PRIVACY.md`](./PRIVACY.md)). Java-target
+output contains a conversion-parameter record by default (`2pyr-gen.json`, no personal data, see section 2,
+can be disabled).
 
 ## 7. Third-party components
 
@@ -106,7 +115,7 @@ Dependencies are provided under their respective licenses; see
 
 Updates to this agreement are announced in the repository. Updates **do not affect** rights you already have
 under MIT and add no obligations beyond it. Questions: open an
-[Issue](https://github.com/realLivedInCorner/2-Pyramid-For-Android/issues).
+[Issue](https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/issues).
 
 ---
 

@@ -1,6 +1,6 @@
 # 第三方组件声明 / Third-Party Notices
 
-**生效日期：** 2026-11-28
+**生效日期：** 2026-11-29
 
 2-Pyramid for Android 包含若干第三方开源组件。这些组件按其**各自许可证**提供；本声明仅作汇总，
 完整文本以各组件仓库 / `Cargo.lock` / `gradle/libs.versions.toml` 为准。
@@ -54,6 +54,13 @@
 > JNA 采用双许可；本项目按其 **Apache-2.0** 选项使用，并随 APK 分发从 `jna-platform` AAR 抽取的
 > Android 原生库 `libjnidispatch.so`。若需按 LGPL 条款获取/重链接，见 JNA 上游仓库说明。
 
+### 更新组件（仅 net 构建）
+
+net 构建内置的更新器**不是第三方 SDK**：它只直接调用 **GitHub Releases 的公共 REST API**
+（`api.github.com`）并从 `github.com` / `objects.githubusercontent.com` 下载 Release 资产，使用 Android
+平台自带的 `HttpURLConnection` 与 `org.json` 实现。因此**没有新增任何运行时依赖**，上表仍是完整清单；
+pure 构建不包含该组件。
+
 ## 3. 构建期工具（不随 APK 分发）
 
 - **Android Gradle Plugin 8.11.1 / Gradle 8.13**（Apache-2.0）—— 构建；
@@ -105,4 +112,6 @@ Mojang/Microsoft; we ship no official game assets. The bundled `UImage` referenc
 maintainer's desktop project, are used only as conversion reference material, and no ownership is claimed
 over the underlying Minecraft-derived content. The reference table `legacy-defaults.json` ships only
 pack-relative paths and canonical-JSON SHA-256 digests; its generator lives in the desktop repository and is
-not part of the Android app.
+not part of the Android app. The net build's updater is not a third-party SDK: it calls the public GitHub
+Releases REST API directly with platform APIs (`HttpURLConnection` / `org.json`), adding no runtime
+dependencies; the pure build omits it entirely.
