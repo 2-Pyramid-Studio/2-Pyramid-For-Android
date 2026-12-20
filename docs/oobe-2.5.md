@@ -138,8 +138,29 @@ keystore 签名、net 更新器逻辑与资产命名（`-pure.apk` / `-net.apk` 
   net **11,966,586 B** sha256 `5474c0278fae82462ee17f8aa45b51f023c27c89ee5ac34b04f159d01344dc1d`；
   相对 2.4.0：pure +175,548 B / net +159,164 B（法律资产 + OOBE/阅读器代码，`.so` 大小不变）。
 - CI / 发布：commit → push main → tag `Stable-2.5.0` → CI → 4 资产（`-pure` / `-net` + 各自 `.apk.sha256`）+
-  Release 正文 = `docs/news-2.5.0.md` + 两个 CI 哈希（发布结果另行记录于本文件末尾与 `docs/news-2.5.0.md` 正文）。
+  Release 正文 = `docs/news-2.5.0.md` + 两个 CI 哈希（结果见下）。
 - 独立验证报告：`_sync/reports/oobe-2.5-verify.md`（326 行；结论 PASS，无 FAIL）。
+
+### 6.1 发布结果（2026-12-20）
+
+- **提交**：`8f98f2d`（convert-core 2.5.0/25000）→ `8ced790`（OOBE/法律阅读器/固定输出目录，Kotlin）→
+  `5b73e6c`（法律 12 份 + 资产同步工具 + `assets/legal` 12 份）→ `3175b15`（docs/release：BUILD 25000、
+  README/CHANGELOG/news/oobe 文档、CI legal 检查）；tag **`Stable-2.5.0`** → `3175b15`。
+- **Release**：<https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/releases/tag/Stable-2.5.0>
+  （标题 `2-Pyramid for Android Stable 2.5.0-BUILD25000`，Latest，非草稿/非预发布；4 资产）。
+- **CI**：build run `50598691306` success（4m33s；两 debug APK + legal 资产检查）；release run
+  `50598696720` success（6m59s；校验版本/法律资产 → 双 flavor release → 4 资产 → Release 正文 = news + 两哈希）。
+- **CI 产物**（已下载复核：与同名 `.sha256` 一致、Release 正文含两哈希、包名/版本/权限/签名正确）：
+  - `2-Pyramid-Android-2.5.0-pure.apk`：**11,933,275 B**，SHA-256 `797e0324b2a21793f9c7dd2bd0eeba50bee38d7fb8b91cb3e86c7da6f3d120ed`；
+  - `2-Pyramid-Android-2.5.0-net.apk`：**11,966,582 B**，SHA-256 `ba5c244809e29b6b4e887f43b470ccc66300c7f9f3eb1aed014608870e588f09`；
+  - 两 APK：`com.two.pyramid.converter` / versionCode 25000 / versionName 2.5.0 / minSdk 31 / targetSdk 37 /
+    arm64-v8a；pure 无 `INTERNET`/`REQUEST_INSTALL_PACKAGES`，net 有；证书 SHA-256 `d1f93969…06ec`；
+  - CI APK 内含 `assets/legal/{zh,en}` 12 项、`assets/UImage` 80 项；`.so` 含 `2.5.0` 与 `25000` 标记、
+    不含 `2.4.0`/`24000`（CI 工具链构建的 `.so` 为 6,898,264 B，与本地 6,897,656 B 略有差异，字符串布局不同
+    属预期；CI 与本地 APK 体积各差 4 B 亦属预期）。
+- **本地 release 资产**（`_sync/dist/2-Pyramid-Android-2.5.0-{pure,net}.apk`）：pure 11,933,279 B
+  `239b4b55…65d8dd`；net 11,966,586 B `5474c027…44dc1d`。
+- **更新器**：2.4.0 net 更新器按 `2-Pyramid-Android-<ver>-net.apk` + Stable 渠道可发现 2.5.0；updater 代码未改。
 
 ## 7. 边界 / 风险
 
