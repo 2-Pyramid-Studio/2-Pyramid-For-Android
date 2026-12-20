@@ -405,3 +405,20 @@ CIT damage/弩、风弹不再生成、分析器 min/max、参考数据 104；纯
   `.so` 6,897,656 B（字节数与 2.4.0 相同，仅版本串变化）。
 - 边界：Android 仍 zip-only、无 CLI/分析页；输出仅固定 SAF 目录（`content://`），旧的跟随源文件 / 裸路径不再支持；
   无真机/模拟器验证（OOBE、SAF 选择/撤销、法律阅读器仅编译 + 静态/资产检查）。
+
+---
+
+## 14. Android 2.6.0：全页面动效（2026-12-20）
+
+本版是 **Android 端纯动效 / UI 版本**，转换引擎与契约**零变更**（仍与桌面 2.206.0 同源）：
+
+- `convert-core` 版本 2.5.0 → **2.6.0**；`build.rs` 默认 `BUILD_NUMBER` 25000 → **26000**（CI/发布仍由仓库 `BUILD` 注入）；
+  `.so` 重新构建并嵌入 `2.6.0/26000`（6,897,656 B，字节数与 2.5.0 相同，仅版本串变化）；UniFFI 契约未变。
+- 动效全部在 Kotlin 侧：`ui/theme/Motion.kt`（桌面三档页面/错峰/弹窗/墨点令牌）、`ui/motion/{InkReveal,PageMotion,Press}.kt`、
+  `MainActivity`（主题/阶段墨点揭示）、`AppNavHost`（页面 fade 240/260 + 进出 blur + 方向错峰 + 法律覆盖层）、
+  `BrandDialog`/`BrandSheet` 进退出、各页面 `PageStagger`、OOBE 整屏墨点 + 进度轨、法律阅读器过渡；
+  新增设置「界面动画」（开启/跟随系统/关闭，`motion_mode`）。设计与差异见 `docs/motion-2.6.md`。
+- 测试：`cargo test --lib` **285 passed / 6 ignored**、`android_smoke` **6 passed**（引擎未改）；
+  `cargo build --release --examples` OK；host 差分按易变字段处理（版本串 2.6.0/26000）。
+- 边界：无真机/模拟器（动效观感、blur 性能、墨点时序、SAF/OOBE 交互未实机验证）；桌面 Splash FLIP / SplitText / hover
+  不适用；墨点为硬边逆遮罩近似（无 CSS 径向过渡带）；无第三方动画库、无新增权限/依赖/联网。
