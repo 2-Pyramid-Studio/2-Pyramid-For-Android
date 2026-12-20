@@ -6,7 +6,6 @@
     const MOB: &str = "assets/minecraft/textures/mob_effect/";
     const ENTITY: &str = "assets/minecraft/textures/entity/";
 
-    /// 旧实现的两种染色（相对色相 / 钉色相）。
     enum Tint {
         Shift { h: f32, b: f32, s: f32 },
         Force {
@@ -38,11 +37,7 @@
             } => force_hue_saturation(img, *hue, 6.0, *sat, *v_min, *v_max),
         };
         tx.put_image(dst, &out)?;
-        let meta = format!("{src}.mcmeta");
-        if tx.exists(&meta) {
-            let bytes = tx.read(&meta)?.unwrap_or_default();
-            tx.put(&format!("{dst}.mcmeta"), bytes)?;
-        }
+        copy_sidecar_if_absent(tx, src, dst)?;
         Ok(true)
     }
 
@@ -54,7 +49,6 @@
             .map(|src| src.as_ref().to_string())
     }
 
-    /// 铜灯泡的色调分组（旧实现用 `contains` 判定，顺序即优先级：oxidized → weathered → exposed → 默认）
     fn bulb_tint(dst: &str, lit: bool) -> Tint {
         let four = |oxidized, weathered, exposed, plain| -> (f32, f32, f32, f32) {
             if dst.contains("oxidized") {
@@ -105,6 +99,8 @@
             }
         };
 
+        // 风弹（`item/wind_charge.png` 与 `entity/projectiles/wind_charge.png`）曾由 snowball
+        // 近似生成；按产品要求已删除，**不要恢复**。`wind_charged` 是状态效果图标，仍保留。
         // ── 第 1 批：好做 ──
         emit(
             recolor_skip_existing(
@@ -115,34 +111,6 @@
                     h: 185.0,
                     b: -22.0,
                     s: -18.0,
-                },
-            )?,
-            &mut outcome,
-        );
-        emit(
-            recolor_skip_existing(
-                tx,
-                &format!("{ITEM}snowball.png"),
-                &format!("{ITEM}wind_charge.png"),
-                &Tint::Force {
-                    hue: 222.0,
-                    sat: 0.14,
-                    v_min: 0.55,
-                    v_max: 0.95,
-                },
-            )?,
-            &mut outcome,
-        );
-        emit(
-            recolor_skip_existing(
-                tx,
-                &format!("{ENTITY}snowball.png"),
-                &format!("{ENTITY}projectiles/wind_charge.png"),
-                &Tint::Force {
-                    hue: 222.0,
-                    sat: 0.14,
-                    v_min: 0.5,
-                    v_max: 0.95,
                 },
             )?,
             &mut outcome,

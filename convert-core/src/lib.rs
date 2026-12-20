@@ -99,10 +99,10 @@ impl std::error::Error for ConvertError {}
 /// Rust 端不二次猜测）。
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct ConvertOptions {
-    /// 目标 pack_format（如 55 / 97 / 1000=Bedrock）
+    /// 目标 pack_format（如 55 / 97 / 104 / 1000=Bedrock）
     pub target_version: u32,
-    /// 修复 Alpha 图层。**桌面 2.203.0 起是死开关（no-op）**：字段保留是因为
-    /// `2pyr-gen.json` 的开关字段是对外契约；引擎内无消费者（CONTRACT §9-4 / 报告 S14）。
+    /// 修复 Alpha 图层。**2.2.0 起是真实实现**（`fix_alpha_layers_in_textures`：历史 9 条像素规则，
+    /// 只在用户开启时注入计划；默认关 → 产物逐字节不变）。`2pyr-gen.json` 也会记录该开关。
     pub fix_alpha_layers: bool,
     /// 着色器适配（**计划级过滤**：为 false 时不派发 `adapt_java_shaders`，不是任务内早退）
     pub adapt_shaders: bool,
@@ -114,6 +114,9 @@ pub struct ConvertOptions {
     pub convert_cit: bool,
     /// 彻底删除 CIT 源目录（破坏性；优先于 `convert_cit`）
     pub delete_cit: bool,
+    /// **是否在升级时近似生成目标版本新增内容**（Architect 各 `generate_*` 任务，默认 true；
+    /// 关闭只过滤这些内容生成器，物品定义 / CIT 迁移各有独立开关）。`2pyr-gen.json` 记录该项。
+    pub generate_content: bool,
     /// 在 Java 目标产物根写 `2pyr-gen.json`（Bedrock 目标不写）
     pub write_gen_metadata: bool,
     /// 输出命名模板；`None` => `[Ver][Name]`（桌面默认）
@@ -219,6 +222,8 @@ pub fn convert_zip(
         opts.convert_item_definitions,
         opts.convert_cit,
         opts.delete_cit,
+        // 2.4.0：桌面 2.205.0 的「内容生成（可选）」开关（默认 true 由 Kotlin 侧填入）。
+        opts.generate_content,
         opts.write_gen_metadata,
         // folder_output：Android 只出 zip（SAF 侧交付单文件；folder 输出为桌面专属边界，
         // 见 _sync/desktop-sync-2.204-report.md §4）。引擎虽支持目录物化，但 Android

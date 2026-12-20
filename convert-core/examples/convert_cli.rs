@@ -51,7 +51,7 @@ const USAGE: &str = "\
 
 必需:
   --convert <zip>       输入资源包（唯一入口；与桌面 CLI 同名）
-  --to <版本|format>    55 / 97 / 1000 / 1.21.5 / 26.3 / bedrock …（缺省 97）
+  --to <版本|format>    55 / 97 / 104 / 1000 / 1.21.5 / 26.3 / 26.4 / bedrock …（缺省 97）
   --out <目录>          输出目录（缺省 = 输入包所在目录）
 
 开关（默认值同桌面 GUI/CLI，报告 §2.4）:
@@ -59,6 +59,7 @@ const USAGE: &str = "\
   --delete-shaders      删除两棵 shaders 树（默认关）
   --no-item-definitions 不生成 1.21.4+ 物品模型定义（默认生成）
   --delete-cit          删除两棵 CIT 源目录（默认关）
+  --no-content-gen      不生成目标版本新增内容（默认生成；只过滤 Architect generate_* 任务）
   --no-gen-metadata     不写 2pyr-gen.json（默认写）
   --naming <模板>       输出命名模板，如 \"[Ver][Name]\" / \"[Ver][Time]\"（缺省 [Ver][Name]）
 
@@ -83,6 +84,7 @@ struct Args {
     delete_shaders: bool,
     no_item_definitions: bool,
     delete_cit: bool,
+    no_content_gen: bool,
     no_gen_metadata: bool,
     fast: bool,
 }
@@ -125,6 +127,7 @@ fn parse_args() -> Result<Args, String> {
             "--delete-shaders" => a.delete_shaders = true,
             "--no-item-definitions" => a.no_item_definitions = true,
             "--delete-cit" => a.delete_cit = true,
+            "--no-content-gen" => a.no_content_gen = true,
             "--no-gen-metadata" => a.no_gen_metadata = true,
             "--fast" => a.fast = true,
             // 桌面历史兼容参数：出现即忽略（不报未知参数，脚本可复用）
@@ -295,23 +298,25 @@ fn main() -> ExitCode {
     println!("    目标：{}（pack_format {}）", target_label, target);
     println!("    输出目录：{}", out_dir.display());
     println!(
-        "    开关：cit={} delete_shaders={} item_definitions={} delete_cit={} gen_metadata={} naming={:?}",
+        "    开关：cit={} delete_shaders={} item_definitions={} delete_cit={} content_gen={} gen_metadata={} naming={:?}",
         args.cit,
         args.delete_shaders,
         !args.no_item_definitions,
         args.delete_cit,
+        !args.no_content_gen,
         !args.no_gen_metadata,
         args.naming
     );
 
     let options = ConvertOptions {
         target_version: target,
-        fix_alpha_layers: false, // 死开关（桌面同）
+        fix_alpha_layers: false, // 默认关（桌面 CLI 无反面参数）
         adapt_shaders: true,     // 桌面 CLI 无反面参数
         delete_shaders: args.delete_shaders,
         convert_item_definitions: !args.no_item_definitions,
         convert_cit: args.cit,
         delete_cit: args.delete_cit,
+        generate_content: !args.no_content_gen,
         write_gen_metadata: !args.no_gen_metadata,
         output_naming: args.naming.clone(),
     };

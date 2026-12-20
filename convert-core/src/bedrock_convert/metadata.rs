@@ -103,7 +103,7 @@ pub fn read_manifest_info(temp_dir: &Path) -> (String, String) {
 }
 
 pub fn write_pack_mcmeta(temp_dir: &Path, pack_format: u32, description: &str) -> Result<(), String> {
-    // 26.x：只写 min/max_format，不要 pack_format:34（26.3 会判不兼容）
+    // 26.x：只写 min/max_format，不要 pack_format:34（26.3+ 会判不兼容）
     let mcmeta = if pack_format >= 69 {
         let (maj, min) = if pack_format == 97 {
             (97u32, 1u32)
@@ -535,7 +535,6 @@ mod tests {
         convert_lang_java_to_bedrock(&mc, root);
         assert!(root.join("texts/zh_CN.lang").exists());
 
-        // wipe java lang, convert back
         let _ = fs::remove_dir_all(mc.join("lang"));
         convert_lang_bedrock_to_java(root, &mc);
         let back: serde_json::Value =

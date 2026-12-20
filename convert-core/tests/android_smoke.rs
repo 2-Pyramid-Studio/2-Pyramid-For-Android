@@ -189,6 +189,7 @@ fn default_options(target_version: u32) -> ConvertOptions {
         convert_item_definitions: true,
         convert_cit: false,
         delete_cit: false,
+        generate_content: true,
         write_gen_metadata: true,
         output_naming: None, // 默认 [Ver][Name]
     }
@@ -320,6 +321,9 @@ fn facade_converts_format15_to_55_with_item_definitions_and_gen_metadata() {
     assert_eq!(gen["options"]["convert_item_definitions"], true);
     assert_eq!(gen["options"]["convert_cit"], false);
     assert_eq!(gen["options"]["delete_shaders"], false);
+    // 2.4.0：2pyr-gen 记录 7 个开关，新增 generate_content（默认 true）。
+    assert_eq!(gen["options"]["generate_content"], true);
+    assert_eq!(gen["options"].as_object().map(|o| o.len()), Some(7));
 
     // shaders 默认保留（开关关）。
     assert!(

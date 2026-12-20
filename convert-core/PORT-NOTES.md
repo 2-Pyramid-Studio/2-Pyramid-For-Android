@@ -336,3 +336,56 @@ generated_at / generator_version / generator_build）。
 - 旧原版模型停用依赖包**自称**的 `pack_format`（2/3），填错则不注入（与桌面一致）；
 - 新行为默认开启，产物相对 2.1.0 变化属预期（纹理字节修复、zip 压缩级别、旧模型停用）；
 - 真机游戏内效果（纹理修复/旧模型让位）仍无实机验证，沿用 host 差分 + 单测证据。
+
+---
+
+## 12. 增量同步：桌面 2.204.0 → 2.206.0（2026-12-20，Android 2.4.0）
+
+桌面基准 `666b0e2`（`release: 2.206.0 (BUILD 22060)`）；2.204.0（`85e2368`）→ 2.206.0 共 13 个 commit。
+功能改动（合并后的最终状态）：Java 26.4–26.4.1/104、`generate_content`、生成器保护作者贴图、内容迁移静态补入、
+CIT damage/弩、风弹不再生成、分析器 min/max、参考数据 104；纯注释清理提交（`aa1d08f`/`0b1b40f`）未逐文件同步。
+
+### 12.1 同步方式
+
+- **直接拷贝**（Android 相对 2.204.0 无适配，共 22 文件）：
+  `arom/engine/{conversion_maps,scheduler}.rs`、`bedrock_convert/{b2j,j2b,metadata}.rs`、`gen_metadata.rs`、
+  `natives/architect/{arch_gen,arch_gen2,arch_gen3,arch_gen_breeze,arch_gen_metal,arch_gen_planks,item_definitions,potion_lingering_gen,shulker_box_gen}.rs`、
+  `natives/eraser/{legacy_defaults.rs,legacy-defaults.json}`（1,066,034 B）、`natives/reverse/reverse_defer_extra.rs`、
+  `natives/mod.rs`（新增 `put_if_absent`/`put_image_if_absent`/`copy_sidecar_if_absent` 与 overwrite-guard 测试）、
+  `natives/surgeon/{cit_item_definitions,shader_adapt}.rs`、`pack/analysis.rs`。
+- **三路合并**（base=桌面 2.204.0 / ours=Android / theirs=桌面 2.206.0）：
+  - `native_run.rs`：1 处冲突（Android 进度块 vs 桌面注释清理）→ 保留 Android `progress_total/progress_done`
+    进度块，采用清理后的注释；合并后含 `generate_content` 开关、`is_content_generation_task`、
+    `inject_target_content_tasks`、104 相关测试。
+  - `pack/version_converter.rs`：2 处冲突 → 保留 `input_was_bedrock`（注释里的中间态改 104），
+    b2j 边任务 `1000→104`、`source_version=104`；签名合并为
+    `(…, delete_cit, generate_content, write_gen_metadata, folder_output) -> ConversionOutcome`；
+    Android 进度埋点与 `ConversionOutcome` 全部保留；桌面新增测试与 Android `ConversionOutcome` 适配兼容。
+- **facade**（`lib.rs`）：`ConvertOptions` 新增 `generate_content: bool`（字段顺序：… delete_cit, generate_content,
+  write_gen_metadata, output_naming；UniFFI 生成 `generateContent`），`process_zip_timed` 传 `opts.generate_content`；
+  版本文档注释更新（2.2.0 起 `fix_alpha_layers` 已非死开关）。
+- **host runner**（`examples/convert_cli.rs`）：新增 `--no-content-gen` 开关；`--to` 支持 104/26.4；
+  同步 `ConvertOptions` 新字段。
+- **smoke**（`tests/android_smoke.rs`）：`default_options` 加 `generate_content: true`；2pyr-gen 断言
+  `options.generate_content == true` 且 `options` 恰 7 项。
+- **版本**：`convert-core` 2.4.0；`build.rs` 默认 `BUILD_NUMBER` 24000。
+
+### 12.2 验证
+
+- `cargo test --lib`：**285 passed / 0 failed / 6 ignored**（2.3.0 时 261 → +24）；
+  `cargo test --test android_smoke`：**6 passed**；`cargo build --release --examples` OK；`grep -ri tauri` 空。
+- 新 oracle：桌面 2.206.0 CLI（2026-12-20 `cargo build --release`，产物在 `E:\DevCaches\rust-target\release\2-pyramid.exe`）
+  → `_sync/reference/2.206.0/{no-uimage,with-uimage}` 各 **21 case**（新增 `f15/f1/tapl → 104`、`f15-to-104-no-content-gen`、
+  `tapl-to-104-cit` 等）。host 差分脚本 `run_host_engine_2.206.ps1`：
+  - no-uimage：**21/21 PASS，unexplained=0**；
+  - with-uimage（`--uimage <桌面 src-tauri/UImage>`）：**21/21 PASS，unexplained=0**。
+- 2pyr-gen 样例（f15→104）：`options` 7 项含 `generate_content: true`；`pack.mcmeta` 写 `min_format/max_format [104,0]`。
+- `.so`：**6,897,656 B**（2.3.0：6,834,624，+63,032 B；内嵌 `2.4.0/24000`）；binding 重生成含 `generateContent`。
+
+### 12.3 边界/后续
+
+- 未逐文件同步纯注释清理（Android 文件注释与桌面 2.206 不完全一致，但行为一致；下次同步仍按 3-way merge）；
+- 26.4 霜冻系新增内容没有近似贴图生成任务（缺的由目标版本原版资源补齐，与桌面一致）；
+- Android 无分析页 / CLI `--versions` / `--folder` / `--no-content-gen`（引擎能力保留，UI 不暴露）；
+- 反向任务按路径删除生成物仍不区分来源（桌面 2.206.0 已知边界）；
+- 真机/模拟器未验证。
