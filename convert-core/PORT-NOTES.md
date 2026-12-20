@@ -422,3 +422,24 @@ CIT damage/弩、风弹不再生成、分析器 min/max、参考数据 104；纯
   `cargo build --release --examples` OK；host 差分按易变字段处理（版本串 2.6.0/26000）。
 - 边界：无真机/模拟器（动效观感、blur 性能、墨点时序、SAF/OOBE 交互未实机验证）；桌面 Splash FLIP / SplitText / hover
   不适用；墨点为硬边逆遮罩近似（无 CSS 径向过渡带）；无第三方动画库、无新增权限/依赖/联网。
+
+---
+
+## 15. Android 2.7.0：首页 / OOBE / 法律阅读器 排版与视觉升级（2026-12-20）
+
+本版是 **Android 端纯 UI 排版 / 视觉版本**，转换引擎与契约**零变更**（仍与桌面 2.206.0 同源）：
+
+- `convert-core` 版本 2.6.0 → **2.7.0**；`build.rs` 默认 `BUILD_NUMBER` 26000 → **27000**（CI/发布仍由仓库 `BUILD` 注入）；
+  `.so` 重新构建并嵌入 `2.7.0/27000`（6,897,656 B，字节数与 2.6.0 相同，仅版本串变化）；UniFFI 契约未变。
+- 视觉改动全部在 Kotlin 侧：`ui/theme/{Type,Color}.kt` 新增编辑字阶（display/numeral/subheading/reading）与
+  层次色（accentWash/accentWashStrong/accentLine/deco）；新增 `ui/components/{Editorial,StageBackdrop}.kt`；
+  `BrandHeader` 增 compact/trailing；重排 `HomeScreen`（墨色舞台块 + 状态条 + 快捷卡 + 标尺页脚）、
+  `OobeScreen`（紧凑顶栏 + 大编号 Hero + 2×2 能力卡/文档卡/目录卡/命名卡 + Done 墨色横幅）、
+  `LegalScreen`（文档库目录 + 纸张阅读卡 + meta 带）与 `MarkdownText` 长文排版；`MainActivity` 背景换
+  `StageBackdrop`；`AppNavHost` 法律覆盖层复用 `StageBackdrop`。`LegalDocs` 增展示摘要（不改法律正文）。
+  设计与差异见 `docs/ui-2.7.md`。
+- 测试：`cargo test --lib` **285 passed / 6 ignored**、`android_smoke` **6 passed**（引擎未改）；
+  `cargo build --release --examples` OK；host 差分按易变字段处理（版本串 2.7.0/27000）。
+- 边界：无真机/模拟器（新排版观感、小屏弹性/滚动回退、大字号、长路径、深色对比、长文滚动未实机验证）；
+  无新增依赖/权限/联网/数据/设置项；`LEGAL_REVISION` 保持 `2026-12-20`（2.6.x 升级不重弹 OOBE）；
+  `legal/SECURITY`、`legal/CONTRIBUTING` 仅版本行/支持版本/排版约定更新并同步资产，其他法律正文未改。
