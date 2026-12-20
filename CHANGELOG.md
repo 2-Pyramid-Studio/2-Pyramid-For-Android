@@ -1,6 +1,57 @@
 ## [Unreleased]
 
-> 2.5.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+> 2.6.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+
+## [2.6.0] - 2026-12-20（BUILD 26000）
+
+> 本次主题：**按桌面动效设计全页面动画**（纯动效 / UI 版本）。以桌面 `docs/motion-design.md` 为基准补齐：
+> 主题 / 强调色 / OOBE 墨水揭示；全页面交叉淡入淡出 + 进出 blur + 内容错峰；弹窗 / 面板进退出；微交互；
+> 新增设置「界面动画」（开启 / 跟随系统 / 关闭，默认跟随系统）。引擎 / 转换行为 / 权限 / 依赖 / 联网 /
+> 包名 / 仓库 / 签名 / 更新器**均不变**（仍桌面 2.206.0、28 目标 / 8 开关 / 2pyr-gen 7 项 / 285 引擎单测）；
+> `LEGAL_REVISION` 保持 `2026-12-20`，**2.5.x 直接覆盖升级不重新弹 OOBE**。记录见 `docs/motion-2.6.md`。
+
+### Added
+
+- **主题 / 强调色 / OOBE 墨水揭示**：`ui/motion/InkReveal.kt`（4 墨点：上 / 下边缘交替，x 6/38/72/94%，
+  终点半径 165–205% ±18%，1080–1300ms，`cubic-bezier(.45,.05,.25,1)`；旧帧快照 + 逆遮罩）；`MainActivity`
+  以 `AppStageKey(dark, colorHex, showOobe)` 包裹 `TwoFATheme`；抓帧失败 / 减少动效即时切换。
+- **全页面动效**：`ui/motion/PageMotion.kt`（`PageTransitionFrame` 进出 blur 4px→0 / 0→10px、`PageStagger`
+  错峰 460/42/40/22、`LocalPageMotion` 方向与 epoch）；`AppNavHost` 交叉淡入淡出 240/260、减少动效 `None`；
+  首页 / 转换 / 历史 / 设置逐页错峰与首屏列表入场；法律阅读器覆盖层右滑 280ms / 淡出 200ms。
+- **弹窗 / 面板进退出**：`BrandDialog` / `BrandSheet` 主 340ms spring（scale .92→1 + Y 14→0）/ 退 160ms
+  ease-in→0.98、快捷 260/120、遮罩 200/160；footer `dismiss(after)`，确认动作延后到退场完成。
+- **微交互**：`Modifier.pressScale`（主 0.98 / 图标 0.92；按下 90ms / 松开 150ms）；`SegmentedControl` 颜色
+  150ms；主 CTA / 导航块 / 图标钮 / 弹窗按钮按压；`pressScale` / 加载 / 进度在减少动效下保留。
+- **设置「界面动画」**：设置 → 外观新增 **界面动画**（**开启 / 跟随系统 / 关闭**，默认**跟随系统**；
+  `MotionMode{ON,SYSTEM,OFF}`、`SettingsRepository.motionMode` / `setMotionMode`、key `motion_mode`），与既有
+  「动画速率」（慢 / 标准 / 快）并存；`Theme` 注入 `reducedMotion`；`ON_RESUME` 重读系统偏好。
+- **OOBE / 法律阅读器动效**：OOBE 整屏墨点步骤切换、5 段进度线 380ms ease-out 填充、步骤内容 460ms/10px
+  错峰；法律阅读器文档 / 语言切换 200ms fade + 6dp、chip 150ms；业务逻辑（法律必勾、目录必选、回放、
+  `completeOnboarding`、返回键）不变。
+
+### Changed
+
+- **动效令牌**：`ui/theme/Motion.kt` 补桌面页面级表——正常 240/260、blur 10/4/160、错峰 460/42/40/22；
+  慢 340/360、620/62/30/30px、200；快 180/200、320/26/0/14px、100；弹窗 340/160（快捷 260/120）、
+  toast 280/180、墨点 1080–1300、`pressScale` 0.98、`inkEase`；`pageSpec` / `staggerSpec` /
+  `effectiveReduced` / `rememberReducedMotion` / `rememberEffectiveReduced`。
+- **减少动效三档**：`MotionMode`（用户）→ 系统 animator scale /「移除动画」→ `MotionTokens.reduced`；
+  装饰移除、状态反馈保留、空间变化瞬时 + 短 opacity 交叉（详见 `docs/motion-2.6.md` §7）。
+- **法律文本小改（非实质）**：PRIVACY 中英 §2.2「设置」行补「界面动画模式（开启 / 跟随系统 / 关闭）与动画
+  速率（慢 / 标准 / 快）」，并说明仅存本机、无新增采集 / 权限 / 联网；SECURITY 中英支持版本改为
+  **当前 2.6.x / 上一版本 2.5.x / 2.4.x 及更早建议升级**；CONTRIBUTING 中英补动效 / 减少动效约定与版本线
+  2.6.0/26000；`legal/` → `assets/legal/{zh,en}/` 由 `tools/sync-legal-assets.py` 同步（12 份一致）。
+  **`LEGAL_REVISION` 保持 `2026-12-20`**、EULA / PRIVACY / DISCLAIMER 生效日期不变，升级不重新弹 OOBE。
+- **版本 / 构建号**：`2.5.0` / BUILD `25000` → `2.6.0` / BUILD `26000`；`convert-core` 仅版本串 2.6.0/26000
+  （引擎行为不变）；包名 / 仓库 / 签名 / 更新器不变，2.3.x–2.5.x 可覆盖升级；2.5.0 net 更新器可发现 2.6.0。
+- **文档**：新增 `docs/motion-2.6.md`（桌面→Android 映射、令牌表、逐页落点、三档减少动效、边界、验证）、
+  `docs/news-2.6.0.md`；README（中英）补界面动画三档与动效说明 / 文档树 / 已知限制；`docs/README.md` 加条目。
+- **验证**：`cargo test --lib` 285 passed / 6 ignored、`android_smoke` 6 passed（引擎未变；发布前复核）；
+  `sync-legal-assets.py --check` 12/12；Kotlin 编译 / APK / 动效 harness 由 verify-release 回填；无真机。
+
+### Fixed
+
+- 无（本版为动效 / UI 版本，未改动既有行为）。
 
 ## [2.5.0] - 2026-12-20（BUILD 25000）
 
@@ -401,7 +452,9 @@
 
 ## 发布说明
 
-- 2.5.0 发版说明（Release 正文）：[`docs/news-2.5.0.md`](docs/news-2.5.0.md)
+- 2.6.0 发版说明（Release 正文）：[`docs/news-2.6.0.md`](docs/news-2.6.0.md)
+- 2.6.0 动效设计与实现记录：[`docs/motion-2.6.md`](docs/motion-2.6.md)
+- 2.5.0 发版说明：[`docs/news-2.5.0.md`](docs/news-2.5.0.md)
 - OOBE / 法律 / 固定输出目录设计记录：[`docs/oobe-2.5.md`](docs/oobe-2.5.md)
 - 2.4.0 发版说明：[`docs/news-2.4.0.md`](docs/news-2.4.0.md)
 - 与桌面 2.206.0 的同步记录：`docs/desktop-sync-2.206.md`（2.4.0 同步的基准、清单、验证证据与已知差异）

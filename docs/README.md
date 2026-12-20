@@ -16,12 +16,14 @@
 
 ## 功能设计记录
 
+- [motion-2.6.md](./motion-2.6.md) — Android 2.6.0 **全页面动效**：桌面 `motion-design.md` → Android 映射、令牌表、逐页落点、减少动效三档、边界与验证记录
 - [oobe-2.5.md](./oobe-2.5.md) — Android 2.5.0 的 **OOBE（5 步引导）+ 配套法律 + 仅固定输出目录**：设计、实现落点、迁移、法律资产同步与验证记录
 
 ## 发版说明（GitHub Release 正文）
 
 发布工作流读取 `docs/news-<版本>.md` 作为 Release 正文：
 
+- [news-2.6.0.md](./news-2.6.0.md) — Android 2.6.0（按桌面动效设计全页面动画；界面动效/墨水揭示/弹窗/微交互/「界面动画」三档）
 - [news-2.5.0.md](./news-2.5.0.md) — Android 2.5.0（OOBE、App 内 6 份法律全文、仅固定输出目录；行为变更与升级迁移）
 - [news-2.4.0.md](./news-2.4.0.md) — Android 2.4.0（桌面 2.206.0：Java 26.4–26.4.1、内容生成、作者贴图保护、CIT 增强）
 - [news-2.3.0.md](./news-2.3.0.md) — Android 2.3.0（pure / net 双构建 + 可选更新、包名与仓库迁移）
@@ -36,7 +38,7 @@
 
 ## 构建 / 验证 / 贡献
 
-- [README.md](../README.md) — 项目总览、pure / net 两种构建、OOBE / 法律 / 固定输出目录、本地构建、发布流程、已知限制
+- [README.md](../README.md) — 项目总览、pure / net 两种构建、OOBE / 法律 / 固定输出目录、全页面动效与「界面动画」设置、本地构建、发布流程、已知限制
 - [legal/CONTRIBUTING.md](../legal/CONTRIBUTING.md)（English: [legal/en/CONTRIBUTING.md](../legal/en/CONTRIBUTING.md)）— 贡献指南（含构建与验证命令、OOBE / 法律资产 / 固定输出目录规则）
 - [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md) — GitHub 入口速查清单
 - [CHANGELOG.md](../CHANGELOG.md) — 逐版变更记录

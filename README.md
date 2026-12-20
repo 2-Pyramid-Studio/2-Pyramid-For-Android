@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-2.5.0-14171A?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-2.6.0-14171A?style=flat-square">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Android%2012%2B-3DDC84?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=flat-square">
@@ -35,11 +35,13 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
 后者带**可选、仅手动**的更新组件（见「两种构建」）。**自 v2.3.0 起包名为 `com.two.pyramid.converter`**
 （旧版 `com.twopyramid.twofa` 是不同应用、不能覆盖升级）；Android 仓库已迁移到 `2-Pyramid-Studio`。
 **v2.5.0** 新增 **5 步首次启动引导（OOBE）**、**App 内 6 份法律全文**（中 / 英）与**仅固定输出目录**
-（移除「跟随源文件」；旧用户升级后 OOBE 一次，设置 / 历史保留）。文档已扁平化到
+（移除「跟随源文件」；旧用户升级后 OOBE 一次，设置 / 历史保留）。**v2.6.0** 按桌面动效设计补齐
+**全页面动效**（墨水揭示、页面交叉淡入淡出 + 进出 blur + 内容错峰、弹窗进退出、微交互），并新增设置
+**「界面动画」**（开启 / 跟随系统 / 关闭，默认跟随系统）；引擎与转换行为不变。文档已扁平化到
 [`docs/`](./docs/README.md)（发版说明 `docs/news-<版本>.md`、品牌说明 `docs/brand.md`、
-OOBE / 法律 / 固定目录记录 `docs/oobe-2.5.md`）。
+OOBE / 法律 / 固定目录记录 `docs/oobe-2.5.md`、动效记录 `docs/motion-2.6.md`）。
 
-> **版本 / 构建号**：`versionName = 2.5.0`，`versionCode` 来自仓库根 [`BUILD`](./BUILD)（当前 **25000**）。
+> **版本 / 构建号**：`versionName = 2.6.0`，`versionCode` 来自仓库根 [`BUILD`](./BUILD)（当前 **26000**）。
 > 构建只读不写 —— 发布前用 `python tools/set_version.py --set X.Y.Z --build N` 显式推进，
 > 一致性由 `python tools/set_version.py --check` 校验；法律资产一致性由
 > `python tools/sync-legal-assets.py --check` 校验。**没有** `version.properties` 自动 +1。
@@ -79,6 +81,14 @@ OOBE / 法律 / 固定目录记录 `docs/oobe-2.5.md`）。
   `filesDir/UImage`；依赖原版素材的生成任务（tipped arrow / smithing overlay / snow bucket / overlay icons 等）可用。
 - **原生 Android** —— Kotlin 2.0 + Jetpack Compose Material 3；前台服务队列（`dataSync`，Android 14+
   强制类型）；浅色 / 深色 / 跟随系统三档主题 + 自选强调色（深色下 OKLab 42% 白混合提亮，保色相）。
+- **全页面动效（2.6.0）** —— 按桌面动效设计：主题 / 强调色 / OOBE ↔ 主界面**墨水揭示**（4 墨点、上 / 下
+  交替、1080–1300ms）；页面**交叉淡入淡出**（进 240 / 出 260ms）+ 进出 blur（4px→0 / 0→10px）+ **方向错峰**
+  （460ms / 延迟 40 + 42×i / 22px）；弹窗 / 面板进退出（主 340/160，快捷 260/120，scale + translate）；
+  按压 0.98 / 0.92、分段 150ms；OOBE 步骤墨点 + 进度线 + 内容错峰；法律阅读器右滑 280ms、文档切换
+  200ms + 6dp。详见 [`docs/motion-2.6.md`](./docs/motion-2.6.md)。
+- **界面动画三档（2.6.0）** —— 设置 → 外观 →「**界面动画**」（**开启 / 跟随系统 / 关闭**，默认**跟随系统**，
+  key `motion_mode`），与既有「动画速率」（慢 / 标准 / 快）并存；与系统「移除动画」/ animator scale 合成：
+  装饰性动效移除或瞬时，加载 / 进度 / 按压等状态反馈保留；回到前台重读系统偏好。
 - **完全本地** —— 资源包全程在设备本地处理；**pure 构建未声明 `INTERNET` 权限**、完全离线；
   net 构建只在你手动检查更新时访问 GitHub（见「两种构建」），转换过程不联网、无账号、无遥测。
 - **首次启动引导（OOBE，2.5.0）** —— 5 步：欢迎 → 使用须知与法律确认 → 固定输出目录 → 偏好设置 →
@@ -97,7 +107,7 @@ OOBE / 法律 / 固定目录记录 `docs/oobe-2.5.md`）。
   正式版）、HTTPS 下载、本地重算 SHA-256 校验、系统安装器由你确认；不自动安装、不后台检查、无遥测。
 - **轻量 APK** —— R8 + 资源裁剪后约 **11 MB**（`arm64-v8a` only；`.so` 内编入转换引擎与约 1 MB
   旧版模型参考数据，相对 2.1.0 体积小幅增加；pure / net 体积差异很小；2.5.0 随包新增 6 份法律全文
-  约 0.13 MB，体积变化很小，最终以 Release 资产为准）。
+  约 0.13 MB，2.6.0 为动效 / UI 变更、无实质体积变化；最终以 Release 资产为准）。
 - **JNA 桥接** —— UniFFI 0.32 生成的 Kotlin binding 通过 JNA 调 `.so` 中的 Rust 函数。
 
 ### 🧭 两种构建：pure / net
@@ -114,19 +124,22 @@ OOBE / 法律 / 固定目录记录 `docs/oobe-2.5.md`）。
 
 - **下载哪个**：不想让应用有任何联网能力 → `2-Pyramid-Android-<版本>-pure.apk`；接受「设置里手动
   检查更新」→ `2-Pyramid-Android-<版本>-net.apk`。每个 APK 都附带同名 `.apk.sha256`。
-- **切换 / 覆盖安装**：2.3.0 起 pure / net 之间、以及 2.3.x / 2.4.x → 2.5.0 都可直接互相覆盖安装
-  （同包名、同签名），设置与历史保留（**2.5.0 无破坏性变更**）。升级到 2.5.0 后首次进入会显示一次
-  OOBE（见「首次启动引导」）；旧的可用固定 SAF 目录会预填，旧的「跟随源文件」/ 旧文件系统路径需重选。
+- **切换 / 覆盖安装**：2.3.0 起 pure / net 之间、以及 2.3.x–2.5.x → 2.6.0 都可直接互相覆盖安装
+  （同包名、同签名），设置 / 历史 / 固定输出目录保留（**2.6.0 无破坏性变更**）。**2.5.x 升级到 2.6.0
+  不重新弹 OOBE**（`LEGAL_REVISION` 仍为 `2026-12-20`；本版仅在本机设置列表补「界面动画」，不构成实质
+  修订；需要时可在「设置 → 引导与法律（GUIDE & LEGAL）→ 重新查看使用引导」回放）；**2.4.x 及更早**仍
+  未完成过 OOBE，升级到 2.5.0+（含 2.6.0）会按 2.5.0 规则显示一次（旧的可用固定 SAF 目录会预填，旧的
+  「跟随源文件」/ 旧文件系统路径需重选）。
   **2.2.0 及更早的旧版包名为 `com.twopyramid.twofa`，与 2.3.0 起的 `com.two.pyramid.converter` 是
   两个不同应用：旧版不能覆盖升级到 2.3.0+**（可以共存）；要干净切换请先卸载旧版再安装新版，
   旧版的设置 / 转换历史**不会迁移**。
 - **net 的更新行为**：只在设置 → 关于点「检查更新」时联网（不自动、不后台、不静默下载）；查询
   GitHub Releases 的 `latest`（只指向非 prerelease 的正式版，即 Stable / Safe 渠道），确认后经
   **HTTPS** 下载并**本地重算 SHA-256 校验**（不匹配立即删除），再交给 Android 系统安装器由你确认
-  安装；**不自动安装**，也没有「跳过校验」入口。更新器逻辑与资产命名本版不变，**2.4.0 的 net 更新器
-  即可发现并升级到 2.5.0**。
+  安装；**不自动安装**，也没有「跳过校验」入口。更新器逻辑与资产命名本版不变，**2.5.0 的 net 更新器
+  即可发现并升级到 2.6.0**。
 - **pure 的更新行为**：与 2.3.0 相同 —— 无联网能力，升级 = 从 Releases 手动下载新 APK 覆盖安装
-  （2.4.x → 2.5.0 同包名可直接覆盖）。
+  （2.4.x / 2.5.x → 2.6.0 同包名可直接覆盖）。
 
 ### ⚠️ 已知限制（请先读）
 
@@ -136,13 +149,19 @@ OOBE / 法律 / 固定目录记录 `docs/oobe-2.5.md`）。
   SAF 输入/输出、256x/512x 大包内存与耗时仍需要真机确认。
 - **OOBE / SAF / 固定输出目录未真机验证（2.5.0）**：5 步引导交互、系统返回、SAF 目录选择与持久授权 /
   撤销、固定输出目录写入与失败路径仍需真机实测；不同厂商文件管理器对目录选择器的呈现可能不同。
+- **动效未在真机验证（2.6.0）**：动效实际观感、blur 性能、墨点时序、fade 与点击时序需真机确认；不同设备 /
+  厂商系统对 animator scale 与「移除动画」的表现可能不同；建议在「界面动画」三档与系统「移除动画」下各
+  走一遍首页 → 转换 → 历史 → 设置 → OOBE → 法律阅读器。平台差异：系统 Splash 无 logo FLIP、首页无
+  SplitText / 模块切换、触屏无 hover；墨点为旧帧快照 + 逆遮罩（硬边圆，无桌面径向渐变过渡带）；弹窗退场
+  需调用方配合（未改造的自定义弹窗除外）。
 - **更新流程未真机验证（仅 net）**：更新检查 API、HTTPS 下载、SHA-256 校验、系统安装器确认与
   「安装未知应用」授权引导仍需真机实测；弱网 / 断网交互同理。
 - **更新只在 Stable / Safe 渠道推送**：GitHub `latest` 不含 prerelease，`Beta-*` / `UnStable-*`
   需要手动下载；不支持增量 / 断点续传（每次下载完整 APK）。
 - **2.3.0 起包名变更**：`com.two.pyramid.converter` 与旧版 `com.twopyramid.twofa` 是**两个不同应用**，
   旧版无法覆盖升级（可共存）；2.3.0 的 net 更新器只检查新仓库
-  `2-Pyramid-Studio/2-Pyramid-For-Android`。**2.3.x / 2.4.x → 2.5.0 同包名可直接覆盖升级**。
+  `2-Pyramid-Studio/2-Pyramid-For-Android`。**2.3.x–2.5.x → 2.6.0 同包名可直接覆盖升级**（2.5.x 升级不
+  重新弹 OOBE；2.4.x 及更早仍会按 2.5.0 规则显示一次）。
 - **2.5.0 起仅固定输出目录（行为变更）**：不再有「跟随源文件」；旧 `FOLLOW`、空值、旧文件系统路径与
   失效授权在升级后需在 OOBE 重选目录（旧的可用 `FIXED` SAF 目录会预填）；旧用户升级后会看到一次 OOBE，
   设置 / 历史保留，之后不再重复。
@@ -185,25 +204,27 @@ OOBE / 法律 / 固定目录记录 `docs/oobe-2.5.md`）。
 2. 校验完整性（可选但推荐；文件名替换为你下载的那一个）：
 
    ```bash
-   sha256sum -c 2-Pyramid-Android-2.5.0-net.apk.sha256
+   sha256sum -c 2-Pyramid-Android-2.6.0-net.apk.sha256
    ```
 
    ```powershell
-   Get-FileHash .\2-Pyramid-Android-2.5.0-net.apk -Algorithm SHA256
+   Get-FileHash .\2-Pyramid-Android-2.6.0-net.apk -Algorithm SHA256
    ```
 
-3. 允许「安装未知应用」后侧载安装（Android 12+ / arm64-v8a；2.3.x / 2.4.x 的 pure / net 覆盖安装保留
-   设置与历史，**2.5.0 可直接覆盖 2.3.x / 2.4.x**；**从 2.2.0 旧包名升级需先卸载旧版**，见下）；
-4. 首次启动会进入 5 步引导（OOBE）：确认已阅读法律文件、选择**固定输出目录**、设置偏好；完成后在首页
-   选 zip 包、目标版本与转换选项，点「开始转换」（产物只写入固定输出目录）。
+3. 允许「安装未知应用」后侧载安装（Android 12+ / arm64-v8a；2.3.x–2.5.x 的 pure / net 覆盖安装保留
+   设置、历史与固定输出目录，**2.6.0 可直接覆盖 2.3.x–2.5.x**；**从 2.2.0 旧包名升级需先卸载旧版**，见下）；
+4. 首次安装、或从 **2.4.x 及更早**升级到 2.5.0+ 时会进入 5 步引导（OOBE）：确认已阅读法律文件、选择
+   **固定输出目录**、设置偏好；**2.5.x 升级到 2.6.0 不重新弹 OOBE**（需要时可在设置里回放）。完成后在
+   首页选 zip 包、目标版本与转换选项，点「开始转换」（产物只写入固定输出目录）。
 
 > **更新方式**：`pure` 无联网能力，升级 = 手动下载新 APK 覆盖安装；`net` 可在设置 → 关于 →
 > 「检查更新」里手动检查并下载（HTTPS + Release `.sha256` 本地校验 + 系统安装器确认，不自动安装、
-> 不后台检查；只检查新仓库 `2-Pyramid-Studio/2-Pyramid-For-Android`）。**2.4.0 的 net 更新器即可发现
-> 并升级到 2.5.0**。
+> 不后台检查；只检查新仓库 `2-Pyramid-Studio/2-Pyramid-For-Android`）。**2.5.0 的 net 更新器即可发现
+> 并升级到 2.6.0**。
 > **包名变更**：2.3.0 起为 `com.two.pyramid.converter`，与 2.2.0 的 `com.twopyramid.twofa` 是两个
 > 不同应用 —— 旧版不能覆盖升级、两者可共存，干净切换需先卸载旧版（设置 / 历史不迁移）；2.3.x 的
-> pure ↔ net 及 2.3.x / 2.4.x → 2.5.0 可直接覆盖安装（升级后 OOBE 显示一次）。官方 APK 使用仓库内公开的
+> pure ↔ net 及 2.3.x–2.5.x → 2.6.0 可直接覆盖安装（2.5.x 不重弹 OOBE；2.4.x 及更早按 2.5.0 规则一次）。
+> 官方 APK 使用仓库内公开的
 > debug keystore（`tools/ci/debug.keystore`，Android 标准 debug 口令）签名（便于覆盖安装与自建包互操作），
 > 该签名**不能证明来源**；完整性以官方 Release 页 + `.sha256` 为准，
 > 需要更强保证请从源码自行构建（见下）。详见 [`legal/SECURITY.md`](./legal/SECURITY.md)。
@@ -258,7 +279,7 @@ python tools/sync-legal-assets.py --check
 
 发布资产为**两个 APK + 各自同名 `.apk.sha256`（共 4 个）**：
 `2-Pyramid-Android-<版本>-pure.apk` 与 `2-Pyramid-Android-<版本>-net.apk`；Release 正文同时列出两个
-APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.5.0-BUILD25000`。
+APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.6.0-BUILD26000`。
 日常 PR / main 验证走 `build.yml`（构建 pure / net 双 debug 变体 + 无 tag 的版本自检）。
 发版说明自 **2.4.0** 起位于 `docs/news-<版本>.md`（对齐桌面主仓库的文档扁平化）；2.1.0–2.3.0 的说明
 已迁到 `docs/`，旧 `compose/releases/` 子目录已删除。完整文档索引见 [`docs/README.md`](./docs/README.md)。
@@ -297,7 +318,12 @@ APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.5.0
   Kotlin binding 由 `uniffi-bindgen` 生成（gitignore，不手改）；`panic = "unwind"` 让 Rust panic 转成
   Kotlin 异常而不是整 App 闪退。
 - **Android UI** —— Compose Material 3 + Precision Geometry 设计令牌（暖纸墨色、8 档字阶、字重 ≤600、
-  默认无投影、统一弹窗壳、160/200/240/320ms 动效档）；转换选项 / 进度 / 结果均在 Compose 侧。
+  默认无投影、统一弹窗壳）；转换选项 / 进度 / 结果均在 Compose 侧。
+- **全页面动效** —— `ui/motion/{InkReveal,PageMotion,Press}.kt`：`InkRevealHost`（旧帧快照 + 4 墨点逆遮罩）、
+  `PageTransitionFrame` / `PageStagger`（进出 blur + 方向错峰，epoch 守卫）、`Modifier.pressScale`；
+  `AppNavHost` 管理导航方向 / 页面 epoch / 法律覆盖层；`BrandDialog` / `BrandSheet` 负责弹窗进退出；
+  `Motion.kt` 令牌 + `MotionMode` 统一控制三档速率与减少动效（无第三方动画库）。详见
+  [`docs/motion-2.6.md`](./docs/motion-2.6.md)。
 - **OOBE / 法律 / 固定输出** —— `ui/screens/{OobeScreen,LegalScreen}.kt` + `ui/components/MarkdownText.kt`
   （自研零依赖 Markdown 渲染，无 WebView）；`assets/legal/{zh,en}/` 由 `tools/sync-legal-assets.py`
   从 `legal/` 生成；OOBE / 法律接受状态与固定输出目录存本机 `SharedPreferences`；`ZipQueueService`
@@ -312,7 +338,8 @@ APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.5.0
 | Android UI | Kotlin 2.0.21 + Jetpack Compose（BOM 2024.10）+ Material 3 + Navigation Compose |
 | 桥 | UniFFI 0.32 + JNA 5.14 + Kotlin Coroutines 1.9 |
 | 后台 | Foreground Service（`dataSync`，Android 14+ 强制） |
-| 持久化 | SharedPreferences（设置/历史/OOBE 与法律接受记录）+ SAF（`DocumentFile`，固定输出目录持久授权） |
+| 动效 | Compose 动画 + `ui/motion/*`（自研墨点 / 错峰 / 按压）+ `Motion.kt` 令牌；三档速率与「界面动画」三档；无第三方动画库 |
+| 持久化 | SharedPreferences（设置/历史/OOBE 与法律接受记录、界面动画、动画速率）+ SAF（`DocumentFile`，固定输出目录持久授权） |
 | 转换核心 | Rust stable + `image` + `zip` + `rayon` + `regex` + `serde` + `sha2` + `flate2` + `uniffi` |
 | 编译 | `cargo ndk` + `uniffi-bindgen` + AGP 8.11 + Gradle 8.13 + Android NDK 27.3 |
 | API 范围 | `minSdk = 31`（Android 12）/ `targetSdk = 37` / `compileSdk = 37` |
@@ -321,12 +348,12 @@ APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.5.0
 
 ```
 2-Pyramid-For-Android/
-├── BUILD                          构建号（版本 25000；versionCode 直接读取）
+├── BUILD                          构建号（版本 26000；versionCode 直接读取）
 ├── CHANGELOG.md                   变更记录（Keep a Changelog 风格）
 ├── brand/                         Precision Geometry 矢量源 + logo-256[-white].png（README 用；说明见 docs/brand.md）
 ├── legal/                         法律文本源（中英各 6 份）→ App 内资产 assets/legal/{zh,en}/（tools/sync-legal-assets.py 生成，提交）
 │   └── en/
-├── docs/                          文档索引 README.md、发版说明 news-<版本>.md（Release 正文）、品牌说明 brand.md、OOBE 记录 oobe-2.5.md、同步记录 desktop-sync-*.md
+├── docs/                          文档索引 README.md、发版说明 news-<版本>.md（Release 正文）、品牌说明 brand.md、OOBE 记录 oobe-2.5.md、动效记录 motion-2.6.md、同步记录 desktop-sync-*.md
 ├── tools/
 │   ├── set_version.py             版本号/BUILD/徽章/news/tag 一致性校验与同步
 │   ├── sync-legal-assets.py       legal/ → assets/legal/{zh,en}/ 同步与 --check 校验
@@ -336,11 +363,11 @@ APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.5.0
 ├── 2fa-android/                   Android Studio 项目（product flavor：pure / net）
 │   ├── app/src/main/              共享代码与资源
 │   │   ├── kotlin/com/two/pyramid/converter/
-│   │   │   ├── ui/          Compose 屏幕（含 OOBE / 法律阅读器）+ 主题令牌 + 组件（含 MarkdownText）
+│   │   │   ├── ui/          Compose 屏幕（含 OOBE / 法律阅读器）+ 主题/动效令牌 + 组件（含 MarkdownText）+ motion/（InkReveal/PageMotion/Press）
 │   │   │   ├── service/     Foreground Service 队列（只写固定 SAF 输出目录）
 │   │   │   ├── queue/       QueueRepository + ProgressRepository
 │   │   │   ├── native/      RustNative（UniFFI 桥）
-│   │   │   ├── settings/    SettingsRepository（含 OOBE / 法律接受状态、固定输出目录）/ ConvertOptions
+│   │   │   ├── settings/    SettingsRepository（含 OOBE / 法律接受状态、固定输出目录、界面动画/动画速率）/ ConvertOptions
 │   │   │   ├── history/     历史记录
 │   │   │   ├── util/        SAF / UImage 解压
 │   │   │   └── uniffi/      ← uniffi-bindgen 生成（gitignore）
@@ -353,7 +380,7 @@ APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.5.0
 │   ├── tests/android_smoke.rs     facade 端到端 smoke test
 │   ├── examples/convert_cli.rs    host 差分 runner（不参与 Android 构建）
 │   └── PORT-NOTES.md              移植/适配/差异记录
-├── docs/                          文档（索引见 docs/README.md）：同步记录、发版说明、品牌、OOBE 记录
+├── docs/                          文档（索引见 docs/README.md）：同步记录、发版说明、品牌、OOBE 记录、动效记录
 └── LICENSE（MIT） · README.md
 ```
 
@@ -379,6 +406,9 @@ SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 
 改动 `legal/` 时：运行 `python tools/sync-legal-assets.py` 重新生成 `assets/legal/{zh,en}/` 并提交，
 **不要手改资产**；法律实质修订还要同步 `LEGAL_REVISION`（当前 `2026-12-20`）。
+改到动效 / 页面过渡时：用 `ui/theme/Motion.kt` 令牌与 `ui/motion/*` 基础件（`InkRevealHost` /
+`PageStagger` / `pressScale`），不要在页面硬编码时长；遵守「界面动画」三档与减少动效约定
+（`docs/motion-2.6.md`），不引入第三方动画库。
 改动 updater 时只能放在 `app/src/net/` 源集（`app/src/pure/` 只保留同签名空实现），并确保两个 flavor
 都能编译；加 flavor 后 `assembleDebug` / `assembleRelease` 不再存在，请用 flavor 任务。
 提交信息用英文祈使句 + conventional commits（如 `feat(ui): adopt Precision Geometry tokens`）。
@@ -395,10 +425,10 @@ App 内可读全部 6 份全文（中 / 英，离线）：**OOBE 第 2 步**可�
 | [LICENSE](./LICENSE) | MIT —— 源代码与官方构建产物 |
 | [legal/EULA.md](./legal/EULA.md) | 最终用户须知；**不**限制 MIT 权利；含 OOBE 法律确认与固定输出目录（§1 / §2） |
 | [legal/DISCLAIMER.md](./legal/DISCLAIMER.md) | 免责声明；非 Mojang / Microsoft 官方工具；固定输出目录风险 |
-| [legal/PRIVACY.md](./legal/PRIVACY.md) | 本地优先隐私；pure 无网络权限，net 仅更新检查（无遥测）；OOBE / 法律记录仅本机 |
-| [legal/THIRD-PARTY-NOTICES.md](./legal/THIRD-PARTY-NOTICES.md) | 开源依赖声明（Rust / Kotlin / Compose / JNA …）；OOBE / 法律阅读器自研、零新增依赖 |
-| [legal/SECURITY.md](./legal/SECURITY.md) | 漏洞报告、支持版本（2.5.x / 2.4.x / 2.3.x 及更早）、更新完整性与安全边界 |
-| [legal/CONTRIBUTING.md](./legal/CONTRIBUTING.md) | 贡献指南（含 OOBE / 法律资产 / 固定输出目录规则） |
+| [legal/PRIVACY.md](./legal/PRIVACY.md) | 本地优先隐私；pure 无网络权限，net 仅更新检查（无遥测）；OOBE / 法律 / 界面动画记录仅本机 |
+| [legal/THIRD-PARTY-NOTICES.md](./legal/THIRD-PARTY-NOTICES.md) | 开源依赖声明（Rust / Kotlin / Compose / JNA …）；OOBE / 法律阅读器 / 动效基础件自研、零新增依赖 |
+| [legal/SECURITY.md](./legal/SECURITY.md) | 漏洞报告、支持版本（2.6.x / 2.5.x / 2.4.x 及更早）、更新完整性与安全边界 |
+| [legal/CONTRIBUTING.md](./legal/CONTRIBUTING.md) | 贡献指南（含 OOBE / 法律资产 / 固定输出目录 / 动效规则） |
 
 英文版在 [`legal/en/`](./legal/en/)。完整变更记录见 [CHANGELOG.md](./CHANGELOG.md)。
 
@@ -416,12 +446,16 @@ single dialog shell, and a user-selectable accent color. Since **v2.3.0** every 
 package has been **`com.two.pyramid.converter`** since v2.3.0 (the old `com.twopyramid.twofa` is a different
 app that cannot be upgraded in place), and the Android repository now lives under `2-Pyramid-Studio`. Docs are
 flattened under [`docs/`](./docs/README.md) (release notes `docs/news-<version>.md`, brand docs `docs/brand.md`,
-OOBE / legal / fixed-directory record `docs/oobe-2.5.md`). **v2.5.0** adds a **5-step first-run onboarding
-(OOBE)**, **six legal documents readable in-app** (Chinese / English) and a **fixed output directory as the only
-output mode** (follow-source removed; existing users see OOBE once on upgrade, keeping settings / history).
+OOBE / legal / fixed-directory record `docs/oobe-2.5.md`, motion record `docs/motion-2.6.md`). **v2.5.0** adds a
+**5-step first-run onboarding (OOBE)**, **six legal documents readable in-app** (Chinese / English) and a
+**fixed output directory as the only output mode** (follow-source removed; existing users see OOBE once on
+upgrade, keeping settings / history). **v2.6.0** brings **full-page motion** following the desktop motion design
+(ink reveals, page cross-fade + enter/leave blur + content stagger, dialog enter/exit, micro-interactions) and a
+new **"Interface animations"** setting (on / follow system / off, default follow system); engine and conversion
+behaviour are unchanged.
 
-> **Version / build number**: `versionName = 2.5.0`; `versionCode` comes from the repository-root
-> [`BUILD`](./BUILD) file (currently **25000**). Builds are read-only — a release explicitly advances it with
+> **Version / build number**: `versionName = 2.6.0`; `versionCode` comes from the repository-root
+> [`BUILD`](./BUILD) file (currently **26000**). Builds are read-only — a release explicitly advances it with
 > `python tools/set_version.py --set X.Y.Z --build N`, and `python tools/set_version.py --check` verifies
 > consistency; legal-asset consistency is checked by `python tools/sync-legal-assets.py --check`.
 > There is **no** `version.properties` auto-increment.
@@ -471,6 +505,17 @@ output mode** (follow-source removed; existing users see OOBE once on upgrade, k
 - **Native Android** — Kotlin 2.0 + Jetpack Compose Material 3; foreground-service queue (`dataSync`, required
   on Android 14+); light / dark / system themes and a custom accent color (dark mode lightens it in OKLab with
   42% white while preserving hue).
+- **Full-page motion (2.6.0)** — follows the desktop motion design: **ink reveal** for theme / accent / OOBE ↔
+  main screen (4 dots, alternating top/bottom edges, 1080–1300 ms); **page cross-fade** (enter 240 / leave
+  260 ms) + enter/leave blur (4 px→0 / 0→10 px) + **directional stagger** (460 ms, delay 40 + 42×i, 22 px);
+  dialog / sheet enter/exit (main 340/160, quick 260/120, scale + translate); press scales 0.98 / 0.92 and
+  150 ms segmented color; OOBE step ink + progress line + content stagger; legal reader 280 ms slide-in and
+  200 ms + 6 dp document transitions. Details: [`docs/motion-2.6.md`](./docs/motion-2.6.md).
+- **Interface animations: three modes (2.6.0)** — Settings → Appearance → **"Interface animations"** (**on /
+  follow system / off**, default **follow system**, key `motion_mode`), alongside the existing animation speed
+  (slow / standard / fast); combined with the system "remove animations" / animator scale: decorative motion is
+  removed or instant while loading / progress / press feedback is kept; the system preference is re-read on
+  resume.
 - **Fully local** — packs are processed entirely on the device; the **pure build declares no `INTERNET`
   permission** and is fully offline. The net build only contacts GitHub when *you* tap "check for updates"
   (see "Two builds"); conversion itself never goes online. No account, no telemetry.
@@ -495,7 +540,8 @@ output mode** (follow-source removed; existing users see OOBE once on upgrade, k
   installer for user confirmation. No background checks, no silent or automatic installs, no telemetry.
 - **Tiny APK** — ~**11 MB** after R8 + resource shrinking (`arm64-v8a` only; the `.so` bundles the engine
   plus ~1 MB of legacy-model reference data, a small increase over 2.1.0; pure/net differ only marginally;
-  2.5.0 adds ~0.13 MB of legal texts, a marginal change — final size per release asset).
+  2.5.0 adds ~0.13 MB of legal texts, 2.6.0 is a motion/UI change with no material size change — final size per
+  release asset).
 - **JNA bridge** — the UniFFI 0.32 generated Kotlin binding calls into the Rust `.so` via JNA.
 
 ### 🧭 Two builds: pure / net
@@ -514,10 +560,13 @@ share the same `applicationId` / `versionCode` / signing key, and **can be insta
   "check for updates" button → `2-Pyramid-Android-<version>-net.apk`. Each APK comes with a same-named
   `.apk.sha256`.
 - **Switching / overwrite installs**: since 2.3.0 the pure / net builds install over each other directly, and
-  2.3.x / 2.4.x → 2.5.0 installs in place (same package name and signature), keeping settings and history
-  (**2.5.0 has no breaking change**). After upgrading to 2.5.0 the OOBE is shown once (see "First-run
-  onboarding"); a still-usable fixed SAF directory is pre-filled, while follow-source / old raw paths must be
-  re-picked. **2.2.0 and earlier used the old package
+  2.3.x–2.5.x → 2.6.0 installs in place (same package name and signature), keeping settings / history / fixed
+  output directory (**2.6.0 has no breaking change**). **2.5.x → 2.6.0 does not re-show OOBE**
+  (`LEGAL_REVISION` is still `2026-12-20`; this release only adds "Interface animations" to the on-device
+  settings list, not a substantive revision; replay it from "Settings → Guide & Legal (GUIDE & LEGAL) → Replay
+  onboarding" if desired). **2.4.x and earlier** have not completed OOBE yet, so upgrading to 2.5.0+ (including
+  2.6.0) still shows it once under the 2.5.0 rules (a still-usable fixed SAF directory is pre-filled, while
+  follow-source / old raw paths must be re-picked). **2.2.0 and earlier used the old package
   `com.twopyramid.twofa`, which is a different app from 2.3.0+'s `com.two.pyramid.converter`: the old version
   cannot be upgraded in place** (the two can coexist); for a clean switch, uninstall the old version first —
   its settings / conversion history are **not** migrated.
@@ -526,9 +575,9 @@ share the same `applicationId` / `versionCode` / signing key, and **can be insta
   downloads the APK over **HTTPS**, **recomputes SHA-256 locally** against the Release `.sha256` (mismatch is
   deleted immediately) and hands it to the Android system installer for confirmation. **No automatic installs**
   and **no "skip verification" path**. The updater logic and asset naming are unchanged in this release, so a
-  **2.4.0 net build can discover and upgrade to 2.5.0**.
+  **2.5.0 net build can discover and upgrade to 2.6.0**.
 - **pure update behaviour**: same as 2.3.0 — no network capability; upgrade by manually downloading a new APK
-  from Releases and installing over the old one (2.4.x → 2.5.0 installs in place).
+  from Releases and installing over the old one (2.4.x / 2.5.x → 2.6.0 installs in place).
 
 ### ⚠️ Known Limitations (read first)
 
@@ -542,6 +591,13 @@ bugs to be fixed:
   system back handling, SAF directory picking with persisted grant / revocation, and fixed-directory writes and
   failure paths still need on-device testing; the directory picker may look different across vendor file
   managers.
+- **Motion not validated on a device (2.6.0)**: the actual motion feel, blur performance, ink timing, and
+  fade-vs-tap timing need on-device testing; devices / vendor ROMs may surface animator scale and "remove
+  animations" differently — walk the home → convert → history → settings → OOBE → legal reader flow under the
+  three "Interface animations" modes and the system "remove animations" setting. Platform differences: no
+  system-Splash logo FLIP, no SplitText / module switching on Home, no hover on touch; the ink reveal is an old
+  frame snapshot + inverse mask (hard-edged circles, no desktop radial-gradient band); dialog exit needs caller
+  cooperation (unmodified custom dialogs excluded).
 - **Update flow not validated on a device (net only)**: the update-check API, HTTPS download, SHA-256
   verification, system-installer confirmation and "install unknown apps" permission guide still need
   on-device testing; weak/no-network interactions likewise.
@@ -550,8 +606,9 @@ bugs to be fixed:
   is downloaded each time).
 - **Package rename in 2.3.0**: `com.two.pyramid.converter` and the old `com.twopyramid.twofa` are **two
   different applications**, so the old version cannot be upgraded in place (they can coexist); the net
-  updater checks only the new repository `2-Pyramid-Studio/2-Pyramid-For-Android`. **2.3.x / 2.4.x → 2.5.0
-  installs in place** (same package).
+  updater checks only the new repository `2-Pyramid-Studio/2-Pyramid-For-Android`. **2.3.x–2.5.x → 2.6.0
+  installs in place** (same package; 2.5.x does not re-show OOBE, while 2.4.x and earlier still see it once
+  under the 2.5.0 rules).
 - **Fixed output directory only since 2.5.0 (behaviour change)**: there is no "follow source file" any more;
   old `FOLLOW`, empty values, old raw filesystem paths and stale grants require re-picking a directory in the
   OOBE after upgrading (a still-usable old `FIXED` SAF directory is pre-filled). Existing users see OOBE once
@@ -607,26 +664,28 @@ bugs to be fixed:
 2. Verify integrity (recommended; use the file you downloaded):
 
    ```bash
-   sha256sum -c 2-Pyramid-Android-2.5.0-net.apk.sha256
+   sha256sum -c 2-Pyramid-Android-2.6.0-net.apk.sha256
    ```
 
-3. Allow "install unknown apps" and sideload it (Android 12+, arm64-v8a). The 2.3.x / 2.4.x pure / net builds
-   install over each other while keeping settings and history (**2.5.0 installs in place over 2.3.x / 2.4.x**);
-   **upgrading from a 2.2.0 install requires uninstalling the old version first** (see below).
-4. On first launch you enter the 5-step onboarding (OOBE): confirm the legal documents, pick the **fixed output
-   directory**, and set preferences; then pick a pack, target version and options on the home screen and hit
-   "Start conversion" (output goes only to the fixed output directory).
+3. Allow "install unknown apps" and sideload it (Android 12+, arm64-v8a). The 2.3.x–2.5.x pure / net builds
+   install over each other while keeping settings, history and the fixed output directory (**2.6.0 installs in
+   place over 2.3.x–2.5.x**); **upgrading from a 2.2.0 install requires uninstalling the old version first**
+   (see below).
+4. First installs, or upgrades from **2.4.x and earlier** to 2.5.0+, enter the 5-step onboarding (OOBE): confirm
+   the legal documents, pick the **fixed output directory**, and set preferences; **2.5.x → 2.6.0 does not
+   re-show OOBE** (replay it from Settings if desired). Then pick a pack, target version and options on the home
+   screen and hit "Start conversion" (output goes only to the fixed output directory).
 
 > **Updates**: `pure` has no network capability — upgrade by manually downloading a new APK and installing it
 > over the old one. `net` can check for and download updates manually in Settings → About → "Check for
 > updates" (HTTPS + locally verified Release `.sha256` + system-installer confirmation; no automatic installs,
-> no background checks; checks the new repository `2-Pyramid-Studio/2-Pyramid-For-Android` only). A **2.4.0
-> net build can discover and upgrade to 2.5.0**.
+> no background checks; checks the new repository `2-Pyramid-Studio/2-Pyramid-For-Android` only). A **2.5.0
+> net build can discover and upgrade to 2.6.0**.
 > **Package rename**: since 2.3.0 the app id is `com.two.pyramid.converter`, a different application from the
 > 2.2.0 `com.twopyramid.twofa` — the old version cannot be upgraded in place (both can coexist); a clean
 > switch means uninstalling the old version (settings/history are not migrated), while 2.3.x's pure ↔ net
-> builds and 2.3.x / 2.4.x → 2.5.0 install over each other directly (2.5.0 has no breaking change; OOBE is
-> shown once after the upgrade). Official APKs
+> builds and 2.3.x–2.5.x → 2.6.0 install over each other directly (2.6.0 has no breaking change; **2.5.x does
+> not re-show OOBE**, while 2.4.x and earlier still see it once under the 2.5.0 rules). Official APKs
 > are signed with the repository's public debug keystore (`tools/ci/debug.keystore`, standard Android debug
 > credentials; keeps overwrite-installs and self-built packages interoperable); that signature **does not
 > prove provenance** — integrity comes from the official Release page plus the `.sha256`. Build from source if
@@ -683,7 +742,7 @@ Settings → About → "Check for updates" (no automatic installs, no background
 
 Release assets are **two APKs, each with its own same-named `.apk.sha256`** (4 assets total):
 `2-Pyramid-Android-<version>-pure.apk` and `2-Pyramid-Android-<version>-net.apk`; the Release body lists the
-actual SHA-256 of both APKs. Titles look like `2-Pyramid for Android Stable 2.5.0-BUILD25000`. PR / main
+actual SHA-256 of both APKs. Titles look like `2-Pyramid for Android Stable 2.6.0-BUILD26000`. PR / main
 validation runs in `build.yml` (builds both pure/net debug variants, plus a tag-less version self-check).
 Since **2.4.0** release notes live at `docs/news-<version>.md` (matching the desktop repository's flattened
 docs); the 2.1.0–2.3.0 notes moved to `docs/`, and the old `compose/releases/` sub-directory is gone. Full
@@ -694,9 +753,11 @@ documentation index: [`docs/README.md`](./docs/README.md).
 ```
 Android (Kotlin / Compose)
   ui/        Home / Convert (queue + options + progress + results) / History / Settings / Oobe / Legal
+  ui/motion/ InkRevealHost / PageTransitionFrame / PageStagger / pressScale
   service/   ZipQueueService (foreground service, dataSync; writes only to the fixed SAF directory)
   queue/     QueueRepository + ProgressRepository
-  settings/  SettingsRepository (SharedPreferences + StateFlow; OOBE / legal acceptance, fixed output dir)
+  settings/  SettingsRepository (SharedPreferences + StateFlow; OOBE / legal acceptance, fixed output dir,
+             interface animations / animation speed)
   native/    RustNative (UniFFI bridge + progress callbacks)
         │ UniFFI 0.32 + JNA
         ▼
@@ -717,7 +778,13 @@ convert-core/ (Rust crate, same source as desktop 2.206.0)
   Kotlin binding is generated (gitignored, never hand-edited); `panic = "unwind"` turns Rust panics into Kotlin
   exceptions instead of app crashes.
 - **Android UI** — Compose Material 3 with Precision Geometry tokens (warm paper ink colors, 8-step type
-  scale, max weight 600, no default shadows, one dialog shell, 160/200/240/320ms motion tokens).
+  scale, max weight 600, no default shadows, one dialog shell).
+- **Full-page motion** — `ui/motion/{InkReveal,PageMotion,Press}.kt`: `InkRevealHost` (old-frame snapshot +
+  4-dot inverse mask), `PageTransitionFrame` / `PageStagger` (enter/leave blur + directional stagger, epoch
+  guard), `Modifier.pressScale`; `AppNavHost` owns navigation direction / page epoch / the legal overlay;
+  `BrandDialog` / `BrandSheet` handle dialog enter/exit; `Motion.kt` tokens + `MotionMode` drive the three speed
+  tiers and reduced motion (no third-party animation library). Details:
+  [`docs/motion-2.6.md`](./docs/motion-2.6.md).
 - **OOBE / legal / fixed output** — `ui/screens/{OobeScreen,LegalScreen}.kt` + `ui/components/MarkdownText.kt`
   (self-developed zero-dependency Markdown renderer, no WebView); `assets/legal/{zh,en}/` is generated from
   `legal/` by `tools/sync-legal-assets.py`; OOBE / legal acceptance state and the fixed output directory live
@@ -734,7 +801,8 @@ convert-core/ (Rust crate, same source as desktop 2.206.0)
 | Android UI | Kotlin 2.0.21 + Jetpack Compose (BOM 2024.10) + Material 3 + Navigation Compose |
 | Bridge | UniFFI 0.32 + JNA 5.14 + Kotlin Coroutines 1.9 |
 | Background | Foreground Service (`dataSync`, mandatory on Android 14+) |
-| Persistence | SharedPreferences (settings/history/OOBE & legal acceptance) + SAF (`DocumentFile`, persisted fixed-output grant) |
+| Motion | Compose animation + `ui/motion/*` (self-developed ink / stagger / press) + `Motion.kt` tokens; three speed tiers and three "Interface animations" modes; no third-party animation library |
+| Persistence | SharedPreferences (settings/history/OOBE & legal acceptance, interface animations, animation speed) + SAF (`DocumentFile`, persisted fixed-output grant) |
 | Core | Rust stable + `image` + `zip` + `rayon` + `regex` + `serde` + `sha2` + `flate2` + `uniffi` |
 | Build | `cargo ndk` + `uniffi-bindgen` + AGP 8.11 + Gradle 8.13 + Android NDK 27.3 |
 | API | `minSdk = 31` (Android 12) / `targetSdk = 37` / `compileSdk = 37` |
@@ -743,12 +811,12 @@ convert-core/ (Rust crate, same source as desktop 2.206.0)
 
 ```
 2-Pyramid-For-Android/
-├── BUILD                          build number (currently 25000; read by versionCode)
+├── BUILD                          build number (currently 26000; read by versionCode)
 ├── CHANGELOG.md                   changelog (Keep a Changelog style)
 ├── brand/                         Precision Geometry vector sources + logo-256[-white].png (docs: docs/brand.md)
 ├── legal/                         legal source texts (6 Chinese + 6 English) → in-app assets/legal/{zh,en}/ (generated by tools/sync-legal-assets.py, committed)
 │   └── en/
-├── docs/                          docs index README.md, release notes news-<version>.md (Release body), brand.md, OOBE record oobe-2.5.md, sync records
+├── docs/                          docs index README.md, release notes news-<version>.md (Release body), brand.md, OOBE record oobe-2.5.md, motion record motion-2.6.md, sync records
 ├── tools/
 │   ├── set_version.py             version/BUILD/badge/news/tag consistency check & sync
 │   ├── sync-legal-assets.py       legal/ → assets/legal/{zh,en}/ sync and --check verification
@@ -757,7 +825,7 @@ convert-core/ (Rust crate, same source as desktop 2.206.0)
 │   └── build-rust-android.{bat,ps1,sh}  .so + Kotlin binding build
 ├── 2fa-android/                   Android Studio project (product flavors: pure / net)
 │   ├── app/src/main/              shared code and resources
-│   │   ├── kotlin/com/two/pyramid/converter/  ui (incl. OOBE / legal reader) / service / queue / native / settings / history / util
+│   │   ├── kotlin/com/two/pyramid/converter/  ui (incl. OOBE / legal reader, ui/motion) / service / queue / native / settings / history / util
 │   │   └── assets/                UImage/ (80 reference PNGs) + legal/{zh,en}/ (6 legal texts each; generated but committed)
 │   ├── app/src/net/               net-only: updater + network permissions (never compiled into pure)
 │   ├── app/src/pure/              pure-only: no-op updater entry point
@@ -767,7 +835,7 @@ convert-core/ (Rust crate, same source as desktop 2.206.0)
 │   ├── tests/android_smoke.rs     end-to-end facade smoke test
 │   ├── examples/convert_cli.rs    host-side differential runner (not part of the Android build)
 │   └── PORT-NOTES.md              port/adaptation notes
-├── docs/                          docs (index: docs/README.md): sync records, release notes, brand, OOBE record
+├── docs/                          docs (index: docs/README.md): sync records, release notes, brand, OOBE record, motion record
 └── LICENSE (MIT) · README.md
 ```
 
@@ -793,6 +861,10 @@ SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 When editing `legal/`: run `python tools/sync-legal-assets.py` to regenerate `assets/legal/{zh,en}/` and commit
 them — **never edit those assets by hand**; substantive legal revisions also need `LEGAL_REVISION` (currently
 `2026-12-20`) updated.
+When touching motion / page transitions: use the `ui/theme/Motion.kt` tokens and `ui/motion/*` primitives
+(`InkRevealHost` / `PageStagger` / `pressScale`) — never hard-code durations in screens; respect the three
+"Interface animations" modes and the reduced-motion rules (`docs/motion-2.6.md`); do not add a third-party
+animation library.
 Updater changes must live only in the `app/src/net/` source set (`app/src/pure/` keeps a same-signature no-op
 implementation), and both flavors must keep compiling; with flavors in place `assembleDebug` / `assembleRelease`
 no longer exist — use the flavor tasks. Use English imperative conventional-commit messages
@@ -810,10 +882,10 @@ texts ship in the APK under `assets/legal/{zh,en}/`, generated from `legal/` by 
 | [LICENSE](./LICENSE) | MIT — source code and official build artifacts |
 | [legal/en/EULA.md](./legal/en/EULA.md) | End-user notice; does **not** restrict MIT rights; OOBE confirmation and fixed output directory (§1 / §2) |
 | [legal/en/DISCLAIMER.md](./legal/en/DISCLAIMER.md) | Disclaimer; not an official Mojang/Microsoft tool; fixed-directory risks |
-| [legal/en/PRIVACY.md](./legal/en/PRIVACY.md) | Local-first privacy; pure has no network permission, net only checks for updates (no telemetry); OOBE / legal records on-device only |
-| [legal/en/THIRD-PARTY-NOTICES.md](./legal/en/THIRD-PARTY-NOTICES.md) | Open-source notices (Rust / Kotlin / Compose / JNA …); self-developed OOBE / legal reader, no new dependencies |
-| [legal/en/SECURITY.md](./legal/en/SECURITY.md) | Vulnerability reporting, supported versions (2.5.x / 2.4.x / 2.3.x and earlier), update integrity and security boundaries |
-| [legal/en/CONTRIBUTING.md](./legal/en/CONTRIBUTING.md) | Contributing guide (includes OOBE / legal-asset / fixed-directory rules) |
+| [legal/en/PRIVACY.md](./legal/en/PRIVACY.md) | Local-first privacy; pure has no network permission, net only checks for updates (no telemetry); OOBE / legal / interface-animation records on-device only |
+| [legal/en/THIRD-PARTY-NOTICES.md](./legal/en/THIRD-PARTY-NOTICES.md) | Open-source notices (Rust / Kotlin / Compose / JNA …); self-developed OOBE / legal reader / motion primitives, no new dependencies |
+| [legal/en/SECURITY.md](./legal/en/SECURITY.md) | Vulnerability reporting, supported versions (2.6.x / 2.5.x / 2.4.x and earlier), update integrity and security boundaries |
+| [legal/en/CONTRIBUTING.md](./legal/en/CONTRIBUTING.md) | Contributing guide (includes OOBE / legal-asset / fixed-directory / motion rules) |
 
 Chinese originals are in [`legal/`](./legal/). Full change history: [CHANGELOG.md](./CHANGELOG.md).
 

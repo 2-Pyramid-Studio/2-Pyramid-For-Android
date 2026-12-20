@@ -110,7 +110,7 @@ keystore 签名、net 更新器逻辑与资产命名（`-pure.apk` / `-net.apk` 
 
 - 静态：`python tools/sync-legal-assets.py --check` → **12 份一致**（zh/en 各 6；0 缺失 / 0 不同 / 0 多余），
   exit 0；`GITHUB_REF_NAME=Stable-2.5.0 python tools/set_version.py --check` → **6/6**，exit 0；
-  `node tools/generate-android-brand.mjs --check` 一致；YAML 解析通过；`docs/compose` 全仓 0；30 个 md
+  `node tools/generate-android-brand.mjs --check` 一致；YAML 解析通过；旧文档子目录全仓 0；30 个 md
   本地链接 0 断链；`grep -ri tauri convert-core/src` 空；旧桌面/Android URL 0。
 - Rust：`cargo test --lib` **285 passed / 6 ignored**、`android_smoke` **6 passed**、`cargo build --release --examples`
   OK（引擎行为未变，仅 crate 2.5.0/25000）；host 差分 `run_host_engine_2.206.0.ps1 -Force`（2.5.0 runner，

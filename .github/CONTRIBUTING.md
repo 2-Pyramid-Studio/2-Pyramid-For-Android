@@ -32,6 +32,12 @@ SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 输出模式是用户选定的**固定 SAF 输出目录**（没有「跟随源文件」，不写回源包目录）；OOBE 与法律接受记录仅
 本机保存；法律阅读器为自研（无 WebView / 第三方 Markdown 库），零新增运行时依赖。
 
+**动效规则（2.6.0 起）**：动效令牌集中在 `ui/theme/Motion.kt`（页面 240/260、blur 10/4/160、错峰
+460/42/40/22、弹窗 340/160、快捷 260/120、墨点 1080–1300ms 等）；复用 `ui/motion/{InkReveal,PageMotion,Press}.kt`
+与 `BrandDialog` / `SegmentedControl` 等基础件，不要在页面硬编码时长；必须尊重「界面动画」三档
+（开启 / 跟随系统 / 关闭）与系统 animator scale：装饰移除、状态反馈（加载 / 进度 / 按压）保留；不引入
+第三方动画库；详见 [`docs/motion-2.6.md`](../docs/motion-2.6.md)。
+
 **更新器规则**：更新组件代码只能放在 `2fa-android/app/src/net/` 源集；`app/src/pure/` 只保留同签名的
 `@Composable fun UpdaterEntry()` 空实现。**pure 构建必须在编译期完全排除 updater 与网络权限**
 （`src/net/AndroidManifest.xml` 才声明 `INTERNET` / `REQUEST_INSTALL_PACKAGES`），两个 flavor 都必须能编译。
@@ -68,7 +74,7 @@ cargo run --release --example convert_cli -- \
 ## 版本号 / BUILD / 发版
 
 - 版本号：`2fa-android/app/build.gradle.kts` 的 `versionName`；构建号：仓库根 `BUILD`（**构建只读不写**）。
-  当前版本线 **2.5.0 / BUILD 25000**（引擎仍与桌面 2.206.0 同源，行为不变）。
+  当前版本线 **2.6.0 / BUILD 26000**（引擎仍与桌面 2.206.0 同源，行为不变；2.6.0 为纯动效/UI 版本）。
 - 自检：`python tools/set_version.py --check`（本地 Windows 用 `python`，CI 用 `python3`）。
   打 tag 前跑 `python tools/set_version.py --check --version Stable-<ver>`；另跑
   `python tools/sync-legal-assets.py --check` 与 `node tools/generate-android-brand.mjs --check`。
@@ -99,7 +105,8 @@ cargo run --release --example convert_cli -- \
 | 版本 / 发布 | 根 `BUILD`、`tools/set_version.py`、`.github/workflows/` |
 
 2.3.0 起 `applicationId` / `namespace` / Kotlin package 为 `com.two.pyramid.converter`
-（旧 `com.twopyramid.twofa` 是另一个应用，不能覆盖升级；2.4.x 与 2.3.x 同包名，可直接覆盖升级到 2.5.0）；
+（旧 `com.twopyramid.twofa` 是另一个应用，不能覆盖升级；2.3.x–2.5.x 同包名，可直接覆盖升级到 2.6.0，
+升级不重新弹 OOBE）；
 net 更新器的仓库常量指向 `2-Pyramid-Studio/2-Pyramid-For-Android`。
 
 **不要**提交生成物：`convert-core/target/`、`jniLibs/`、`2fa-android/app/src/main/kotlin/com/two/pyramid/converter/uniffi/uniffi/`、
