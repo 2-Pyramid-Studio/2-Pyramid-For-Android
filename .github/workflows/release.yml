@@ -142,8 +142,13 @@ jobs:
         shell: bash
         run: python3 tools/set_version.py --check
 
+      # 法律全文随 APK 打包（assets/legal/{zh,en}）：资产必须与仓库 legal/ 逐字节一致。
+      - name: Check legal assets are in sync
+        shell: bash
+        run: python3 tools/sync-legal-assets.py --check
+
       # ── [4] 把 BUILD 传给 Rust 编译 ────────────────────────────────
-      # convert-core/build.rs 的 BUILD_NUMBER 默认 21000；发布时用仓库 BUILD 覆盖，
+      # convert-core/build.rs 的 BUILD_NUMBER 默认值见该文件（当前 25000）；发布时用仓库 BUILD 覆盖，
       # 否则产物里 2pyr-gen.json 的 generator_build / Bedrock manifest 版本会与
       # versionCode 对不上（都是"构建号"，却来自两个地方）。
       - name: Export BUILD_NUMBER for the Rust build

@@ -23,13 +23,14 @@
 
 2-Pyramid for Android 是**本地优先**工具：资源包转换全程在设备上完成，无账号、无遥测、无应用内自动更新。
 从 2.3.0 起提供两种构建：**pure** 不声明 `INTERNET`、完全离线；**net** 可选、仅手动更新（HTTPS +
-Release `.sha256` 本地重算 + 系统安装器确认）。应用只读写你通过系统文件选择器（SAF）主动授权的一个
-输入包与一个输出目录。
+Release `.sha256` 本地重算 + 系统安装器确认）。从 2.5.0 起：首次启动有 5 步引导（含法律确认，接受记录
+**仅存本机**）；输出**只**写入用户在引导/设置中选定的**固定输出目录**（SAF 持久授权，不写回源包目录）；
+6 份法律全文随 APK 打包、App 内离线可读。
 
 发布产物完整性靠同名 `.sha256`：每版 Release 资产为两个 APK（`-pure` / `-net`）+ 各自
 `2-Pyramid-Android-<版本>-{pure,net}.apk.sha256`，下载后请校验。官方 APK 沿用项目一贯的 **debug
 keystore** 签名（便于覆盖安装与自建包互操作），**不是发行级签名密钥** —— 只从本仓库 Releases 下载并
 核对哈希；需要更强保证请从源码自行构建（见 [README](../README.md)）。
 
-支持的版本线与完整边界说明（含威胁模型、已知边界）见 [legal/SECURITY.md](../legal/SECURITY.md)
-（English: [legal/en/SECURITY.md](../legal/en/SECURITY.md)）。
+支持版本线（当前 **2.5.x**；2.4.x 安全修复；2.3.x 及更早建议升级）与完整边界说明见
+[legal/SECURITY.md](../legal/SECURITY.md)（English: [legal/en/SECURITY.md](../legal/en/SECURITY.md)）。

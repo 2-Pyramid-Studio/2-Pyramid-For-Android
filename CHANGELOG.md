@@ -1,6 +1,61 @@
 ## [Unreleased]
 
-> 2.4.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+> 2.5.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+
+## [2.5.0] - 2026-12-20（BUILD 25000）
+
+> 本次主题：**OOBE + 配套法律 + 仅固定输出目录**。新增 5 步首次启动引导（欢迎 / 使用须知与法律确认 /
+> 固定输出目录 / 偏好 / 完成）；6 份法律文件（中 / 英）随 APK 打包、App 内可读，必须显式勾选确认已阅读。
+> **行为变更**：删除「跟随源文件」输出模式，转换产物只写入用户选定的**一个固定 SAF 输出目录**
+> （持久授权），不写回源包目录；旧用户升级后会看到一次 OOBE（设置 / 历史保留）。
+> 引擎仍与桌面 2.206.0 同源、行为不变（28 目标 / 8 开关 / 2pyr-gen 7 项 / 285 引擎单测）；包名 / 仓库 /
+> 签名 / 更新器不变，2.3.x / 2.4.x 可直接覆盖升级。本版是普通 `Stable-` 更新（不是强制更新）。
+
+### Added
+
+- **首次启动引导（OOBE，5 步）**：`OobeScreen`（欢迎 → 使用须知与法律确认 → 固定输出目录 → 偏好 →
+  完成）；顶部品牌 + `01 / 05` 计数、底部上一步 / 下一步；法律确认与固定目录不可跳过；系统返回按
+  阅读器 → 上一步 → 退出（回放则回设置）处理。首次安装、升级到 2.5.0、法律实质修订后显示；老用户
+  升级也显示一次（设置 / 历史保留）；「设置 → 引导与法律（GUIDE & LEGAL）→ 重新查看使用引导」可回放
+  （不重置设置 / 历史 / 接受记录）。
+- **法律确认（仅本机）**：OOBE 第 2 步勾选「我已阅读并同意」；接受记录 `onboarding_completed` /
+  `legal_accepted_version`（`2026-12-20`）/ `legal_accepted_at` 仅存本机 `SharedPreferences`，不上传、
+  不联网；不同意可退出 / 卸载、无法继续使用；勾选不构成 MIT 之外的许可条件。
+- **App 内法律阅读器**：`LegalScreen` + 自研 `MarkdownText`（零依赖轻量 Markdown → Compose：标题 /
+  粗体 / 行内代码 / 链接 / 列表 / 引用 / 表格 / 代码块 / 分隔线）；6 份法律全文
+  （`assets/legal/{zh,en}/`：EULA / PRIVACY / DISCLAIMER / THIRD-PARTY-NOTICES / SECURITY /
+  CONTRIBUTING），中文 / English 切换；入口：OOBE 第 2 步（EULA / PRIVACY / DISCLAIMER 三份全文）、
+  设置 → 引导与法律（GUIDE & LEGAL）→ 法律信息（阅读器共 6 份）；相对链接在应用内切换，
+  仓库文件跳 GitHub，http(s) 走浏览器。
+- **法律资产同步工具**：`tools/sync-legal-assets.py`（`legal/*.md` → `assets/legal/zh/`、
+  `legal/en/*.md` → `assets/legal/en/`；写 LF、幂等；`--check` 校验漂移 / 缺失 / 多余，exit 1）；
+  12 份资产已生成（随本次改动入库）；CI / 本地 PR 检查纳入 `--check`。
+
+### Changed
+
+- **仅固定输出目录（行为变更）**：删除 `OutputMode` 与「跟随源文件」输出模式；所有产物只写入用户在
+  OOBE / 设置中选定的**固定 SAF 目录**（树 URI + 持久授权）；应用不写回源包目录、不修改 / 删除源包；
+  未设置 / 授权撤销 / 目录失效时阻止转换并提示重选，服务端二次校验、不静默回退；固定目录内同名文件由
+  系统接口追加 `(1)` / `(2)`。旧 `FIXED` + 可用 SAF 目录在 OOBE 预填；旧 `FOLLOW` / 空值 / 旧文件系统
+  路径 / 失效授权需重选。设置页输出区改为「固定输出目录 + 选择 / 更换」。
+- **法律文本更新（中英 6 份）**：EULA 新增 §1 OOBE 与法律确认、§2 固定输出目录（原 §1–§8 顺延为
+  §3–§10，内部引用同步）；PRIVACY 更新文件访问、本机存储表（OOBE / 法律记录、固定目录、SAF 授权 /
+  撤销）、法律全文随包、权利与变更；DISCLAIMER 补固定目录 / 失败风险 / OOBE 确认；SECURITY 支持版本
+  改为 **2.5.x / 2.4.x / 2.3.x 及更早**、最小权限描述、OOBE 仅本机与未真机边界；CONTRIBUTING 增 OOBE /
+  法律资产 / 固定目录规则与 `--check`、版本 2.5.0/25000；THIRD-PARTY 注明 OOBE / 法律阅读器自研，
+  无 WebView / 无第三方 Markdown 库、零新增依赖。
+- **版本 / 构建号推进**：`2.4.0` / BUILD `24000` → `2.5.0` / BUILD `25000`（`tools/set_version.py --set`
+  同步 `BUILD`、`versionName`、README 徽章）；引擎 `convert-core` 仅版本串升到 2.5.0/25000（行为不变）。
+- **文档**：README（中英）首次启动 / 法律信息 / 固定输出目录 / 升级迁移 / 构建检查（news 路径与
+  `docs/oobe-2.5.md` 索引）；`docs/README.md` 加 2.5.0 条目；legal 资产与仓库 `legal/` 由 `--check` 保持同步。
+- **验证**：`cargo test --lib` 285 passed / 6 ignored、`android_smoke` 6 passed（引擎行为未变；发布前
+  复核）；`sync-legal-assets.py --check` 通过；OOBE / SAF / 固定输出目录未真机全量验证。
+
+### Fixed
+
+- **移除「跟随源文件」输出路径**：修复旧 `ZipQueueService` 在 SAF 复制失败时静默回退 staging 路径、以及
+  用户可能无意把产物写进源包目录的隐患；写入失败现在明确失败并保留原因（不暴露 staging 路径）。
+- **App 内法律入口此前缺失**：6 份全文随包 + OOBE / 设置入口；法律实质修订后可重新确认。
 
 ## [2.4.0] - 2026-12-20（BUILD 24000）
 
@@ -346,7 +401,9 @@
 
 ## 发布说明
 
-- 2.4.0 发版说明（Release 正文）：[`docs/news-2.4.0.md`](docs/news-2.4.0.md)
+- 2.5.0 发版说明（Release 正文）：[`docs/news-2.5.0.md`](docs/news-2.5.0.md)
+- OOBE / 法律 / 固定输出目录设计记录：[`docs/oobe-2.5.md`](docs/oobe-2.5.md)
+- 2.4.0 发版说明：[`docs/news-2.4.0.md`](docs/news-2.4.0.md)
 - 与桌面 2.206.0 的同步记录：`docs/desktop-sync-2.206.md`（2.4.0 同步的基准、清单、验证证据与已知差异）
 - 2.3.0 发版说明：[`docs/news-2.3.0.md`](docs/news-2.3.0.md)
 - 2.2.0 发版说明：[`docs/news-2.2.0.md`](docs/news-2.2.0.md)

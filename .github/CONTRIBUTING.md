@@ -13,14 +13,24 @@ cargo test --lib                 # 285 passed / 6 ignored（真实包 E2E 需 AR
 cargo test --test android_smoke  # 6 passed：facade 端到端（15→55 / gen-metadata / delete_shaders / 15→97 / 15→1000 / InputNotFound）
 cargo build --release --examples # host 差分 runner（可选）
 
+# ── 法律资产（2.5.0 起；改 legal/ 后重跑生成器，再提交 assets/legal/）──
+cd ..
+python tools/sync-legal-assets.py --check
+
 # ── Kotlin / APK（product flavor：pure / net）───────────────────────
-cd ../2fa-android
+cd 2fa-android
 # 复用已生成的 .so + UniFFI binding，改 Kotlin 不必每次重编 Rust
 SKIP_RUST_BUILD=true ./gradlew :app:compilePureDebugKotlin :app:compileNetDebugKotlin
 SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 # release 变体：:app:assemblePureRelease :app:assembleNetRelease
 # 加 flavor 后没有 assembleDebug / assembleRelease，必须带 flavor 名（pure / net）。
 ```
+
+**OOBE / 法律 / 固定输出目录规则（2.5.0 起）**：法律源在 `legal/`（中文）与 `legal/en/`（English），App 内
+资产 `2fa-android/app/src/main/assets/legal/{zh,en}/` 由 `python tools/sync-legal-assets.py` 生成——改
+`legal/` 后重跑并提交，**不要手改资产**，PR 前跑 `--check`；法律实质修订还需同步 `LEGAL_REVISION`。唯一
+输出模式是用户选定的**固定 SAF 输出目录**（没有「跟随源文件」，不写回源包目录）；OOBE 与法律接受记录仅
+本机保存；法律阅读器为自研（无 WebView / 第三方 Markdown 库），零新增运行时依赖。
 
 **更新器规则**：更新组件代码只能放在 `2fa-android/app/src/net/` 源集；`app/src/pure/` 只保留同签名的
 `@Composable fun UpdaterEntry()` 空实现。**pure 构建必须在编译期完全排除 updater 与网络权限**
@@ -58,8 +68,10 @@ cargo run --release --example convert_cli -- \
 ## 版本号 / BUILD / 发版
 
 - 版本号：`2fa-android/app/build.gradle.kts` 的 `versionName`；构建号：仓库根 `BUILD`（**构建只读不写**）。
+  当前版本线 **2.5.0 / BUILD 25000**（引擎仍与桌面 2.206.0 同源，行为不变）。
 - 自检：`python tools/set_version.py --check`（本地 Windows 用 `python`，CI 用 `python3`）。
-  打 tag 前跑 `python tools/set_version.py --check --version Stable-<ver>`。
+  打 tag 前跑 `python tools/set_version.py --check --version Stable-<ver>`；另跑
+  `python tools/sync-legal-assets.py --check` 与 `node tools/generate-android-brand.mjs --check`。
 - 发布是显式动作：改 `BUILD` / 写 `CHANGELOG.md` 与 `docs/news-<ver>.md` →
   打渠道 tag（`Stable-*` / `Safe-*` / `Beta-*` / `UnStable-*`）→ `.github/workflows/release.yml` 构建
   `assemblePureRelease` + `assembleNetRelease`，为两个 APK 各自产出 `.sha256` 并发布（每版 4 个资产）。
@@ -79,18 +91,21 @@ cargo run --release --example convert_cli -- \
 | Compose 页面 / 组件 / 设计令牌 | `.../ui/{screens,components,theme}/` |
 | 更新组件（仅 net flavor） | `2fa-android/app/src/net/kotlin/.../updater/`（`src/pure/` 只放同签名空实现） |
 | 设置 / 历史持久化 | `.../settings/`、`.../history/` |
+| OOBE / 法律阅读器 | `.../ui/screens/{OobeScreen,LegalScreen}.kt`、`.../ui/legal/`、`.../ui/components/MarkdownText.kt`（自研，零依赖） |
+| 法律文本（中英） | `legal/*.md`、`legal/en/*.md` → 资产 `2fa-android/app/src/main/assets/legal/{zh,en}/`（`python tools/sync-legal-assets.py` 生成） |
 | 品牌矢量源 + 生成器 | `brand/` + `tools/generate-android-brand.mjs`（说明：[`docs/brand.md`](../docs/brand.md)） |
 | 文档 / 发版说明 / 同步记录 | `docs/`（索引 [`docs/README.md`](../docs/README.md)；发版说明 `docs/news-<版本>.md`） |
 | Rust → `.so` + Kotlin binding 构建 | `tools/build-rust-android.{bat,ps1,sh}` |
 | 版本 / 发布 | 根 `BUILD`、`tools/set_version.py`、`.github/workflows/` |
 
 2.3.0 起 `applicationId` / `namespace` / Kotlin package 为 `com.two.pyramid.converter`
-（旧 `com.twopyramid.twofa` 是另一个应用，不能覆盖升级；2.4.0 与 2.3.x 同包名，可直接覆盖升级）；
+（旧 `com.twopyramid.twofa` 是另一个应用，不能覆盖升级；2.4.x 与 2.3.x 同包名，可直接覆盖升级到 2.5.0）；
 net 更新器的仓库常量指向 `2-Pyramid-Studio/2-Pyramid-For-Android`。
 
 **不要**提交生成物：`convert-core/target/`、`jniLibs/`、`2fa-android/app/src/main/kotlin/com/two/pyramid/converter/uniffi/uniffi/`、
-`2fa-android/app/build/`、`*.apk`。转换器行为以桌面 2.206.0 为准；改引擎时优先对齐桌面同路径文件做目录级 diff，
-不要凭感觉重写。
+`2fa-android/app/build/`、`*.apk`。**例外**：法律资产 `2fa-android/app/src/main/assets/legal/` 是生成物但**按约定
+提交**（由 `sync-legal-assets.py --check` 守卫零漂移，不要手改）。转换器行为以桌面 2.206.0 为准；改引擎时优先
+对齐桌面同路径文件做目录级 diff，不要凭感觉重写。
 
 ## 提交信息
 

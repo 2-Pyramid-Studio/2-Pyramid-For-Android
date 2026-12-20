@@ -52,7 +52,7 @@
   `Texts` 文案；`2pyr-gen.json` 记录 7 个开关（新增 `generate_content`）。
 - UI 其余部分无变化（桌面 2.205/2.206 未改视觉）；updater 行为不变（包名 / 仓库 / 签名与 2.3.0 相同，
   **2.3.x 可直接覆盖升级**）。
-- 文档：`docs/compose/releases/news-*.md` → **`docs/news-*.md`**；`brand/README.md` → **`docs/brand.md`**；
+- 文档：旧 `compose/releases/` 子目录下的 `news-*.md` → **`docs/news-*.md`**；`brand/README.md` → **`docs/brand.md`**；
   新增 **`docs/README.md`** 索引；`set_version.py` / `release.yml` / README/CHANGELOG/legal/CONTRIBUTING 引用同步；
   桌面设计文档引用更新为扁平化后的 `docs/design-style.md`、`docs/motion-design.md`、`docs/dialog-spec.md`。
 - legal 中英：EULA/PRIVACY 2pyr-gen 由「六个开关」→「七个开关」并列出内容生成；CONTRIBUTING 开关数
@@ -75,7 +75,7 @@
 - `.so`：`libconvert_core.so` 重编为 **6,897,656 B**（2.3.0：6,834,624 B；+63 KB），内嵌 `2.4.0/24000`；
   binding 重新生成并含 `generateContent`。
 - 静态：`generate-android-brand.mjs --check` exit 0；`set_version.py --check`（`GITHUB_REF_NAME=Stable-2.4.0`）
-  6 项通过；`docs/compose` 残留 0；旧桌面/Android 仓库 URL 0；冷色 grep 0；UImage 80 项不变。
+  6 项通过；旧文档子目录残留 0；旧桌面/Android 仓库 URL 0；冷色 grep 0；UImage 80 项不变。
 - 独立验证报告：`_sync/reports/sync-2.4.0-verify.md`（APK 尺寸/sha/权限/签名/CI 配置/未验证项）。
 
 ## 4. 发布

@@ -61,6 +61,11 @@ jobs:
       - name: Check version consistency
         run: python3 tools/set_version.py --check
 
+      # 法律全文随 APK 打包（assets/legal/{zh,en}）：资产必须与仓库 legal/ 逐字节一致。
+      # 改 legal/ 后跑 `python tools/sync-legal-assets.py`（不要手改 assets）。
+      - name: Check legal assets are in sync
+        run: python3 tools/sync-legal-assets.py --check
+
       # ── [3] 工具链:Rust + Android SDK + JDK ──────────────────
       - name: Install Rust toolchain (stable)
         uses: dtolnay/rust-toolchain@stable
@@ -135,7 +140,7 @@ jobs:
           echo "libjnidispatch.so extracted OK"
 
       # ── [6] 把 BUILD 传给 Rust 编译 ──────────────────────────
-      # convert-core/build.rs 的 BUILD_NUMBER 默认 21000；这里用仓库 BUILD 覆盖，
+      # convert-core/build.rs 的 BUILD_NUMBER 默认值见该文件（当前 25000）；这里用仓库 BUILD 覆盖，
       # 让测试与产物里的构建号与 versionCode 同源（与 release.yml 一致）。
       - name: Export BUILD_NUMBER for the Rust build
         run: echo "BUILD_NUMBER=$(tr -d '[:space:]' < BUILD)" >> "$GITHUB_ENV"
