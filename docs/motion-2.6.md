@@ -164,5 +164,26 @@ blur、内容错峰、主题/OOBE 墨水揭示、弹窗/面板进退出、微交
   （与 `legal/` 归一化一致）、`assets/UImage` 80 项 / 570,387 B；无新增权限/依赖/WebView；较 2.5.0：pure/net 各
   **+50,364 B**（`.so` 大小不变、legal +2,964 B、条目数不变）。
 - 发布：`Stable-2.6.0` 4 资产（`2-Pyramid-Android-2.6.0-{pure,net}.apk` + 各自 `.apk.sha256`）+ 双哈希 +
-  Release 正文 = `docs/news-2.6.0.md`（CI 实际哈希与发布结果回填于本节末尾）。
+  Release 正文 = `docs/news-2.6.0.md`（结果见下）。
 - 独立验证报告：`_sync/reports/motion-2.6-verify.md`（421 行；结论 PASS，无 FAIL）。
+
+### 9.1 发布结果（2026-12-20）
+
+- **提交**：`ac865ea`（convert-core 2.6.0/26000）→ `01675d9`（全页动效 Kotlin）→ `6d08f59`（法律/资产）→
+  `a9aa962`（docs/release）；tag **`Stable-2.6.0`** → `a9aa962`。
+- **Release**：<https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/releases/tag/Stable-2.6.0>
+  （标题 `2-Pyramid for Android Stable 2.6.0-BUILD26000`，Latest，非草稿/非预发布；4 资产）。
+- **CI**：build run `50602197759` success（4m37s；两 debug APK + legal 资产检查）；release run
+  `50602204452` success（7m34s；校验版本/法律资产 → 双 flavor release → 4 资产 → Release 正文 = news + 两哈希）。
+- **CI 产物**（已下载复核：与同名 `.sha256` 一致、Release 正文含两哈希、包名/版本/权限/签名正确）：
+  - `2-Pyramid-Android-2.6.0-pure.apk`：**11,983,639 B**，SHA-256 `a7b81fb7b313c64789272de608414c1d7c068a1e9907e01eaab9f9488d6c575b`；
+  - `2-Pyramid-Android-2.6.0-net.apk`：**12,016,946 B**，SHA-256 `e0e09abcf55ee9c44195d235ca1dc74086d28a2872a5719a0e8c3c634a8f2cab`；
+  - 两 APK：`com.two.pyramid.converter` / versionCode 26000 / versionName 2.6.0 / minSdk 31 / targetSdk 37 /
+    arm64-v8a；pure 无 `INTERNET`/`REQUEST_INSTALL_PACKAGES`，net 有；证书 SHA-256 `d1f93969…06ec`；
+    `assets/legal/{zh,en}` 12 项、`assets/UImage` 80 项；`.so` 含 `2.6.0` 与 `26000`、无 `25000`
+    （`2.5.0` 仅出现在依赖 `walkdir-2.5.0` 的源路径中，不是生成器版本；CI 工具链构建的 `.so` 为 6,898,256 B，
+    与本地 6,897,656 B 略有差异，字符串布局不同属预期；CI 与本地 APK 体积各差 4 B 亦属预期）。
+- **本地 release 资产**（`_sync/dist/2-Pyramid-Android-2.6.0-{pure,net}.apk`）：pure 11,983,643 B
+  `eb9f0d5c…5782d`；net 12,016,950 B `231610c7…da2e4`。
+- **更新器**：2.5.0 net 更新器按 `2-Pyramid-Android-<ver>-net.apk` + Stable 渠道可发现 2.6.0；updater 代码未改；
+  `LEGAL_REVISION` 保持 `2026-12-20`，2.5.x 升级不重新弹 OOBE。
