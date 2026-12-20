@@ -3,10 +3,6 @@ package com.two.pyramid.converter.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -54,9 +50,9 @@ import com.two.pyramid.converter.ui.components.SearchField
 import com.two.pyramid.converter.ui.components.StatusBadge
 import com.two.pyramid.converter.ui.components.StatusTone
 import com.two.pyramid.converter.ui.components.VersionChip
+import com.two.pyramid.converter.ui.motion.PageStagger
 import com.two.pyramid.converter.ui.theme.AppText
 import com.two.pyramid.converter.ui.theme.Paper
-import com.two.pyramid.converter.ui.theme.motion
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -65,6 +61,11 @@ import java.util.Locale
 //
 // 列表行：surface + 1dp 发丝线，无卡片投影 / 无玻璃；状态徽章 ok / danger / ink3。
 // 搜索框 8dp 圆角 + 发丝线；清空历史改为统一弹窗壳的二次确认（不再瞬时清空）。
+//
+// v2.6.0 动效：顶栏 / 搜索 / 列表容器 PageStagger(0/1/2)；行入场改用桌面行入场语义
+// （PageStagger(index = 2 + min(rowIndex, 6), riseDp = 10f)：fade + 10dp 上移 + 错峰，
+//  LazyColumn 用 itemsIndexed；移除旧 AnimatedVisibility，避免双重动画）。
+//  epoch 守卫（PageStagger 内建）：页面进入窗口之后滚动才组合的行直接显示，不延迟点亮。
 
 @Composable
 fun HistoryScreen() {
@@ -82,61 +83,72 @@ fun HistoryScreen() {
     val ctx = LocalContext.current
 
     Column(modifier = Modifier.fillMaxSize()) {
-        PageTopBar(
-            title = "历史记录",
-            trailing = {
-                if (all.isNotEmpty()) {
-                    Text(
-                        "${all.size}",
-                        style = AppText.numeric,
-                        color = c.ink3,
-                        modifier = Modifier.padding(end = 4.dp),
-                    )
-                    IconGlyphButton(
-                        icon = Icons.Filled.DeleteSweep,
-                        contentDescription = "清空历史",
-                        onClick = { showClearConfirm = true },
-                        tint = c.ink3,
-                        size = 32.dp,
-                    )
-                }
-            },
-        )
-
-        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-            SearchField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = "搜索文件名 / 路径 / 状态…",
+        PageStagger(index = 0) {
+            PageTopBar(
+                title = "历史记录",
+                trailing = {
+                    if (all.isNotEmpty()) {
+                        Text(
+                            "${all.size}",
+                            style = AppText.numeric,
+                            color = c.ink3,
+                            modifier = Modifier.padding(end = 4.dp),
+                        )
+                        IconGlyphButton(
+                            icon = Icons.Filled.DeleteSweep,
+                            contentDescription = "清空历史",
+                            onClick = { showClearConfirm = true },
+                            tint = c.ink3,
+                            size = 32.dp,
+                        )
+                    }
+                },
             )
+        }
+
+        PageStagger(index = 1) {
+            Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                SearchField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = "搜索文件名 / 路径 / 状态…",
+                )
+            }
         }
 
         Spacer(Modifier.height(12.dp))
 
-        if (filtered.isEmpty()) {
-            EmptyHistory(query = query)
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(filtered, key = { it.id }) { record ->
-                    HistoryRow(
-                        record = record,
-                        onCopy = { record.outputPath?.let { copyToClipboard(ctx, it) } },
-                        onRetry = {
-                            // 重新入队：持久化历史只存 fileName，缺持久化 SAF 权限时 sourceUri 为空，
-                            // Service 找不到文件会 Failed（已知遗留，待后续修）。
-                            QueueRepository.enqueue(
-                                QueueItem(
-                                    fileName = record.fileName,
-                                    sourceUri = android.net.Uri.parse(""),
-                                    options = SettingsRepository.snapshotOptions(record.targetVersion),
-                                ),
+        PageStagger(index = 2, modifier = Modifier.weight(1f)) {
+            if (filtered.isEmpty()) {
+                EmptyHistory(query = query)
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    itemsIndexed(filtered, key = { _, it -> it.id }) { index, record ->
+                        PageStagger(
+                            index = 2 + index.coerceAtMost(6),
+                            riseDp = 10f,
+                        ) {
+                            HistoryRow(
+                                record = record,
+                                onCopy = { record.outputPath?.let { copyToClipboard(ctx, it) } },
+                                onRetry = {
+                                    // 重新入队：持久化历史只存 fileName，缺持久化 SAF 权限时 sourceUri 为空，
+                                    // Service 找不到文件会 Failed（已知遗留，待后续修）。
+                                    QueueRepository.enqueue(
+                                        QueueItem(
+                                            fileName = record.fileName,
+                                            sourceUri = android.net.Uri.parse(""),
+                                            options = SettingsRepository.snapshotOptions(record.targetVersion),
+                                        ),
+                                    )
+                                },
                             )
-                        },
-                    )
+                        }
+                    }
                 }
             }
         }
@@ -187,110 +199,95 @@ private fun HistoryRow(
     onRetry: () -> Unit,
 ) {
     val c = Paper.colors
-    val m = motion
     val isDone = record.status is HistoryRecord.Status.Done
     val tone = if (isDone) StatusTone.OK else StatusTone.DANGER
 
-    val visibleState = remember { androidx.compose.animation.core.MutableTransitionState(false) }
-    androidx.compose.runtime.LaunchedEffect(record.id) { visibleState.targetState = true }
-
-    AnimatedVisibility(
-        visibleState = visibleState,
-        enter = fadeIn(
-            animationSpec = tween(
-                durationMillis = if (m.reduced) m.fadeMs() else m.ms(com.two.pyramid.converter.ui.theme.Motion.base),
-                easing = com.two.pyramid.converter.ui.theme.Motion.easeOut,
-            ),
-        ),
-        exit = fadeOut(animationSpec = tween(durationMillis = m.fadeMs())),
+    BrandPanel(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { if (isDone) onCopy() },
     ) {
-        BrandPanel(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { if (isDone) onCopy() },
+                .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        record.fileName,
+                        style = AppText.itemTitle,
+                        color = c.ink,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    StatusBadge(
+                        label = if (isDone) "完成" else "失败",
+                        tone = tone,
+                    )
+                }
+                Spacer(Modifier.height(5.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    VersionChip("→ ${AppSettings.versionShort(record.targetVersion)}")
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        formatTime(record.timestamp),
+                        style = AppText.numeric,
+                        color = c.ink3,
+                    )
+                    if (record.durationMs > 0) {
                         Text(
-                            record.fileName,
-                            style = AppText.itemTitle,
-                            color = c.ink,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        StatusBadge(
-                            label = if (isDone) "完成" else "失败",
-                            tone = tone,
-                        )
-                    }
-                    Spacer(Modifier.height(5.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        VersionChip("→ ${AppSettings.versionShort(record.targetVersion)}")
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            formatTime(record.timestamp),
+                            " · ${record.durationMs / 1000}s",
                             style = AppText.numeric,
                             color = c.ink3,
                         )
-                        if (record.durationMs > 0) {
-                            Text(
-                                " · ${record.durationMs / 1000}s",
-                                style = AppText.numeric,
-                                color = c.ink3,
-                            )
-                        }
-                    }
-                    if (!isDone) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            (record.status as HistoryRecord.Status.Failed).reason,
-                            style = AppText.tagline,
-                            color = c.danger,
-                            maxLines = 2,
-                        )
-                    }
-                    if (record.skipped > 0 || record.notes.isNotEmpty()) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            buildString {
-                                if (record.skipped > 0) append("跳过 ${record.skipped} 项")
-                                if (record.notes.isNotEmpty()) {
-                                    if (isNotEmpty()) append(" · ")
-                                    append("引擎备注 ${record.notes.size} 条")
-                                }
-                            },
-                            style = AppText.tagline,
-                            color = c.ink3,
-                        )
                     }
                 }
-                Spacer(Modifier.width(4.dp))
-                if (isDone) {
-                    IconGlyphButton(
-                        icon = Icons.Filled.ContentCopy,
-                        contentDescription = "复制路径",
-                        onClick = onCopy,
-                        tint = c.ink3,
-                        size = 32.dp,
-                        iconSize = 16.dp,
-                    )
-                } else {
-                    IconGlyphButton(
-                        icon = Icons.Filled.Refresh,
-                        contentDescription = "重新尝试",
-                        onClick = onRetry,
-                        tint = c.ink3,
-                        size = 32.dp,
-                        iconSize = 16.dp,
+                if (!isDone) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        (record.status as HistoryRecord.Status.Failed).reason,
+                        style = AppText.tagline,
+                        color = c.danger,
+                        maxLines = 2,
                     )
                 }
+                if (record.skipped > 0 || record.notes.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        buildString {
+                            if (record.skipped > 0) append("跳过 ${record.skipped} 项")
+                            if (record.notes.isNotEmpty()) {
+                                if (isNotEmpty()) append(" · ")
+                                append("引擎备注 ${record.notes.size} 条")
+                            }
+                        },
+                        style = AppText.tagline,
+                        color = c.ink3,
+                    )
+                }
+            }
+            Spacer(Modifier.width(4.dp))
+            if (isDone) {
+                IconGlyphButton(
+                    icon = Icons.Filled.ContentCopy,
+                    contentDescription = "复制路径",
+                    onClick = onCopy,
+                    tint = c.ink3,
+                    size = 32.dp,
+                    iconSize = 16.dp,
+                )
+            } else {
+                IconGlyphButton(
+                    icon = Icons.Filled.Refresh,
+                    contentDescription = "重新尝试",
+                    onClick = onRetry,
+                    tint = c.ink3,
+                    size = 32.dp,
+                    iconSize = 16.dp,
+                )
             }
         }
     }

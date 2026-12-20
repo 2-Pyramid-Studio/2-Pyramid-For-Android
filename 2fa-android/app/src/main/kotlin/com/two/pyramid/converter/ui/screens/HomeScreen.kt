@@ -1,12 +1,9 @@
 package com.two.pyramid.converter.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +24,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -42,18 +38,22 @@ import com.two.pyramid.converter.queue.QueueItem
 import com.two.pyramid.converter.queue.QueueRepository
 import com.two.pyramid.converter.ui.components.BrandHeader
 import com.two.pyramid.converter.ui.components.BrandPanel
+import com.two.pyramid.converter.ui.motion.PageStagger
+import com.two.pyramid.converter.ui.motion.pressScale
 import com.two.pyramid.converter.ui.theme.AppText
-import com.two.pyramid.converter.ui.theme.Motion
 import com.two.pyramid.converter.ui.theme.Paper
 import com.two.pyramid.converter.ui.theme.TwoFAShapes
-import com.two.pyramid.converter.ui.theme.motion
 
 // ══ Home（mapping §4）══════════════════════════════════════════════════
 //
 // 品牌块：brand_mark 44dp 盒 + 品牌名（唯一 700 字重）+ 11.5sp 标语 + 10.5sp 元信息。
 // Bento：主 CTA 一个「块」（accent 底），历史/设置两个「行块」（surface + 发丝线）。
 // 去玻璃 / 去投影 / 去冷色极光；背景由 MainActivity 的暖色阶梯承担。
-// 入场错峰属装饰类：减少动效时整个跳过（不是压到 0ms）。
+//
+// v2.6.0（桌面 motion-design.md §二/§三）：5 块统一用 PageStagger(index=0..4) 错峰入场
+// （460ms spring、延迟 40+42×i、位移 22px，方向随导航前进/返回由 primitives 提供）；
+// 主 CTA / 入口块按压 0.985（pressScale，保留 ripple 与按压反馈）。减少动效由 PageStagger
+// 直接显示内容（不挂动画）。
 
 @Composable
 fun HomeScreen(
@@ -61,7 +61,6 @@ fun HomeScreen(
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    val c = Paper.colors
     val appVersion = remember { BuildConfig.VERSION_NAME }
 
     Column(
@@ -71,7 +70,7 @@ fun HomeScreen(
     ) {
         Spacer(Modifier.height(24.dp))
 
-        StaggerIn(index = 0) {
+        PageStagger(index = 0) {
             BrandHeader(
                 tagline = "Modern Universal Multi-Version Resource Pack Converter",
                 meta = "for Android · v$appVersion",
@@ -80,7 +79,7 @@ fun HomeScreen(
 
         Spacer(Modifier.height(32.dp))
 
-        StaggerIn(index = 1) {
+        PageStagger(index = 1) {
             PrimaryCta(onClick = onStartConvert)
         }
 
@@ -90,7 +89,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            StaggerIn(index = 2, modifier = Modifier.weight(1f)) {
+            PageStagger(index = 2, modifier = Modifier.weight(1f)) {
                 NavBlock(
                     icon = Icons.Filled.History,
                     title = "历史记录",
@@ -98,7 +97,7 @@ fun HomeScreen(
                     onClick = onOpenHistory,
                 )
             }
-            StaggerIn(index = 3, modifier = Modifier.weight(1f)) {
+            PageStagger(index = 3, modifier = Modifier.weight(1f)) {
                 NavBlock(
                     icon = Icons.Filled.Settings,
                     title = "设置",
@@ -110,24 +109,30 @@ fun HomeScreen(
 
         Spacer(Modifier.weight(1f))
 
-        StaggerIn(index = 4) {
+        PageStagger(index = 4) {
             EngineFooter()
         }
         Spacer(Modifier.height(12.dp))
     }
 }
 
-// 主 CTA 块：accent 底（默认 = 墨色 #14171A），无渐变、无投影。
+// 主 CTA 块：accent 底（默认 = 墨色 #14171A），无渐变、无投影；按压缩放 0.985（≤1–2px 位移感）。
 @Composable
 private fun PrimaryCta(onClick: () -> Unit) {
     val c = Paper.colors
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(148.dp)
+            .pressScale(interactionSource = interactionSource, pressedScale = 0.985f)
             .clip(TwoFAShapes.dialog)
             .background(c.accent)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            )
             .padding(20.dp),
     ) {
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
@@ -172,7 +177,7 @@ private fun PrimaryCta(onClick: () -> Unit) {
     }
 }
 
-// 次级入口「行块」：surface + 1dp 发丝线，无玻璃 / 无投影。
+// 次级入口「行块」：surface + 1dp 发丝线，无玻璃 / 无投影；按压缩放 0.985。
 @Composable
 private fun NavBlock(
     icon: ImageVector,
@@ -181,11 +186,17 @@ private fun NavBlock(
     onClick: () -> Unit,
 ) {
     val c = Paper.colors
+    val interactionSource = remember { MutableInteractionSource() }
     BrandPanel(
         modifier = Modifier
             .fillMaxWidth()
             .height(104.dp)
-            .clickable(onClick = onClick),
+            .pressScale(interactionSource = interactionSource, pressedScale = 0.985f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            ),
     ) {
         Column(
             modifier = Modifier
@@ -237,37 +248,5 @@ private fun EngineFooter() {
             style = AppText.tagline.copy(fontFeatureSettings = "tnum"),
             color = c.ink4,
         )
-    }
-}
-
-// 首页入场错峰（装饰类）：每块 fade + 轻微上移，延迟差 55ms。
-// 减少动效时直接渲染内容（不挂 AnimatedVisibility），符合 §3.4 语义。
-@Composable
-private fun StaggerIn(
-    index: Int,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val m = motion
-    if (m.reduced) {
-        Box(modifier = modifier) { content() }
-        return
-    }
-    val visibleState = remember { MutableTransitionState(false) }
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(((index * 55) * m.speedScale).toLong())
-        visibleState.targetState = true
-    }
-    AnimatedVisibility(
-        visibleState = visibleState,
-        modifier = modifier,
-        enter = fadeIn(
-            animationSpec = tween(durationMillis = m.ms(Motion.base), easing = Motion.easeOut),
-        ) + slideInVertically(
-            initialOffsetY = { it / 12 },
-            animationSpec = tween(durationMillis = m.ms(Motion.slow), easing = Motion.easeOut),
-        ),
-    ) {
-        content()
     }
 }

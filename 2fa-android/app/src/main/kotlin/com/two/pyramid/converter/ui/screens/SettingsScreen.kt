@@ -50,6 +50,7 @@ import com.two.pyramid.converter.R
 import com.two.pyramid.converter.history.HistoryRepository
 import com.two.pyramid.converter.native.RustNative
 import com.two.pyramid.converter.settings.ConvertOptions
+import com.two.pyramid.converter.settings.MotionMode
 import com.two.pyramid.converter.settings.NamingPreset
 import com.two.pyramid.converter.settings.SettingsRepository
 import com.two.pyramid.converter.settings.ThemeMode
@@ -66,6 +67,7 @@ import com.two.pyramid.converter.ui.components.PageTopBar
 import com.two.pyramid.converter.ui.components.SectionLabel
 import com.two.pyramid.converter.ui.components.SegmentedControl
 import com.two.pyramid.converter.ui.components.SettingRow
+import com.two.pyramid.converter.ui.motion.PageStagger
 import com.two.pyramid.converter.ui.theme.AppText
 import com.two.pyramid.converter.ui.theme.DEFAULT_THEME_COLOR_HEX
 import com.two.pyramid.converter.ui.theme.Motion
@@ -97,6 +99,7 @@ fun SettingsScreen(
     val themeMode by SettingsRepository.themeMode.collectAsState()
     val themeColorHex by SettingsRepository.themeColor.collectAsState()
     val motionScale by SettingsRepository.motionScale.collectAsState()
+    val motionMode by SettingsRepository.motionMode.collectAsState()
     val devMode by SettingsRepository.devMode.collectAsState()
     val outputPath by SettingsRepository.outputPath.collectAsState()
     val namingPreset by SettingsRepository.namingPreset.collectAsState()
@@ -128,13 +131,14 @@ fun SettingsScreen(
         contentPadding = PaddingValues(bottom = 32.dp),
     ) {
         item {
-            PageTopBar(title = "设置", onBack = onBack)
+            PageStagger(index = 0) { PageTopBar(title = "设置", onBack = onBack) }
             Spacer(Modifier.height(4.dp))
         }
 
-        // ── APPEARANCE：主题 + 强调色 + 动画速率 ──
+        // ── APPEARANCE：主题 + 强调色 + 界面动画 + 动画速率 ──
         item {
-            SettingsGroup(title = "APPEARANCE") {
+            PageStagger(index = 1) {
+                SettingsGroup(title = "APPEARANCE") {
                 SettingRow(
                     label = "主题",
                     desc = "浅色 / 深色 / 跟随系统（默认跟随系统）",
@@ -179,8 +183,20 @@ fun SettingsScreen(
                 }
                 HairlineDivider(Modifier.padding(start = 16.dp))
                 SettingRow(
+                    label = "界面动画",
+                    desc = "开启 / 跟随系统 / 关闭；关闭后仍保留加载、进度与按压反馈",
+                ) {
+                    SegmentedControl(
+                        options = MotionMode.entries,
+                        current = motionMode,
+                        labelOf = { it.label },
+                        onSelect = { SettingsRepository.setMotionMode(it) },
+                    )
+                }
+                HairlineDivider(Modifier.padding(start = 16.dp))
+                SettingRow(
                     label = "动画速率",
-                    desc = "缩放全局动效时长（装饰类入场在减少动效时整体移除）",
+                    desc = "页面进出与内容错峰的节奏（慢 / 标准 / 快；关闭界面动画后不生效）",
                 ) {
                     SegmentedControl(
                         options = SpeedPresets,
@@ -190,11 +206,13 @@ fun SettingsScreen(
                     )
                 }
             }
+            }
         }
 
         // ── CONVERT ──
         item {
-            SettingsGroup(title = "CONVERT") {
+            PageStagger(index = 2) {
+                SettingsGroup(title = "CONVERT") {
                 SettingRow(
                     label = "固定输出目录",
                     desc = "唯一输出位置：所有转换结果只写入此处（不再跟随源文件）\n当前：" +
@@ -255,11 +273,13 @@ fun SettingsScreen(
                     )
                 }
             }
+            }
         }
 
         // ── DATA ──
         item {
-            SettingsGroup(title = "DATA") {
+            PageStagger(index = 3) {
+                SettingsGroup(title = "DATA") {
                 SettingRow(
                     label = "清空历史记录",
                     desc = "删除全部转换记录（不可恢复）",
@@ -274,11 +294,13 @@ fun SettingsScreen(
                     DangerRowAction(text = "清空") { showClearCacheConfirm = true }
                 }
             }
+            }
         }
 
         // ── GUIDE & LEGAL（2.5.0：OOBE 回放 + App 内法律全文）──
         item {
-            SettingsGroup(title = "GUIDE & LEGAL") {
+            PageStagger(index = 4) {
+                SettingsGroup(title = "GUIDE & LEGAL") {
                 SettingRow(
                     label = "法律信息",
                     desc = "最终用户须知、隐私说明、免责声明、第三方组件声明等 6 份（中 / English）",
@@ -309,11 +331,13 @@ fun SettingsScreen(
                     )
                 }
             }
+            }
         }
 
         // ── DEVELOPER ──
         item {
-            SettingsGroup(title = "DEVELOPER") {
+            PageStagger(index = 5) {
+                SettingsGroup(title = "DEVELOPER") {
                 SettingRow(
                     label = "开发者模式",
                     desc = "开启后运行时会输出详细日志",
@@ -348,11 +372,13 @@ fun SettingsScreen(
                     }
                 }
             }
+            }
         }
 
         // ── ABOUT ──
         item {
-            SettingsGroup(title = "ABOUT") {
+            PageStagger(index = 6) {
+                SettingsGroup(title = "ABOUT") {
                 AboutBlock(
                     appVersion = appVersion,
                     buildNumber = buildNumber,
@@ -361,6 +387,7 @@ fun SettingsScreen(
                 )
                 // 仅 net 构建有实际内容；pure 由 src/pure 的同签名空实现提供（编译期无网络代码）
                 UpdaterEntry()
+            }
             }
         }
     }
@@ -523,19 +550,19 @@ private fun AccentColorDialog(
         title = "强调色",
         subtitle = "默认墨色；选择后全应用生效",
         maxWidth = 480.dp,
-        footer = {
+        footer = { dismiss ->
             DialogTextButton(
                 text = "恢复默认",
                 onClick = { draftColor = parseHexColor(DEFAULT_THEME_COLOR_HEX) },
                 tone = DialogButtonTone.QUIET,
             )
             Spacer(Modifier.weight(1f))
-            DialogTextButton(text = "取消", onClick = onDismiss, tone = DialogButtonTone.QUIET)
+            DialogTextButton(text = "取消", onClick = { dismiss(null) }, tone = DialogButtonTone.QUIET)
             DialogTextButton(
                 text = "确认",
                 onClick = {
-                    SettingsRepository.setThemeColor(toHexString(draftColor))
-                    onDismiss()
+                    // 主题色在弹窗退场后再应用 → 墨点揭示发生在主界面（而不是旧弹窗上）。
+                    dismiss { SettingsRepository.setThemeColor(toHexString(draftColor)) }
                 },
                 tone = DialogButtonTone.PRIMARY,
             )
@@ -587,8 +614,8 @@ private fun VersionInfoDialog(
     BrandDialog(
         onDismiss = onDismiss,
         title = "版本信息",
-        footer = {
-            DialogTextButton(text = "关闭", onClick = onDismiss, tone = DialogButtonTone.QUIET)
+        footer = { dismiss ->
+            DialogTextButton(text = "关闭", onClick = { dismiss(null) }, tone = DialogButtonTone.QUIET)
         },
     ) {
         Box(
@@ -630,8 +657,8 @@ private fun LogDialog(onDismiss: () -> Unit) {
         title = "运行日志",
         subtitle = "最近 200 行",
         maxWidth = 480.dp,
-        footer = {
-            DialogTextButton(text = "关闭", onClick = onDismiss, tone = DialogButtonTone.QUIET)
+        footer = { dismiss ->
+            DialogTextButton(text = "关闭", onClick = { dismiss(null) }, tone = DialogButtonTone.QUIET)
         },
     ) {
         Box(

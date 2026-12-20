@@ -1,8 +1,13 @@
 package com.two.pyramid.converter.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -15,12 +20,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,12 +37,19 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.two.pyramid.converter.ui.motion.pressScale
 import com.two.pyramid.converter.ui.theme.AppText
+import com.two.pyramid.converter.ui.theme.Motion
 import com.two.pyramid.converter.ui.theme.Paper
 import com.two.pyramid.converter.ui.theme.TwoFAShapes
 
 // 页面 / 弹窗的轻量控件：顶栏、图标钮、分段切换、搜索框。
 // 全部走暖纸墨令牌，不写死颜色；圆角 6dp（小图标钮）/ 8dp（输入框、分段容器）。
+//
+// v2.6.0 微交互：
+//   图标钮 按压缩放 0.92 + 按下底色（hover 色 150ms）+ ripple；
+//   分段项 选中/未选中的底色、描边、文字色 150ms ease-in-out 过渡 + 按压缩放 0.97；
+//   按压反馈（pressScale / ripple）不受减少动效移除（桌面 §四）。
 
 // 26dp 小图标钮（mapping §3.5 关闭钮规格：26dp / 圆角 6 / ink3）。
 // 页面返回/添加用 32dp 提高可点性，弹窗关闭保持 26dp。
@@ -49,11 +63,25 @@ fun IconGlyphButton(
     size: Dp = 32.dp,
     iconSize: Dp = 18.dp,
 ) {
+    val c = Paper.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressedBackground by animateColorAsState(
+        targetValue = if (pressed) c.hover else Color.Transparent,
+        animationSpec = tween(durationMillis = Motion.micro, easing = Motion.easeInOut),
+        label = "icon-button-bg",
+    )
     Box(
         modifier = modifier
             .size(size)
+            .pressScale(interactionSource = interactionSource, pressedScale = 0.92f)
             .clip(TwoFAShapes.row)
-            .clickable(onClick = onClick),
+            .background(pressedBackground)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(iconSize))
@@ -92,6 +120,7 @@ fun PageTopBar(
 }
 
 // 分段切换（主题三档 / 输出模式 / 动画速率）：容器 surface3，选中项白面 + 发丝内描边。
+// 2.6.0：选中态 底/描边/文字色 150ms ease-in-out（桌面 --motion-micro），选项按压缩放 0.97。
 @Composable
 fun <T> SegmentedControl(
     options: List<T>,
@@ -111,12 +140,34 @@ fun <T> SegmentedControl(
     ) {
         options.forEach { option ->
             val active = option == current
+            val interactionSource = remember(option) { MutableInteractionSource() }
+            val segBackground by animateColorAsState(
+                targetValue = if (active) c.surface else Color.Transparent,
+                animationSpec = tween(durationMillis = Motion.micro, easing = Motion.easeInOut),
+                label = "seg-bg",
+            )
+            val segBorder by animateColorAsState(
+                targetValue = if (active) c.hairlineStrong else Color.Transparent,
+                animationSpec = tween(durationMillis = Motion.micro, easing = Motion.easeInOut),
+                label = "seg-border",
+            )
+            val segText by animateColorAsState(
+                targetValue = if (active) c.ink else c.ink3,
+                animationSpec = tween(durationMillis = Motion.micro, easing = Motion.easeInOut),
+                label = "seg-text",
+            )
             Box(
                 modifier = Modifier
+                    .pressScale(interactionSource = interactionSource, pressedScale = 0.97f)
                     .clip(TwoFAShapes.row)
-                    .background(if (active) c.surface else Color.Transparent)
-                    .then(if (active) Modifier.border(1.dp, c.hairlineStrong, TwoFAShapes.row) else Modifier)
-                    .clickable { onSelect(option) }
+                    .background(segBackground)
+                    // 未选中也保留透明描边，保证选中态切换时不产生 2dp 布局抖动
+                    .border(1.dp, segBorder, TwoFAShapes.row)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        onClick = { onSelect(option) },
+                    )
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Text(
@@ -124,7 +175,7 @@ fun <T> SegmentedControl(
                     style = AppText.secondary.copy(
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                     ),
-                    color = if (active) c.ink else c.ink3,
+                    color = segText,
                     maxLines = 1,
                 )
             }

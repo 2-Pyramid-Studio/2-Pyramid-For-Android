@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.two.pyramid.converter.settings.MotionMode
 
 // ══ 形状 token（mapping §3.3）══════════════════════════════════════════
 // 12dp 弹窗；8dp 按钮 / 输入框 / 页内块；6dp 行 / 小图标钮；50% 圆点。
@@ -116,20 +117,24 @@ private fun darkScheme(c: PaperColors) = darkColorScheme(
 // - darkTheme 由 MainActivity 按 ThemeMode（light/dark/system）解析后传入；
 // - themeColor 是用户在 设置 → 外观 里挑的原始强调色（默认墨色 #14171A），
 //   深色下由 OKLab 42% 白混合派生可用版本（deriveDarkAccent）；
-// - motionScale 是「动画速率」三档的倍数，reducedMotion 读系统「移除动画」；
+// - motionScale 是「动画速率」三档的倍数（慢 1.4 / 标准 1.0 / 快 0.7）；
+// - motionMode 是 2.6.0 的「界面动画」三档（开启 / 跟随系统 / 关闭）；
+// - reducedMotion = effectiveReduced(motionMode, 系统移除动画偏好)；
 // - 关闭 dynamic color（Material You）：品牌色/暖纸墨不随壁纸漂移（报告 E3）。
 @Composable
 fun TwoFATheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     themeColor: Color = DefaultThemeColor,
     motionScale: Float = Motion.SPEED_NORMAL,
+    motionMode: MotionMode = MotionMode.SYSTEM,
     content: @Composable () -> Unit,
 ) {
     val paper = remember(darkTheme, themeColor) {
         if (darkTheme) darkPaperColors(themeColor) else lightPaperColors(themeColor)
     }
     val scheme = remember(paper) { if (paper.isDark) darkScheme(paper) else lightScheme(paper) }
-    val reducedMotion = rememberReducedMotion()
+    val systemReduced = rememberReducedMotion()
+    val reducedMotion = effectiveReduced(motionMode, systemReduced)
     val tokens = remember(motionScale, reducedMotion) {
         MotionTokens(
             speedScale = if (Motion.isValidSpeed(motionScale)) motionScale else Motion.SPEED_NORMAL,

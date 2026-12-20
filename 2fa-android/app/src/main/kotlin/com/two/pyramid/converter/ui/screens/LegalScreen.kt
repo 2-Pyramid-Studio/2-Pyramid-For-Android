@@ -4,6 +4,15 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.two.pyramid.converter.ui.components.HairlineDivider
@@ -45,9 +55,12 @@ import com.two.pyramid.converter.ui.components.SegmentedControl
 import com.two.pyramid.converter.ui.legal.LegalDoc
 import com.two.pyramid.converter.ui.legal.LegalDocs
 import com.two.pyramid.converter.ui.legal.LegalLanguage
+import com.two.pyramid.converter.ui.motion.PageStagger
 import com.two.pyramid.converter.ui.theme.AppText
+import com.two.pyramid.converter.ui.theme.Motion
 import com.two.pyramid.converter.ui.theme.Paper
 import com.two.pyramid.converter.ui.theme.TwoFAShapes
+import com.two.pyramid.converter.ui.theme.motion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -59,6 +72,11 @@ import kotlinx.coroutines.withContext
 // http(s) → 系统浏览器；mailto → 邮件应用；#anchor 忽略。
 // 英文资产缺失/读取失败时回退中文并提示；中文也失败时显示可读错误 + 重试（不崩溃）。
 // 样式只用 Paper.colors / AppText / TwoFAShapes，圆角 6-8dp，发丝线，无投影。
+//
+// 2.6.0 动效：初始入场 标题/chips/正文 轻错峰（460ms fade + 10dp，PageStagger）；
+// 文档/语言切换正文 200ms fade + 6dp 上移（AnimatedContent；减少动效即时切换）；
+// chips 选中态背景/描边/文字 150ms 颜色过渡；loading spinner 与错误重试保留；
+// 外层滑入/滑出与全屏覆盖由 AppNavHost 负责，本页保持全屏内容。
 
 @Composable
 fun LegalScreen(
@@ -117,11 +135,25 @@ fun LegalScreen(
             url.startsWith("mailto:", ignoreCase = true) -> openMail(ctx, url)
             url.startsWith("tel:", ignoreCase = true) -> openExternal(ctx, url)
             else -> when (val target = resolveLegalLink(url, doc)) {
-                is LegalLinkTarget.InternalDoc -> doc = target.doc
+                is LegalLinkTarget.InternalDoc -> {
+                    // 同步进入加载态，避免新文档 key 下先闪一帧旧正文
+                    loading = true
+                    doc = target.doc
+                }
                 is LegalLinkTarget.External -> openExternal(ctx, target.url)
                 LegalLinkTarget.Ignore -> Unit
             }
         }
+    }
+
+    val m = motion
+    val bodyOffsetPx = with(LocalDensity.current) { 6.dp.roundToPx() }
+    // 正文容器状态：loading / 错误 / 正文各自为一个 key，切换文档或语言先 Loading 再 Content，
+    // 避免旧正文在新 key 下闪现一帧。
+    val bodyState: LegalBodyState = when {
+        loading -> LegalBodyState.Loading
+        error != null -> LegalBodyState.Error(error.orEmpty())
+        else -> LegalBodyState.Content(content.orEmpty(), fallbackZh)
     }
 
     Column(
@@ -129,132 +161,191 @@ fun LegalScreen(
             .fillMaxSize()
             .systemBarsPadding(),
     ) {
-        PageTopBar(title = "法律信息", onBack = onBack)
-
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SegmentedControl(
-                    options = LegalLanguage.entries,
-                    current = language,
-                    labelOf = { it.label },
-                    onSelect = { language = it },
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = "${LegalDocs.items.indexOf(doc) + 1} / ${LegalDocs.items.size}",
-                    style = AppText.numeric,
-                    color = c.ink4,
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                LegalDocs.items.forEach { item ->
-                    val active = item == doc
-                    Box(
-                        modifier = Modifier
-                            .clip(TwoFAShapes.row)
-                            .background(if (active) c.surface else Color.Transparent)
-                            .then(
-                                if (active) {
-                                    Modifier.border(1.dp, c.hairlineStrong, TwoFAShapes.row)
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .clickable { doc = item }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                    ) {
-                        Text(
-                            text = item.title(language),
-                            style = AppText.tagline.copy(
-                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                            ),
-                            color = if (active) c.ink else c.ink3,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            HairlineDivider()
+        // 2.6.0：初始入场轻错峰（标题 0 / 语言+文档 chips 1 / 正文 2，460ms fade + 10dp；减少动效即时）。
+        // LegalScreen 由 AppNavHost 以覆盖层呈现，进入窗口可能已过 → force=true 保证每次打开都入场。
+        PageStagger(index = 0, riseDp = 10f, spring = false, force = true) {
+            PageTopBar(title = "法律信息", onBack = onBack)
         }
 
-        Spacer(Modifier.height(2.dp))
-
-        val body = content
-        when {
-            loading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(
-                            color = c.accent,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Text("正在加载…", style = AppText.tagline, color = c.ink3)
-                    }
-                }
-            }
-            error != null -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 20.dp, vertical = 24.dp),
+        PageStagger(index = 1, riseDp = 10f, spring = false, force = true) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("无法打开这份文档", style = AppText.itemTitle, color = c.ink)
-                    Spacer(Modifier.height(6.dp))
-                    Text(error.orEmpty(), style = AppText.body, color = c.ink3)
-                    Spacer(Modifier.height(14.dp))
-                    SecondaryActionButton(
-                        text = "重试",
-                        onClick = { reload += 1 },
-                        height = 32.dp,
+                    SegmentedControl(
+                        options = LegalLanguage.entries,
+                        current = language,
+                        labelOf = { it.label },
+                        onSelect = {
+                            // 同步进入加载态，避免新语言 key 下先闪一帧旧正文
+                            loading = true
+                            language = it
+                        },
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = "${LegalDocs.items.indexOf(doc) + 1} / ${LegalDocs.items.size}",
+                        style = AppText.numeric,
+                        color = c.ink4,
                     )
                 }
-            }
-            else -> {
-                Column(
+                Spacer(Modifier.height(10.dp))
+                Row(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(scroll)
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 10.dp, bottom = 32.dp),
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    if (fallbackZh) {
-                        Row(
+                    LegalDocs.items.forEach { item ->
+                        val active = item == doc
+                        // chips 选中态颜色 150ms（背景/描边/文字同步渐变；减少动效 m.ms→0 瞬时）
+                        val chipBackground by animateColorAsState(
+                            targetValue = if (active) c.surface else Color.Transparent,
+                            animationSpec = tween(durationMillis = m.ms(150), easing = Motion.easeOut),
+                            label = "legal-chip-bg-${item.name}",
+                        )
+                        val chipBorder by animateColorAsState(
+                            targetValue = if (active) c.hairlineStrong else Color.Transparent,
+                            animationSpec = tween(durationMillis = m.ms(150), easing = Motion.easeOut),
+                            label = "legal-chip-border-${item.name}",
+                        )
+                        val chipText by animateColorAsState(
+                            targetValue = if (active) c.ink else c.ink3,
+                            animationSpec = tween(durationMillis = m.ms(150), easing = Motion.easeOut),
+                            label = "legal-chip-text-${item.name}",
+                        )
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(TwoFAShapes.control)
-                                .background(c.warnTint)
-                                .border(1.dp, c.warnLine, TwoFAShapes.control)
-                                .padding(horizontal = 10.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                                .clip(TwoFAShapes.row)
+                                .background(chipBackground)
+                                .border(1.dp, chipBorder, TwoFAShapes.row)
+                                .clickable {
+                                    // 同步进入加载态：防止新文档 key 下先闪一帧旧正文
+                                    loading = true
+                                    doc = item
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
                         ) {
                             Text(
-                                text = "English 版本读取失败，已回退显示中文。",
-                                style = AppText.tagline,
-                                color = c.warn,
+                                text = item.title(language),
+                                style = AppText.tagline.copy(
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                ),
+                                color = chipText,
+                                maxLines = 1,
                             )
                         }
-                        Spacer(Modifier.height(10.dp))
                     }
-                    MarkdownText(
-                        markdown = body.orEmpty(),
-                        onLinkClick = { url -> handleLink(url) },
-                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                HairlineDivider()
+                Spacer(Modifier.height(2.dp))
+            }
+        }
+
+        // 正文：文档/语言切换 200ms fade + 6dp 上移；loading spinner / 错误重试 / 正文同容器过渡。
+        PageStagger(
+            index = 2,
+            modifier = Modifier.weight(1f),
+            riseDp = 10f,
+            spring = false,
+            force = true,
+        ) {
+            AnimatedContent(
+                targetState = bodyState,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    if (m.reduced) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        (fadeIn(animationSpec = tween(durationMillis = m.ms(200), easing = Motion.easeOut)) +
+                            slideInVertically(
+                                animationSpec = tween(durationMillis = m.ms(200), easing = Motion.easeOut),
+                                initialOffsetY = { bodyOffsetPx },
+                            )).togetherWith(
+                            fadeOut(animationSpec = tween(durationMillis = m.ms(150), easing = Motion.easeIn)),
+                        )
+                    }
+                },
+                label = "legal-body",
+            ) { state ->
+                when (state) {
+                    is LegalBodyState.Loading -> {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                // 加载 spinner 属状态反馈：减少动效时也保留
+                                CircularProgressIndicator(
+                                    color = c.accent,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                Text("正在加载…", style = AppText.tagline, color = c.ink3)
+                            }
+                        }
+                    }
+                    is LegalBodyState.Error -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 20.dp, vertical = 24.dp),
+                        ) {
+                            Text("无法打开这份文档", style = AppText.itemTitle, color = c.ink)
+                            Spacer(Modifier.height(6.dp))
+                            Text(state.message, style = AppText.body, color = c.ink3)
+                            Spacer(Modifier.height(14.dp))
+                            SecondaryActionButton(
+                                text = "重试",
+                                onClick = { reload += 1 },
+                                height = 32.dp,
+                            )
+                        }
+                    }
+                    is LegalBodyState.Content -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(scroll)
+                                .padding(horizontal = 20.dp)
+                                .padding(top = 10.dp, bottom = 32.dp),
+                        ) {
+                            if (state.fallbackZh) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(TwoFAShapes.control)
+                                        .background(c.warnTint)
+                                        .border(1.dp, c.warnLine, TwoFAShapes.control)
+                                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "English 版本读取失败，已回退显示中文。",
+                                        style = AppText.tagline,
+                                        color = c.warn,
+                                    )
+                                }
+                                Spacer(Modifier.height(10.dp))
+                            }
+                            MarkdownText(
+                                markdown = state.markdown,
+                                onLinkClick = { url -> handleLink(url) },
+                            )
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+// 正文容器状态（AnimatedContent 的 targetState）：loading / 错误 / 正文各自成一个 key，
+// 文档或语言切换先 Loading 再 Content，避免旧正文在新 key 下闪现。
+private sealed interface LegalBodyState {
+    data object Loading : LegalBodyState
+    data class Error(val message: String) : LegalBodyState
+    data class Content(val markdown: String, val fallbackZh: Boolean) : LegalBodyState
 }
 
 // ── 资产读取 ────────────────────────────────────────────────────────────

@@ -7,13 +7,12 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -88,11 +87,11 @@ import com.two.pyramid.converter.ui.components.StatusBadge
 import com.two.pyramid.converter.ui.components.StatusTone
 import com.two.pyramid.converter.ui.components.VersionChip
 import com.two.pyramid.converter.ui.components.WarnBanner
+import com.two.pyramid.converter.ui.motion.PageStagger
+import com.two.pyramid.converter.ui.motion.pressScale
 import com.two.pyramid.converter.ui.theme.AppText
-import com.two.pyramid.converter.ui.theme.Motion
 import com.two.pyramid.converter.ui.theme.Paper
 import com.two.pyramid.converter.ui.theme.TwoFAShapes
-import com.two.pyramid.converter.ui.theme.motion
 import com.two.pyramid.converter.ui.viewmodel.HomeViewModel
 import com.two.pyramid.converter.util.SafUtils
 import java.util.Locale
@@ -173,63 +172,69 @@ fun ConvertScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        PageTopBar(
-            title = "转换",
-            onBack = onBack,
-            trailing = {
-                if (items.isNotEmpty()) {
-                    val hasPending = items.any { it.status is QueueItem.Status.Queued }
-                    Box(
-                        modifier = Modifier
-                            .clip(TwoFAShapes.row)
-                            .border(1.dp, Paper.colors.hairline, TwoFAShapes.row)
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                    ) {
-                        Text(
-                            if (hasPending) "${items.size} 项待转换" else "${items.size} 项",
-                            style = AppText.tagline,
-                            color = Paper.colors.ink3,
-                        )
+        // 顶栏固定、主体错峰（桌面 motion-design.md §二：动内容、不动外壳）
+        PageStagger(index = 0) {
+            PageTopBar(
+                title = "转换",
+                onBack = onBack,
+                trailing = {
+                    if (items.isNotEmpty()) {
+                        val hasPending = items.any { it.status is QueueItem.Status.Queued }
+                        Box(
+                            modifier = Modifier
+                                .clip(TwoFAShapes.row)
+                                .border(1.dp, Paper.colors.hairline, TwoFAShapes.row)
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                if (hasPending) "${items.size} 项待转换" else "${items.size} 项",
+                                style = AppText.tagline,
+                                color = Paper.colors.ink3,
+                            )
+                        }
+                        Spacer(Modifier.width(4.dp))
                     }
-                    Spacer(Modifier.width(4.dp))
-                }
-                IconGlyphButton(
-                    icon = Icons.Filled.Add,
-                    contentDescription = "添加 Zip",
-                    onClick = onPickZip,
-                    tint = Paper.colors.ink2,
-                    size = 32.dp,
-                    iconSize = 20.dp,
-                )
-            },
-        )
+                    IconGlyphButton(
+                        icon = Icons.Filled.Add,
+                        contentDescription = "添加 Zip",
+                        onClick = onPickZip,
+                        tint = Paper.colors.ink2,
+                        size = 32.dp,
+                        iconSize = 20.dp,
+                    )
+                },
+            )
+        }
 
-        Box(modifier = Modifier.weight(1f)) {
-            if (items.isEmpty()) {
-                ConvertEmpty(onAdd = onPickZip)
-            } else {
-                ConvertList(
-                    items = items,
-                    progress = progressMap,
-                    onItemClick = { detailItem = it },
-                )
+        PageStagger(index = 1, modifier = Modifier.weight(1f)) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (items.isEmpty()) {
+                    ConvertEmpty(onAdd = onPickZip)
+                } else {
+                    ConvertList(
+                        items = items,
+                        progress = progressMap,
+                        onItemClick = { detailItem = it },
+                    )
+                }
             }
         }
     }
 
-    if (pendingUri != null) {
+    // 捕获待转换的 URI：dismiss(after) 会先 onDismiss()（把 pendingUri 置空）再执行 after（onConfirm），
+    // 所以 onConfirm 不能依赖 pendingUri 状态，否则会拿到 null 而不入队。
+    val pending = pendingUri
+    if (pending != null) {
         ConvertVersionDialog(
-            fileName = pendingUri?.lastPathSegment ?: "pack.zip",
+            fileName = pending.lastPathSegment ?: "pack.zip",
             currentVersion = targetVersion,
             versions = AppSettings.versions,
             onDismiss = { pendingUri = null },
             onConfirm = {
                 if (ensureOutputDir()) {
-                    pendingUri?.let { uri ->
-                        viewModel.addFromSaf(uri, targetVersion)
-                        SettingsRepository.setLastTargetVersion(targetVersion)
-                        startQueueWithPermission()
-                    }
+                    viewModel.addFromSaf(pending, targetVersion)
+                    SettingsRepository.setLastTargetVersion(targetVersion)
+                    startQueueWithPermission()
                 }
                 pendingUri = null
             },
@@ -239,20 +244,21 @@ fun ConvertScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
 
     if (detailItem != null) {
         val current = items.firstOrNull { it.id == detailItem!!.id }
-        BrandSheet(onDismiss = { detailItem = null }) {
+        BrandSheet(onDismiss = { detailItem = null }) { dismiss ->
             if (current != null) {
                 ConvertDetailSheet(
                     item = current,
                     progress = progressMap[current.id],
+                    // 移除 / 重试：先让 sheet 退场动画走完（dismiss 会先 onDismiss 关父状态 → 再执行动作）
                     onRemove = {
-                        QueueRepository.remove(current.id)
-                        detailItem = null
+                        dismiss { QueueRepository.remove(current.id) }
                     },
                     onRetry = {
-                        if (ensureOutputDir()) {
-                            QueueRepository.updateStatus(current.id, QueueItem.Status.Queued)
-                            detailItem = null
-                            startQueueWithPermission()
+                        dismiss {
+                            if (ensureOutputDir()) {
+                                QueueRepository.updateStatus(current.id, QueueItem.Status.Queued)
+                                startQueueWithPermission()
+                            }
                         }
                     },
                 )
@@ -341,38 +347,17 @@ private fun ConvertList(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
     ) {
-        items(items, key = { it.id }) { item ->
-            ConvertRow(
-                item = item,
-                progress = progress[item.id],
-                onClick = { onItemClick(item) },
-            )
+        // 首屏行错峰入场（PageStagger 的 epoch 守卫：滚动后才组合的行直接显示）；
+        // 旧的本地 AnimatedVisibility 已移除，避免双重动画。
+        itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
+            PageStagger(index = 1 + index.coerceAtMost(5)) {
+                ConvertRowCard(
+                    item = item,
+                    progress = progress[item.id],
+                    onClick = { onItemClick(item) },
+                )
+            }
         }
-    }
-}
-
-@Composable
-private fun ConvertRow(
-    item: QueueItem,
-    progress: ItemProgress?,
-    onClick: () -> Unit,
-) {
-    val c = Paper.colors
-    val m = motion
-    val visibleState = remember { androidx.compose.animation.core.MutableTransitionState(false) }
-    androidx.compose.runtime.LaunchedEffect(item.id) { visibleState.targetState = true }
-
-    AnimatedVisibility(
-        visibleState = visibleState,
-        enter = fadeIn(
-            animationSpec = androidx.compose.animation.core.tween(
-                durationMillis = if (m.reduced) m.fadeMs() else m.ms(Motion.base),
-                easing = Motion.easeOut,
-            ),
-        ),
-        exit = fadeOut(animationSpec = androidx.compose.animation.core.tween(durationMillis = m.fadeMs())),
-    ) {
-        ConvertRowCard(item = item, progress = progress, onClick = onClick)
     }
 }
 
@@ -392,10 +377,16 @@ private fun ConvertRowCard(item: QueueItem, progress: ItemProgress?, onClick: ()
         is QueueItem.Status.Queued -> "排队中"
     }
 
+    val interactionSource = remember { MutableInteractionSource() }
     BrandPanel(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .pressScale(interactionSource = interactionSource, pressedScale = 0.985f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            ),
     ) {
         Row(
             modifier = Modifier
@@ -505,9 +496,14 @@ private fun ConvertVersionDialog(
         title = "选择目标版本",
         subtitle = fileName,
         maxWidth = 480.dp,
-        footer = {
-            DialogTextButton(text = Texts.cancel, onClick = onDismiss, tone = DialogButtonTone.QUIET)
-            DialogTextButton(text = Texts.startConvert, onClick = onConfirm, tone = DialogButtonTone.PRIMARY)
+        footer = { dismiss ->
+            // 取消：dismiss(null)（退场动画后 onDismiss）；开始转换：dismiss { onConfirm() }（退场后执行）
+            DialogTextButton(text = Texts.cancel, onClick = { dismiss(null) }, tone = DialogButtonTone.QUIET)
+            DialogTextButton(
+                text = Texts.startConvert,
+                onClick = { dismiss { onConfirm() } },
+                tone = DialogButtonTone.PRIMARY,
+            )
         },
     ) {
         SearchField(
@@ -611,12 +607,18 @@ private fun VersionPickRow(
     onClick: () -> Unit,
 ) {
     val c = Paper.colors
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(interactionSource = interactionSource, pressedScale = 0.985f)
             .clip(TwoFAShapes.row)
             .background(if (selected) c.hover else Color.Transparent)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            )
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -743,11 +745,16 @@ private fun ConversionOptionsSection(
     ) {
         NamingPreset.entries.forEach { preset ->
             val active = preset == namingPreset
+            val interactionSource = remember(preset) { MutableInteractionSource() }
             Box(
                 modifier = Modifier
+                    .pressScale(interactionSource = interactionSource, pressedScale = 0.97f)
                     .clip(TwoFAShapes.row)
                     .background(if (active) c.accent.copy(alpha = 0.12f) else c.surface3)
-                    .clickable { SettingsRepository.setNamingPreset(preset) }
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                    ) { SettingsRepository.setNamingPreset(preset) }
                     .padding(horizontal = 10.dp, vertical = 5.dp),
             ) {
                 Text(

@@ -86,3 +86,22 @@ enum class ThemeMode(val label: String, val value: String) {
 
 // 2.5.0 起不再提供输出模式选择：所有转换产物只写入同一个固定 SAF 输出目录
 // （SettingsRepository.outputPath）。旧的 FOLLOW（跟随源文件）与裸文件系统路径已移除。
+
+/**
+ * 界面动画开关（桌面 2.6.0 起的「界面动画」三档，默认跟随系统）。
+ *
+ * - ON：始终播放装饰性动效；
+ * - SYSTEM：跟随系统「移除动画」/ animator scale；
+ * - OFF：关闭装饰性动效（错峰、blur、墨点、位移），但保留加载/进度/按压等状态反馈。
+ */
+enum class MotionMode(val label: String, val value: String) {
+    ON("开启", "on"),
+    SYSTEM("跟随系统", "system"),
+    OFF("关闭", "off"),
+    ;
+
+    companion object {
+        fun fromValue(value: String?): MotionMode =
+            entries.firstOrNull { it.value == value } ?: SYSTEM
+    }
+}

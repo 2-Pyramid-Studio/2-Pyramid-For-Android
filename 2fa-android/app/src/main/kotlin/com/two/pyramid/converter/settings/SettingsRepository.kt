@@ -34,6 +34,8 @@ object SettingsRepository {
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_THEME_COLOR = "theme_color"
     private const val KEY_MOTION_SCALE = "motion_scale"
+    // 2.6.0：「界面动画」三档（开启 / 跟随系统 / 关闭）；与动画速率 motion_scale 并存。
+    private const val KEY_MOTION_MODE = "motion_mode"
     // 2.5.0 起输出只有固定目录：output_path 存 SAF 树 URI（content://...），
     // 旧的 output_mode 键不再读取（FOLLOW / 裸路径一律视为未设置，由 OOBE 重新选择）。
     private const val KEY_OUTPUT_PATH = "output_path"
@@ -78,9 +80,13 @@ object SettingsRepository {
     private val _themeColor = MutableStateFlow(DEFAULT_THEME_COLOR)
     val themeColor: StateFlow<String> = _themeColor.asStateFlow()
 
-    // 动画速率三档（慢 1.4 / 标准 1.0 / 快 0.7）→ MotionTokens 的时长倍数（mapping §3.4）。
+    // 动画速率三档（慢 1.4 / 标准 1.0 / 快 0.7）→ 页面级令牌（桌面 pageMotionSpec）。
     private val _motionScale = MutableStateFlow(DEFAULT_MOTION_SCALE)
     val motionScale: StateFlow<Float> = _motionScale.asStateFlow()
+
+    // 界面动画开关：开启 / 跟随系统（默认）/ 关闭。
+    private val _motionMode = MutableStateFlow(MotionMode.SYSTEM)
+    val motionMode: StateFlow<MotionMode> = _motionMode.asStateFlow()
 
     private val _outputPath = MutableStateFlow("")
     val outputPath: StateFlow<String> = _outputPath.asStateFlow()
@@ -122,6 +128,7 @@ object SettingsRepository {
             _themeMode.value = ThemeMode.fromValue(p.getString(KEY_THEME_MODE, null))
             _themeColor.value = normalizeThemeColor(p.getString(KEY_THEME_COLOR, null))
             _motionScale.value = normalizeMotionScale(p.getFloat(KEY_MOTION_SCALE, DEFAULT_MOTION_SCALE))
+            _motionMode.value = MotionMode.fromValue(p.getString(KEY_MOTION_MODE, null))
             _outputPath.value = p.getString(KEY_OUTPUT_PATH, "") ?: ""
             _legalAcceptedVersion.value = p.getString(KEY_LEGAL_ACCEPTED_VERSION, "") ?: ""
             legalAcceptedAt = p.getLong(KEY_LEGAL_ACCEPTED_AT, 0L)
@@ -196,6 +203,15 @@ object SettingsRepository {
     fun currentThemeColor(): String = _themeColor.value
 
     fun currentMotionScale(): Float = _motionScale.value
+
+    /** 界面动画开关（2.6.0）：开启 / 跟随系统 / 关闭。 */
+    fun setMotionMode(mode: MotionMode) {
+        if (_motionMode.value == mode) return
+        _motionMode.value = mode
+        edit { putString(KEY_MOTION_MODE, mode.value) }
+    }
+
+    fun currentMotionMode(): MotionMode = _motionMode.value
 
     private fun normalizeThemeColor(value: String?): String {
         val raw = value?.trim().orEmpty()
