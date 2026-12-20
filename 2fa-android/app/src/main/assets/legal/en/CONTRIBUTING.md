@@ -129,6 +129,12 @@ cargo run --release --example convert_cli -- \
 - Access user files only through SAF (`DocumentFile`); do not request broad storage permissions; **output goes
   only to the fixed output directory** (there is no "follow source file" output mode) and never into the
   source-pack directory;
+- **Motion / reduced motion (since 2.6.0)**: durations and easings come from the tokens in
+  `ui/theme/Motion.kt` (page 240/260, blur 10/4/160, stagger 460/42/40/22, dialog 340/160, …); reuse
+  `ui/motion/{InkReveal,PageMotion,Press}.kt` and the `BrandDialog` / segmented-control primitives instead of
+  hard-coding timings in screens; new decorative motion must respect the three "Interface animations" modes
+  (on / follow system / off) and the system animator scale — decorative motion is removed while state feedback
+  (loading / progress / press) is kept; see `docs/motion-2.6.md`;
 - **Kotlin source/comments must also avoid the `/*` sequence** (KDoc nested comments cause
   `Unclosed comment`).
 
@@ -159,12 +165,17 @@ cargo run --release --example convert_cli -- \
   silently fall back elsewhere. The source pack is read-only.
 - **No new runtime dependencies**: the legal reader is a self-developed Compose Markdown renderer — **no
   WebView, no third-party Markdown library**; no broad storage permissions. If a new dependency is truly
-  needed, open an issue first and update `THIRD-PARTY-NOTICES.md`.
+  needed, open an issue first and update `THIRD-PARTY-NOTICES.md`;
+- **Full-page motion (since 2.6.0)**: page transitions / stagger / blur, ink reveals, dialog enter/exit and
+  press scaling are implemented centrally by `ui/motion/*` and the `BrandDialog` / control primitives; screens
+  only compose those primitives. Non-decorative feedback (loading, progress, press) stays under reduced motion;
+  no third-party animation library is added (see `docs/motion-2.6.md`).
 
 ### Version and build number
 
 - Version: `versionName` in `2fa-android/app/build.gradle.kts`; build number: repository-root `BUILD`;
-- Current line: **2.5.0 / BUILD 25000** (engine still synced with desktop 2.206.0; engine behaviour unchanged);
+- Current line: **2.6.0 / BUILD 26000** (engine still synced with desktop 2.206.0; engine behaviour unchanged;
+  2.6.0 is a motion/UI-only release);
 - **Builds are read-only**: never `+1` the build number, and there is no `version.properties` (that mechanism
   was removed);
 - Before a release: `python tools/set_version.py --set <ver> [--build <n>]`, then

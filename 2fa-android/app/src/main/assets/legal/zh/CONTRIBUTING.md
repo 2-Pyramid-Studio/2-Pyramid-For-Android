@@ -120,6 +120,11 @@ cargo run --release --example convert_cli -- \
 - 转换选项在入队时快照进 `QueueItem.options`，之后改设置不影响已排队任务；
 - 用户文件一律经 SAF（`DocumentFile`）访问，不申请宽泛存储权限；**输出只写入固定输出目录**（没有
   「跟随源文件」输出模式），不写回源包目录；
+- **动效 / 减少动效（2.6.0 起）**：时长与 easing 一律用 `ui/theme/Motion.kt` 的令牌（页面 240/260、
+  blur 10/4/160、错峰 460/42/40/22、弹窗 340/160 等），复用 `ui/motion/{InkReveal,PageMotion,Press}.kt`
+  与 `BrandDialog` / 分段控件等基础件，**不要在页面里硬编码时长**；新增装饰性动效必须尊重「界面动画」三档
+  （开启 / 跟随系统 / 关闭）与系统 animator scale：装饰移除、状态反馈（加载 / 进度 / 按压）保留；详见
+  `docs/motion-2.6.md`；
 - **Kotlin 源码/注释同样禁止 `/*` 序列**（KDoc 嵌套注释会报 `Unclosed comment`）。
 
 ### 资源与品牌
@@ -143,12 +148,15 @@ cargo run --release --example convert_cli -- \
   **不再有「跟随源文件」/ 输出到源包目录**；未设置或授权失效时阻止转换并提示重选；服务端不得静默回退
   其它位置。源包只读取、不修改、不删除。
 - **零新增运行时依赖**：法律阅读器为自研 Compose Markdown 渲染，**不使用 WebView，也不引入第三方
-  Markdown 库**；不申请宽泛存储权限。若确需新依赖，先开 Issue 并同步 `THIRD-PARTY-NOTICES.md`。
+  Markdown 库**；不申请宽泛存储权限。若确需新依赖，先开 Issue 并同步 `THIRD-PARTY-NOTICES.md`；
+- **全页动效（2.6.0 起）**：页面进出/错峰/blur、墨点揭示、弹窗进退出与按压缩放由 `ui/motion/*` 与
+  `BrandDialog` / 控件基础件统一实现，页面只组合基础件；动效非装饰性反馈（加载、进度、按压）在减少动效下
+  保留；不新增第三方动画库（见 `docs/motion-2.6.md`）。
 
 ### 版本号与构建号
 
 - 版本号在 `2fa-android/app/build.gradle.kts` 的 `versionName`；构建号在仓库根 `BUILD`；
-- 当前版本线：**2.5.0 / BUILD 25000**（引擎仍与桌面 2.206.0 同源，引擎行为不变）；
+- 当前版本线：**2.6.0 / BUILD 26000**（引擎仍与桌面 2.206.0 同源，引擎行为不变；2.6.0 为纯动效/UI 版本）；
 - **构建只读不写**：不要为构建号 `+1`，也没有 `version.properties`（该机制已删除）；
 - 发布前：`python tools/set_version.py --set <ver> [--build <n>]`，
   再 `python tools/set_version.py --check --version Stable-<ver>`；并跑

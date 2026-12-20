@@ -68,7 +68,7 @@ file and **one fixed output directory**, and the system picker grants the app ac
 
 | Content | Actual location | Notes |
 |---|---|---|
-| Settings (conversion toggles, fixed output directory (SAF tree URI + persisted grant), naming preset, theme, accent color, last target version, developer mode) | App-private `SharedPreferences` | Local only; removed on uninstall |
+| Settings (conversion toggles, fixed output directory (SAF tree URI + persisted grant), naming preset, theme, accent color, animation mode (on / follow system / off) and animation speed (slow / standard / fast), last target version, developer mode) | App-private `SharedPreferences` | Local only; removed on uninstall |
 | Onboarding and legal-acceptance records (`onboarding_completed` / `legal_accepted_version` / `legal_accepted_at`) | App-private `SharedPreferences` | Local only; decides whether onboarding / re-confirmation is shown; never uploaded or networked; removed on uninstall |
 | Conversion history | App-private `SharedPreferences` | Local only; clearable from the History screen |
 | Runtime logs | App-private `filesDir/logs/2_pyramid_<date>.log` | Date-rolled; release builds log Warn/Error only, Info after enabling developer mode; recent logs viewable in Settings |
@@ -89,6 +89,10 @@ file and **one fixed output directory**, and the system picker grants the app ac
 - **Fixed output directory and grants**: the directory's SAF tree URI and persisted grant live in on-device
   settings; revoking the grant only affects writing to that directory, not app-private data; the app never
   uploads or copies directory contents elsewhere.
+- **Interface animations (since 2.6.0)**: the "Interface animations" setting (on / follow system / off) and
+  "Animation speed" (slow / standard / fast) are stored only in on-device `SharedPreferences` — no network, no
+  upload, **no new permissions, no new collection**. The default is "follow system"; on/off only affects
+  decorative motion on this device (state feedback such as loading, progress and press feedback is kept).
 
 Logs may contain **pack file names and output paths** to aid debugging. Logs stay in app-private storage and
 are never sent automatically. If you copy log text into a public issue, those paths/names become public

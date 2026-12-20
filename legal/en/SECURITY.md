@@ -9,10 +9,10 @@
 
 | Version line | Support status |
 |---|---|
-| Current line (**2.5.x**, latest Stable tag) | Security fixes prioritized |
-| Previous line (**2.4.x**) | Security fixes (as needed) |
+| Current line (**2.6.x**, latest Stable tag) | Security fixes prioritized |
+| Previous line (**2.5.x**) | Security fixes (as needed) |
 | Latest Beta / UnStable | Best effort, no SLA |
-| Older versions (**2.3.x and earlier**) | Upgrade recommended; generally no further patches |
+| Older versions (**2.4.x and earlier**) | Upgrade recommended; generally no further patches |
 
 > Note: since 2.3.0 the `applicationId` is `com.two.pyramid.converter`, a different app from the 2.2.x
 > and earlier `com.twopyramid.twofa`; the old version **cannot be upgraded in place** to 2.3.0 (they can
