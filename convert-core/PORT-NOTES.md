@@ -389,3 +389,19 @@ CIT damage/弩、风弹不再生成、分析器 min/max、参考数据 104；纯
 - Android 无分析页 / CLI `--versions` / `--folder` / `--no-content-gen`（引擎能力保留，UI 不暴露）；
 - 反向任务按路径删除生成物仍不区分来源（桌面 2.206.0 已知边界）；
 - 真机/模拟器未验证。
+
+---
+
+## 13. Android 2.5.0：OOBE + 法律 + 固定输出目录（2026-12-20）
+
+本版是 **Android 端功能版**，转换引擎**零行为变更**（仍与桌面 2.206.0 同源）：
+
+- `convert-core` 版本 2.4.0 → **2.5.0**；`build.rs` 默认 `BUILD_NUMBER` 24000 → **25000**（CI/发布仍由仓库 `BUILD` 注入）；
+  `.so` 重新构建并嵌入 `2.5.0/25000`；UniFFI `ConvertOptions` 等契约未变（binding 仅随构建重生成，仍含 `generateContent`）。
+- OOBE（5 步：欢迎 / 使用须知+法律确认 / 固定输出目录 / 偏好 / 完成）、App 内法律阅读器（6 份中英）、
+  「仅允许固定 SAF 输出目录」、升级迁移均在 Kotlin 侧；设计与边界见 `docs/oobe-2.5.md`。
+- 测试：`cargo test --lib` **285 passed / 6 ignored**、`android_smoke` **6 passed**（与 2.4.0 相同，引擎未改）；
+  `cargo build --release --examples` OK；host 差分 21/21（`run_host_engine_2.206.0.ps1`，2pyr-gen 版本串按易变字段处理）；
+  `.so` 6,897,656 B（字节数与 2.4.0 相同，仅版本串变化）。
+- 边界：Android 仍 zip-only、无 CLI/分析页；输出仅固定 SAF 目录（`content://`），旧的跟随源文件 / 裸路径不再支持；
+  无真机/模拟器验证（OOBE、SAF 选择/撤销、法律阅读器仅编译 + 静态/资产检查）。
