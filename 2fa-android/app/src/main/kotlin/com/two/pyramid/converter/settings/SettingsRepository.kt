@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *  - **初始化**：[init] 由 `TwoFAApp.onCreate` 调用（在 Activity setContent 之前，保证主题首帧
  *    就能拿到正确的深/浅色，避免深色启动白闪）。
  *
- * 默认值与桌面 2.203.0 完全一致（报告 §2.4），见 [ConvertOptions]。
+ * 默认值与桌面 2.206.0 完全一致（报告 §2），见 [ConvertOptions]。
  */
 object SettingsRepository {
 
@@ -45,6 +45,7 @@ object SettingsRepository {
     private const val KEY_CONVERT_ITEM_DEFINITIONS = "convert_item_definitions"
     private const val KEY_CONVERT_CIT = "convert_cit"
     private const val KEY_DELETE_CIT = "delete_cit"
+    private const val KEY_GENERATE_CONTENT = "generate_content"
     private const val KEY_WRITE_GEN_METADATA = "write_gen_metadata"
 
     @Volatile
@@ -121,6 +122,7 @@ object SettingsRepository {
                 convertItemDefinitions = p.getBoolean(KEY_CONVERT_ITEM_DEFINITIONS, true),
                 convertCit = p.getBoolean(KEY_CONVERT_CIT, false),
                 deleteCit = p.getBoolean(KEY_DELETE_CIT, false),
+                generateContent = p.getBoolean(KEY_GENERATE_CONTENT, true),
                 writeGenMetadata = p.getBoolean(KEY_WRITE_GEN_METADATA, true),
                 outputNaming = preset.engineTemplate,
             )
@@ -220,7 +222,7 @@ object SettingsRepository {
         updateOptions { it.copy(outputNaming = preset.engineTemplate) }
     }
 
-    // ── 转换开关（7 项全持久化；fix_alpha_layers 保留字段但 UI 不暴露）──
+    // ── 转换开关（8 项全持久化；fix_alpha_layers 2.2.0 起真实实现且 UI 暴露）──
     fun setAdaptShaders(enabled: Boolean) {
         if (_options.value.adaptShaders == enabled) return
         edit { putBoolean(KEY_ADAPT_SHADERS, enabled) }
@@ -251,14 +253,22 @@ object SettingsRepository {
         updateOptions { it.copy(deleteCit = enabled) }
     }
 
+    // generate_content：默认 true；关闭只跳过 Architect 的近似贴图内容生成，
+    // 物品定义与 CIT 迁移各有独立开关，不受影响。
+    fun setGenerateContent(enabled: Boolean) {
+        if (_options.value.generateContent == enabled) return
+        edit { putBoolean(KEY_GENERATE_CONTENT, enabled) }
+        updateOptions { it.copy(generateContent = enabled) }
+    }
+
     fun setWriteGenMetadata(enabled: Boolean) {
         if (_options.value.writeGenMetadata == enabled) return
         edit { putBoolean(KEY_WRITE_GEN_METADATA, enabled) }
         updateOptions { it.copy(writeGenMetadata = enabled) }
     }
 
-    // fix_alpha_layers：桌面 M3 后已是死开关（实现已删，字段仅存于契约），UI 不暴露。
-    // 保留 setter 给 Reset/未来契约用，默认 false 并持久化。
+    // fix_alpha_layers：2.2.0 起是真实实现（修复透明像素 RGB 异常），默认 false、UI 暴露；
+    // 开启才改写 PNG 像素，关闭时产物逐字节不变。
     fun setFixAlphaLayers(enabled: Boolean) {
         if (_options.value.fixAlphaLayers == enabled) return
         edit { putBoolean(KEY_FIX_ALPHA_LAYERS, enabled) }
@@ -279,6 +289,7 @@ object SettingsRepository {
             putBoolean(KEY_CONVERT_ITEM_DEFINITIONS, defaults.convertItemDefinitions)
             putBoolean(KEY_CONVERT_CIT, defaults.convertCit)
             putBoolean(KEY_DELETE_CIT, defaults.deleteCit)
+            putBoolean(KEY_GENERATE_CONTENT, defaults.generateContent)
             putBoolean(KEY_WRITE_GEN_METADATA, defaults.writeGenMetadata)
         }
     }

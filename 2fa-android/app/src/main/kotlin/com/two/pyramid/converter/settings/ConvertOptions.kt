@@ -3,19 +3,21 @@ package com.two.pyramid.converter.settings
 /**
  * 转换选项快照（本地 DTO）。
  *
- * 字段与 Rust convert-core 的 UniFFI `ConvertOptions` 一一对应（CONTRACT §4.1）；
+ * 字段与 Rust convert-core 的 UniFFI `ConvertOptions` 一一对应（2.206.0 / 报告 §2）；
  * binding 重新生成后由 [com.two.pyramid.converter.native.RustNative] 映射成生成类型，
  * **不手改生成代码**。
  *
- * 默认值严格对齐桌面 2.203.0（报告 §2.4）：
- *  - [fixAlphaLayers] = false：M3 后桌面实现已删除（死开关），UI 不暴露，字段保留给
- *    ConvertOptions / 2pyr-gen 契约，默认 false；
+ * 共 **8 个转换开关**（默认值严格对齐桌面 2.206.0）：
+ *  - [fixAlphaLayers] = false：2.2.0 起是真实实现（修复 PNG 透明像素的 RGB 异常），
+ *    默认关、UI 暴露；开启才改写 PNG 像素，关闭时产物逐字节不变；
  *  - [adaptShaders] = true（计划级过滤）；
- *  - [deleteShaders] = false（破坏性）；
+ *  - [deleteShaders] = false（破坏性，会删文件）；
  *  - [convertItemDefinitions] = true；
  *  - [convertCit] = false（2026-10 止血默认关；关闭不删源文件）；
  *  - [deleteCit] = false（破坏性，优先于 convertCit）；
- *  - [writeGenMetadata] = true（仅 Java 目标写 2pyr-gen.json）。
+ *  - [generateContent] = true（2.4.0 新增，可选内容生成：按已有贴图近似生成目标版本新增内容；
+ *    关闭只跳过近似贴图生成，物品定义与 CIT 各有独立开关；2pyr-gen.json 的 options 第 7 项）；
+ *  - [writeGenMetadata] = true（仅 Java 目标写 2pyr-gen.json；记录 7 项开关，含 generateContent）。
  *
  * [outputNaming] = null 表示交给引擎默认模板 `[Ver][Name]`（与契约 `Option<String>` 一致）。
  */
@@ -28,6 +30,8 @@ data class ConvertOptions(
     val convertItemDefinitions: Boolean = true,
     val convertCit: Boolean = false,
     val deleteCit: Boolean = false,
+    // 字段顺序对齐 Rust ConvertOptions：delete_cit → generate_content → write_gen_metadata
+    val generateContent: Boolean = true,
     val writeGenMetadata: Boolean = true,
     val outputNaming: String? = null,
 ) {

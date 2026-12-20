@@ -27,11 +27,17 @@ object Texts {
     const val deleteShadersLabel = "彻底删除 shaders"
     const val deleteShadersHint = "删掉后自定义光影不再生效，游戏用原版渲染；只在着色器导致加载失败时使用"
 
+    const val generateContentLabel = "内容生成（可选）"
+    const val generateContentHint =
+        "默认开启；升级时按已有贴图近似生成目标版本新增内容（如新木种、铜灯泡）；" +
+            "关闭只跳过近似贴图生成，结果仍可用；物品定义与 CIT 各有独立开关"
+
     const val convertItemDefinitionsLabel = "物品定义升级"
     const val convertItemDefinitionsHint = "只影响 1.21.4+ 目标；更低版本没有物品定义"
 
     const val convertCitLabel = "OptiFine CIT 转换"
-    const val convertCitHint = "默认关闭；只在实机验证过目标客户端后打开；关闭不删源文件"
+    const val convertCitHint =
+        "默认关闭；已支持 damage 条件与弩多状态贴图；只在实机验证过目标客户端后打开；关闭不删源文件"
 
     const val deleteCitLabel = "彻底删除 CIT"
     const val deleteCitHint = "删掉后 OptiFine 与新物品定义都不生效；只在 CIT 导致游戏加载失败（紫黑格）时使用"

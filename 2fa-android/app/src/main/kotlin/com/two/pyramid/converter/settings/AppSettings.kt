@@ -7,14 +7,15 @@ package com.two.pyramid.converter.settings
  * 可变设置已迁移到 [SettingsRepository]（SharedPreferences 持久化）。
  * 本对象现在只负责「静态版本表 + 标签辅助函数」，不再持有任何运行时状态。
  *
- * 版本表与桌面 `src/data/minecraftVersions.ts`（2.203.0）逐条对齐：
- * 27 项 = 26 个 Java pack_format + Bedrock 1000。
- *  - 26.3 / 97 = latest（新增）
+ * 版本表与桌面 `src/data/minecraftVersions.ts`（2.206.0）逐条对齐：
+ * 28 项 = 27 个 Java pack_format + Bedrock 1000。
+ *  - 26.4-26.4.1 / 104 = latest（2.4.0 新增；合并目标 26.4 → 26.4.1）
+ *  - 26.3 / 97 = stable（原 latest；MC-311807 已知问题提示仍只针对 97）
  *  - 26.2 / 88 = stable
  *  - 1.21.11 / 75 = stable
  *  - 26.1-26.1.2 / 84 = 无 status（对齐桌面 26.1 无 status）
  *  - 1.21-1.21.1 / 34 = 无 status（严格对齐桌面 `minecraftVersions.ts`；默认目标仍是 34）
- *  - Bedrock Latest / 1000 = beta（label 统一为 "Bedrock Latest"）
+ *  - Bedrock Latest / 1000 = beta（label 统一为 "Bedrock Latest"；先转 Java 26.4（104）再 j2b）
  */
 object AppSettings {
 
@@ -51,7 +52,7 @@ object AppSettings {
         BETA("测试"),
     }
 
-    /** 版本列表（27 项：26 Java + Bedrock 1000，对齐桌面 2.203.0） */
+    /** 版本列表（28 项：27 Java + Bedrock 1000，对齐桌面 2.206.0） */
     val versions: List<VersionEntry> = listOf(
         // Classic（3）
         VersionEntry(1,  "1.6-1.8",       "1.6 → 1.8",        VersionEra.CLASSIC),
@@ -81,11 +82,12 @@ object AppSettings {
         VersionEntry(64, "1.21.7-1.21.8", "1.21.7 → 1.21.8",  VersionEra.TRICKY_TRIALS),
         VersionEntry(69, "1.21.9-1.21.10","1.21.9 → 1.21.10", VersionEra.TRICKY_TRIALS),
         VersionEntry(75, "1.21.11",       "1.21.11",          VersionEra.TRICKY_TRIALS, VersionStatus.STABLE),
-        // Bravery（3）— 26.3 为本次新增，88 改 stable，84 无 status（对齐桌面）
+        // Bravery（4）— 26.4 为 2.4.0 新增（latest），26.3 改 stable，88 stable，84 无 status（对齐桌面 2.206.0）
         VersionEntry(84, "26.1-26.1.2",   "26.1 → 26.1.2",    VersionEra.BRAVERY),
         VersionEntry(88, "26.2",          "26.2",             VersionEra.BRAVERY, VersionStatus.STABLE),
-        VersionEntry(97, "26.3",          "26.3",             VersionEra.BRAVERY, VersionStatus.LATEST),
-        // Bedrock（1）— 先转 Java 26.3（pack_format 97）再 j2b
+        VersionEntry(97, "26.3",          "26.3",             VersionEra.BRAVERY, VersionStatus.STABLE),
+        VersionEntry(104, "26.4-26.4.1",  "26.4 → 26.4.1",    VersionEra.BRAVERY, VersionStatus.LATEST),
+        // Bedrock（1）— 先转 Java 26.4（pack_format 104）再 j2b
         VersionEntry(1000, "Bedrock Latest", "Bedrock",       VersionEra.BEDROCK, VersionStatus.BETA),
     )
 
@@ -102,7 +104,10 @@ object AppSettings {
     fun entryByFormat(packFormat: Int): VersionEntry? =
         versions.firstOrNull { it.packFormat == packFormat }
 
-    /** 是否本次新增/有已知游戏缺陷的 26.3（pack_format 97）目标。 */
+    /**
+     * 是否有已知游戏缺陷（MC-311807）的目标版本。
+     * 仍只对 26.3（pack_format 97）为 true；2.4.0 新增的 26.4 不触发非阻塞警示。
+     */
     fun hasKnownIssue(packFormat: Int): Boolean = packFormat == 97
 
     /** 是否 Bedrock 目标（转换实验性警示用）。 */

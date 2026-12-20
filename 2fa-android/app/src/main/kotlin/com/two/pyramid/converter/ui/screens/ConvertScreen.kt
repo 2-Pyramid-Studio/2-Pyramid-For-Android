@@ -99,7 +99,7 @@ import java.util.Locale
 // ══ Convert（mapping §4 Convert）══════════════════════════════════════
 //
 // 保留 v2.1 全部业务逻辑：SAF 选包（takePersistableUriPermission）、入队快照、前台服务启动、
-// 通知权限、7 个转换开关（含图层修复）、危险项二次确认、26.3/Bedrock 非阻塞警示、
+// 通知权限、8 个转换开关（含图层修复、内容生成）、危险项二次确认、26.3/Bedrock 非阻塞警示、
 // 真进度（ProgressRepository）、结果面板 skipped/notes。
 //
 // 视觉重做点：版本选择弹窗 / 详情 sheet 全部改用统一 BrandDialog / BrandSheet 壳；
@@ -662,6 +662,14 @@ private fun ConversionOptionsSection(
         onCheckedChange = { enabled ->
             if (enabled) onDangerRequest(DangerKind.DELETE_SHADERS) else SettingsRepository.setDeleteShaders(false)
         },
+    )
+    // generate_content：默认 true（可选内容生成）；关闭只跳过近似贴图生成，
+    // 物品定义与 CIT 迁移各有独立开关，不受影响
+    ConversionSwitchRow(
+        label = Texts.generateContentLabel,
+        hint = Texts.generateContentHint,
+        checked = options.generateContent,
+        onCheckedChange = { SettingsRepository.setGenerateContent(it) },
     )
     // convert_item_definitions：默认 true
     ConversionSwitchRow(
