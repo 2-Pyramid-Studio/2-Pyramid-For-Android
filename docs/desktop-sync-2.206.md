@@ -87,6 +87,24 @@
   + 各自 `.apk.sha256`，共 4 个）。
 - 签名：仓库内公开 debug keystore `tools/ci/debug.keystore`（与 2.3.0 相同）；2.3.x 可直接覆盖升级。
 
+### 4.1 发布结果（2026-12-20）
+
+- **提交**：`701452a`（engine）→ `647ea30`（crate bump）→ `d751568`（Kotlin）→ `149d982`（docs/release）；
+  tag **`Stable-2.4.0`** → `149d982`。
+- **Release**：<https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/releases/tag/Stable-2.4.0>
+  （标题 `2-Pyramid for Android Stable 2.4.0-BUILD24000`，Latest，非草稿/非预发布；4 资产）。
+- **CI**：build run `50594429235` success（6m51s，artifact `app-debug-pure-149d982…` / `app-debug-net-149d982…`）；
+  release run `50594433748` success（7m0s；校验版本 → 双 flavor release → 4 资产 → Release 正文 = news + 两哈希）。
+- **CI 产物**（已下载复核：与同名 `.sha256` 一致、Release 正文含两哈希、权限/签名/版本正确）：
+  - `2-Pyramid-Android-2.4.0-pure.apk`：**11,757,727 B**，SHA-256 `526265d12bc56eb5f23e8144586a2f83eb0738a23692851ff9686be8026023ef`；
+  - `2-Pyramid-Android-2.4.0-net.apk`：**11,807,418 B**，SHA-256 `444bdc02e214ffc93d72034e0b5ca58c02d1152243e2a7bf26f26162629bfa7c`；
+  - 两 APK：`com.two.pyramid.converter` / versionCode 24000 / versionName 2.4.0 / minSdk 31 / targetSdk 37 /
+    arm64-v8a；pure 无 `INTERNET`/`REQUEST_INSTALL_PACKAGES`，net 有；证书 SHA-256 `d1f93969…06ec`。
+- **本地 release 资产**（`_sync/dist/2-Pyramid-Android-2.4.0-{pure,net}.apk`，与 CI 字节略有差异属预期）：
+  pure 11,757,731 B `75157507…964c8`；net 11,807,422 B `14bebfd6…f41f`。
+- **更新器**：2.3.0 net 更新器按 `2-Pyramid-Android-<ver>-net.apk` + Stable 渠道可发现 2.4.0；
+  updater 代码本版未改动。
+
 ## 5. 已知差异 / 后续
 
 1. **默认产物相对 2.3.0 会变化**（26.4 目标、生成器保护作者贴图、内容生成开关、CIT 增强、风弹不再生成）——
