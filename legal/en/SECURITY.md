@@ -9,9 +9,10 @@
 
 | Version line | Support status |
 |---|---|
-| Current line (**2.3.x**, latest Stable tag) | Security fixes prioritized |
+| Current line (**2.5.x**, latest Stable tag) | Security fixes prioritized |
+| Previous line (**2.4.x**) | Security fixes (as needed) |
 | Latest Beta / UnStable | Best effort, no SLA |
-| Older versions (**2.2.x and earlier**) | Upgrade recommended; generally no further patches |
+| Older versions (**2.3.x and earlier**) | Upgrade recommended; generally no further patches |
 
 > Note: since 2.3.0 the `applicationId` is `com.two.pyramid.converter`, a different app from the 2.2.x
 > and earlier `com.twopyramid.twofa`; the old version **cannot be upgraded in place** to 2.3.0 (they can
@@ -45,8 +46,15 @@ disclosure timeline.
   confirmation in the system installer. Download failures/timeouts only show a readable error with retry (no
   background retries). The update source is fixed to the repository's GitHub Releases
   (`api.github.com` / `github.com` / `objects.githubusercontent.com`) and the app never sends user data to it.
-- **Least-privilege file access**: no broad storage permission; input packs and output folders are accessed
-  only through SAF, with the grant scoped to locations you explicitly choose.
+- **Least-privilege file access**: no broad storage permission; the input pack is picked via SAF and output goes
+  **only** to the **fixed output directory** you choose in the onboarding or Settings (SAF tree URI + persisted
+  grant); the grant is scoped to what you selected, and the app never writes into the source-pack directory.
+- **OOBE and legal confirmation (on-device only)**: the first-run onboarding asks you to confirm the legal
+  documents and pick the fixed output directory; onboarding completion, accepted legal version and time are
+  stored only in app-private `SharedPreferences` (`onboarding_completed` / `legal_accepted_version` /
+  `legal_accepted_at`) — never uploaded, no network. The six legal texts ship inside the APK under
+  `assets/legal/` and are read offline; the legal reader is a self-developed Compose renderer — no WebView and
+  no third-party Markdown library.
 - **No root / no system privileges**: the app runs in the ordinary app sandbox and never requests root,
   accessibility, device-admin or similar sensitive permissions.
 - **Input parsing boundaries**: the conversion engine parses arbitrary user-provided zips / PNGs / JSON /
@@ -74,6 +82,10 @@ disclosure timeline.
 - **Not fully validated on physical devices**: builds and differential checks were done on a PC; UImage
   first-launch extraction, SAF input/output and cross-thread JNA progress callbacks still need more device
   coverage. Report anomalies via section 2;
+- **OOBE / SAF / fixed output directory not fully validated on a device**: the 5-step onboarding interaction,
+  system back handling, SAF directory picking and persisted grant/revocation, and fixed-directory writing and
+  failure paths still need on-device testing; the system directory picker may look different across vendor file
+  managers. Report anomalies via section 2;
 - **Debug-keystore signing** (above) means "signature mismatch" cannot be the sole reason to refuse an
   install — overwrite-install convenience takes priority over signature consistency, so always verify the
   checksum;
@@ -88,5 +100,17 @@ disclosure timeline.
 Valid security reports are acknowledged in Release Notes or in this file (anonymity available on request).
 
 ---
+
+**English summary:** Report vulnerabilities privately via GitHub Security Advisories or a `[SECURITY]` issue
+without exploit details; we aim to reply within 7 business days. The **pure** build has no `INTERNET` permission;
+the **net** build adds only an optional, manual-only updater (HTTPS download, locally recomputed `.sha256`,
+system-installer confirmation — no background checks, no auto-install, no skip-verification path). Since 2.5.0
+file access is limited to the picked input file and **one fixed SAF output directory** (no follow-source
+output; never writes into the source-pack directory; an unavailable/revoked directory blocks conversion instead
+of falling back elsewhere). Onboarding and legal-acceptance records stay on-device; the six legal documents
+ship in the APK and are rendered by a self-developed Compose renderer (no WebView, no third-party Markdown
+library). Official APKs use the standard public debug keystore, which does **not** prove origin — integrity
+comes only from the official release page plus the published checksums; build from source for stronger
+guarantees.
 
 **中文版：** [legal/SECURITY.md](../SECURITY.md)

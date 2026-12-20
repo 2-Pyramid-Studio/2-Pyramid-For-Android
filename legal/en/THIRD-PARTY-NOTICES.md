@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-**Effective date:** 2026-11-29
+**Effective date:** 2026-12-20
 
 2-Pyramid for Android includes several third-party open-source components. They are provided under their
 **respective licenses**; this notice is a summary only, and the authoritative texts are the components'
@@ -64,6 +64,14 @@ The updater inside the net build is **not a third-party SDK**: it calls the **pu
 using Android platform APIs (`HttpURLConnection` and `org.json`). It therefore adds **no runtime
 dependencies** — the table above remains the complete list; the pure build omits the component entirely.
 
+### OOBE and legal reader (since 2.5.0)
+
+The onboarding, legal reader and legal-text rendering are **self-developed** (Compose + system SAF + a
+self-developed lightweight Markdown renderer): **no WebView and no third-party Markdown / UI library** are
+used. The six legal texts ship inside the APK under `assets/legal/{zh,en}/` (generated from `legal/` by
+`tools/sync-legal-assets.py`) and are the project's own documents — so this release adds **no runtime
+dependencies** either and the table above remains the complete list.
+
 ## 3. Build-time tools (not shipped in the APK)
 
 - **Android Gradle Plugin 8.11.1 / Gradle 8.13** (Apache-2.0) — build system;
@@ -97,7 +105,10 @@ dependencies** — the table above remains the complete list; the pure build omi
   distribution, contact the maintainer via Issues and we will evaluate removal.
 - The Precision Geometry marks in `brand/` (SVG / PNG) are 2-Pyramid Studio brand assets, provided with the
   repository for build and presentation purposes; trademark usage rules are in [`EULA.md`](./EULA.md)
-  section 4.
+  section 6.
+- **Legal texts**: the APK bundles six legal documents (Chinese / English, under `assets/legal/`) generated from
+  this repository's `legal/` by `tools/sync-legal-assets.py`; they are the project's own texts (MIT) and involve
+  no third-party component.
 
 ## 5. How to obtain full license texts
 

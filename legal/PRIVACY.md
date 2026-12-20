@@ -4,7 +4,9 @@
 **适用产品：** 2-Pyramid for Android（Android 应用，含官方构建的 APK）
 
 2-Pyramid for Android 的设计原则是：**完全本地处理、无账号、无遥测**。从 v2.3.0 起提供两种构建：
-**pure（纯净版）无网络权限、完全不联网**；**net（网络版）仅在用户手动检查更新时联网**。下文分别说明。
+**pure（纯净版）无网络权限、完全不联网**；**net（网络版）仅在用户手动检查更新时联网**。从 v2.5.0 起，
+首次启动（以及法律文本实质修订后）会显示 5 步引导：你须确认已阅读法律文件，并选择一个**固定输出目录**；
+引导与法律确认记录**只保存在本机**，不上传、不联网。下文分别说明。
 
 ---
 
@@ -13,6 +15,7 @@
 转换资源包时，你的文件**不会离开设备**。**pure 构建不声明 `INTERNET` 权限**，Android 系统层面就不允许
 它联网；**net 构建**只在**你手动点击「检查更新」**时访问 GitHub（检查新版本 → HTTPS 下载 APK →
 本地 SHA-256 校验），不上传任何用户数据、没有遥测、没有崩溃自动上报，也不在后台检查更新。
+首次启动引导与法律确认记录只保存在本机，不联网、不上传；转换产物只写入你选定的**固定输出目录**。
 转换产物默认带有一份**不含个人信息**的转换参数记录（`2pyr-gen.json`，见第 2.1 节），可在转换选项里关闭。
 
 ---
@@ -39,21 +42,28 @@
 
 两种构建都**不申请** `READ/WRITE_EXTERNAL_STORAGE`、`MANAGE_EXTERNAL_STORAGE` 等宽泛存储权限。
 
-文件访问一律通过系统 **Storage Access Framework（SAF）**：你主动选择一个输入包文件与一个输出目录，
-系统文件选择器把这两处授权给应用（持久化授权只覆盖你选中的位置）。应用**只**读取你选择的那一个输入
-包、**只**写入你选择的输出目录；没有选择器授权时无法访问其它文件。
+文件访问一律通过系统 **Storage Access Framework（SAF）**：你主动选择一个输入包文件与**一个固定输出
+目录**，系统文件选择器把这两处授权给应用（目录的持久化授权只覆盖你选中的位置）。应用**只**读取你选择
+的那一个输入包、**只**写入你选择的那个固定输出目录；没有选择器授权时无法访问其它文件。
+
+- **固定输出目录（2.5.0 起）**：应用不再提供「跟随源文件」输出模式，**不会**写回源包所在目录，也
+  **不会**修改或删除源包。产物只进入你在引导或「设置 → 转换（CONVERT）→ 固定输出目录」中选定的目录；未设置、授权被撤销、
+  或目录被删除/改名时，应用会阻止转换并提示重新选择，**不会**静默写入其它位置。
+- **SAF 授权与撤销**：目录访问授权由系统文件选择器授予并持久化；你可以在系统设置中撤销授权，或在应用
+  设置里重新选择目录。撤销/失效后应用无法写入该目录，会明确提示重新选择。
 
 ## 2.2 本机存储（全部在应用私有目录内）
 
 | 内容 | 实际位置 | 说明 |
 |---|---|---|
-| 设置（转换开关、输出模式/目录、命名预设、主题、强调色、上次目标版本、开发者模式） | 应用私有 `SharedPreferences` | 仅本机；卸载即删除 |
+| 设置（转换开关、固定输出目录（SAF 树 URI 与持久授权）、命名预设、主题、强调色、上次目标版本、开发者模式） | 应用私有 `SharedPreferences` | 仅本机；卸载即删除 |
+| 首次引导与法律确认记录（`onboarding_completed` / `legal_accepted_version` / `legal_accepted_at`） | 应用私有 `SharedPreferences` | 仅本机；用于决定是否显示引导与法律修订后重新确认；不上传、不联网；卸载即删除 |
 | 转换历史 | 应用私有 `SharedPreferences` | 仅本机；可在历史页清空 |
 | 运行日志 | 应用私有 `filesDir/logs/2_pyramid_<日期>.log` | 日期滚动；release 默认只写 Warn/Error，打开开发者模式后写 Info；可在设置里查看最近日志 |
 | UImage 参照素材 | 应用私有 `filesDir/UImage` | 随 APK 分发的素材，首次启动解压得到（见第 4 节） |
 | 临时文件 | 应用私有 `cacheDir`（含 SAF 输入包的副本 `cacheDir/zips`） | 转换用临时目录；系统清理缓存或卸载时删除 |
 | 更新下载的 APK（仅 net） | 应用私有 `cacheDir/updates/` | 仅在你确认下载更新时写入；校验通过后交由系统安装器；取消/安装完成后可清理，卸载即删除 |
-| 转换输出 | **你通过 SAF 选择的输出目录** | 由你决定位置；应用不额外复制 |
+| 转换输出 | **你选定的固定输出目录**（SAF 目录） | 唯一输出位置；由你决定位置；应用不额外复制，不写回源包目录 |
 
 - Android 的系统备份：应用声明 `android:allowBackup="false"`，**不参与**云备份/设备迁移，
   数据不会被同步到 Google 账号或其他设备。
@@ -61,6 +71,10 @@
   自有目录的转换产物**不受影响**，需要你自行管理。
 - **包名变更（2.3.0）**：新应用的私有数据目录与旧包名 `com.twopyramid.twofa` 完全独立；旧版的设置 /
   历史 / 日志不会被 2.3.0 读取或迁移（两者可共存，卸载其中一个不影响另一个）。
+- **法律全文随 APK 打包**：6 份法律文件（中 / 英）内置在 APK 的 `assets/legal/`，离线读取，不联网、
+  不采集；任何更新只随新版本 APK 分发。
+- **固定输出目录与授权**：目录的 SAF 树 URI 与持久授权保存在本机设置里；撤销授权只影响写入该目录，
+  不影响应用私有数据；应用不会把目录内容上传或复制到其它位置。
 
 日志可能包含**资源包文件名与输出路径**，便于排障。日志只保存在应用私有目录，不会自动发送给任何人；
 如果你把日志内容复制粘贴到公开 Issue，其中的路径/文件名同样会公开——请自行检查后再分享。
@@ -140,6 +154,7 @@ APK 内置 80 张 `UImage` 参照素材（约 0.56 MB），用于「用原版风
 
 - 可随时在应用内清除转换历史 / 重置设置；也可在系统设置中清除缓存；
 - 可卸载应用以删除全部应用私有数据；
+- 可在设置中更换**固定输出目录**，或在系统设置中撤销目录授权；
 - 你通过 SAF 输出的转换产物在你自己的目录里，由你完全掌控；
 - 对隐私有疑问，请在仓库 Issues 提问。
 
@@ -153,12 +168,17 @@ APK 内置 80 张 `UImage` 参照素材（约 0.56 MB），用于「用原版风
 available: **pure** declares **no `INTERNET` permission** and never goes online; **net** only contacts GitHub
 when *you* manually tap "check for updates" (Releases API + HTTPS APK download, verified against the Release
 `.sha256`; no background checks, no telemetry, no upload of your packs, settings, history or logs — GitHub
-sees the usual request metadata such as IP and User-Agent). Files are accessed only through the system
-Storage Access Framework: you pick one input pack and one output folder. Settings, history, logs and
-downloaded update packages live in app-private storage; `allowBackup="false"` keeps them out of cloud backup,
-and uninstalling removes them. Java-target outputs gain a `2pyr-gen.json` parameter record (no personal data,
-ignored by Minecraft, can be disabled). The app ships 80 `UImage` reference assets from the maintainer's
-desktop project — they are neither collected nor uploaded, and no ownership is claimed over the underlying
-Minecraft-derived content.
+sees the usual request metadata such as IP and User-Agent). Since 2.5.0 a 5-step first-run onboarding asks you
+to confirm the legal documents and to pick one **fixed output directory**; the onboarding and legal-acceptance
+records (`onboarding_completed`, `legal_accepted_version`, `legal_accepted_at`) are stored **only on the
+device** — no network, no upload. Files are accessed only through the system Storage Access Framework: you pick
+one input pack and one fixed output directory; output is written **only** there, never into the source pack
+directory, and the app never modifies or deletes your source pack. Legal texts (6 documents, Chinese/English)
+ship inside the APK under `assets/legal/` and are read offline. Settings, history, logs and downloaded update
+packages live in app-private storage; `allowBackup="false"` keeps them out of cloud backup, and uninstalling
+removes them. Java-target outputs gain a `2pyr-gen.json` parameter record (no personal data, ignored by
+Minecraft, can be disabled). The app ships 80 `UImage` reference assets from the maintainer's desktop project —
+they are neither collected nor uploaded, and no ownership is claimed over the underlying Minecraft-derived
+content.
 
 **联系方式：** GitHub Issues — https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/issues

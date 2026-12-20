@@ -21,7 +21,7 @@
 | Android NDK | **27.3.13750724**（与 `2fa-android/gradle.properties` 的 `android.ndkVersion` 一致） |
 | JDK | 17 |
 | Android SDK | `compileSdk = 37` / `targetSdk = 37` / `minSdk = 31`（Android 12+） |
-| Python | 3.8+（仅发布/版本脚本 `tools/set_version.py` 使用，无第三方依赖） |
+| Python | 3.8+（`tools/set_version.py`、`tools/sync-legal-assets.py` 使用，无第三方依赖） |
 | 辅助工具 | `cargo-ndk`、`uniffi-bindgen`（`cargo install uniffi --features=cli --locked`） |
 
 首次构建：
@@ -52,8 +52,12 @@ cd convert-core
 cargo test --lib                  # 285 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
 cargo test --test android_smoke   # 6 passed
 
+# legal 资产与仓库 legal/ 必须一致（2.5.0 起；改 legal/ 后先重跑生成）
+cd ..
+python tools/sync-legal-assets.py --check
+
 # Kotlin / APK（复用现有 .so 与 binding，改 Kotlin 不必重编 Rust）
-cd ../2fa-android
+cd 2fa-android
 SKIP_RUST_BUILD=true ./gradlew :app:compilePureDebugKotlin :app:compileNetDebugKotlin
 SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 ```
@@ -86,6 +90,8 @@ cargo run --release --example convert_cli -- \
 | 队列 / 前台服务 / UniFFI 桥 | `2fa-android/app/src/main/kotlin/com/two/pyramid/converter/{native,service,queue}/` |
 | Compose 页面 / 组件 / 设计令牌 | `.../ui/{screens,components,theme}/` |
 | 设置 / 历史持久化 | `.../settings/`、`.../history/` |
+| OOBE / 法律阅读器 | `.../ui/screens/{OobeScreen,LegalScreen}.kt`、`.../ui/legal/`、`.../ui/components/MarkdownText.kt`（自研，零依赖） |
+| 法律文本（中英） | `legal/*.md`（zh）、`legal/en/*.md` → 资产 `2fa-android/app/src/main/assets/legal/{zh,en}/`（由 `tools/sync-legal-assets.py` 生成） |
 | 品牌矢量源 + 生成器 | `brand/` + `tools/generate-android-brand.mjs` |
 | Rust → `.so` + binding 构建 | `tools/build-rust-android.{bat,ps1,sh}` |
 | 版本 / 发布 | 根 `BUILD`、`tools/set_version.py`、`.github/workflows/` |
@@ -112,7 +118,8 @@ cargo run --release --example convert_cli -- \
 - 后台转换在 `service/ZipQueueService`（前台服务类型固定 `dataSync`）；进度只经
   `ProgressRepository` 流向 UI，**回调线程不是 UI 线程，禁止直接操作 Compose 状态**；
 - 转换选项在入队时快照进 `QueueItem.options`，之后改设置不影响已排队任务；
-- 用户文件一律经 SAF（`DocumentFile`）访问，不申请宽泛存储权限；
+- 用户文件一律经 SAF（`DocumentFile`）访问，不申请宽泛存储权限；**输出只写入固定输出目录**（没有
+  「跟随源文件」输出模式），不写回源包目录；
 - **Kotlin 源码/注释同样禁止 `/*` 序列**（KDoc 嵌套注释会报 `Unclosed comment`）。
 
 ### 资源与品牌
@@ -121,12 +128,31 @@ cargo run --release --example convert_cli -- \
   `node tools/generate-android-brand.mjs` 生成（幂等、带自检），**不要手改生成物**；
 - 更新品牌素材时连 `brand/*.svg` 一起改，并重跑生成器确认输出无 diff。
 
+### OOBE、法律资产与固定输出目录
+
+- **法律文本是唯一源**：`legal/*.md`（中文）与 `legal/en/*.md`（English）为源；App 内资产
+  `2fa-android/app/src/main/assets/legal/{zh,en}/` 由 `python tools/sync-legal-assets.py` 生成并提交。
+  改 `legal/` 后必须重跑生成器；**不要手改资产**；提交前跑 `--check`（漂移 / 缺失 / 多余会 exit 1；
+  比较时 CRLF 归一化，写入为 LF）。
+- 法律文本（EULA / PRIVACY / DISCLAIMER）有**实质修订**时：更新生效日期；同步
+  `SettingsRepository.LEGAL_REVISION`（当前 `2026-12-20`），让 OOBE 重新要求确认；纯错别字不强制。
+- **OOBE**：5 步（欢迎 / 使用须知与法律确认 / 固定输出目录 / 偏好 / 完成）；法律确认必须显式勾选；
+  接受记录仅存本机（`onboarding_completed` / `legal_accepted_version` / `legal_accepted_at`）；引导可
+  回放，回放不重置设置 / 历史 / 接受记录。
+- **固定输出目录（2.5.0 起唯一输出模式）**：所有产物只写入用户选定的单一 SAF 目录（持久授权）；
+  **不再有「跟随源文件」/ 输出到源包目录**；未设置或授权失效时阻止转换并提示重选；服务端不得静默回退
+  其它位置。源包只读取、不修改、不删除。
+- **零新增运行时依赖**：法律阅读器为自研 Compose Markdown 渲染，**不使用 WebView，也不引入第三方
+  Markdown 库**；不申请宽泛存储权限。若确需新依赖，先开 Issue 并同步 `THIRD-PARTY-NOTICES.md`。
+
 ### 版本号与构建号
 
 - 版本号在 `2fa-android/app/build.gradle.kts` 的 `versionName`；构建号在仓库根 `BUILD`；
+- 当前版本线：**2.5.0 / BUILD 25000**（引擎仍与桌面 2.206.0 同源，引擎行为不变）；
 - **构建只读不写**：不要为构建号 `+1`，也没有 `version.properties`（该机制已删除）；
 - 发布前：`python tools/set_version.py --set <ver> [--build <n>]`，
-  再 `python tools/set_version.py --check --version Stable-<ver>`；
+  再 `python tools/set_version.py --check --version Stable-<ver>`；并跑
+  `python tools/sync-legal-assets.py --check` 与 `node tools/generate-android-brand.mjs --check`；
 - 发版说明放 `docs/news-<版本>.md`，Release 正文直接用它。
 
 ## 6. Pull Request
@@ -154,6 +180,7 @@ docs: sync legal documents with Android distribution facts
 
 - 应用版本与 BUILD（设置 → 关于）；
 - Android 版本与设备型号；
+- 是否已完成首次引导、固定输出目录是否可用（设置 → 转换（CONVERT）→ 固定输出目录）；
 - 源包版本 / 目标版本（Java `pack_format` 或 Bedrock）；
 - 转换选项（八个开关与命名模板）的勾选情况；
 - 复现步骤与期望结果；设置 → 开发者模式里可查看最近日志（可复制）。
@@ -182,8 +209,14 @@ docs: sync legal documents with Android distribution facts
 **English summary:** Discuss large changes in an issue first. The Rust core must stay UI-framework-free
 (no Tauri/Windows deps) and path access goes through `runtime::*_dir()`. Keep generated artifacts
 (`.so`, UniFFI bindings, `target/`, `app/build/`) out of git. Never write `/*` inside Rust doc comments or
-Kotlin comments — it breaks the generated UniFFI binding. Run `cargo test --lib`, `cargo test --test
-android_smoke`, and `SKIP_RUST_BUILD=true ./gradlew :app:compilePureDebugKotlin :app:compileNetDebugKotlin`
-before opening a PR; use clear
-English imperative conventional-commit messages. Contributions are MIT-licensed to the public; do not commit
-unauthorized Minecraft assets or personal data. Version bumps are explicit: `python tools/set_version.py`.
+Kotlin comments — it breaks the generated UniFFI binding. Legal texts are sourced from `legal/*.md` and
+`legal/en/*.md`; regenerate and commit the in-app copies under `assets/legal/{zh,en}/` with
+`python tools/sync-legal-assets.py`, never edit those copies by hand, and run `--check` before opening a PR.
+Since 2.5.0 the only output mode is the user's fixed SAF directory (no follow-source output; never write into
+the source pack directory); OOBE and legal-acceptance state stay on-device and the legal reader is a
+zero-dependency Compose renderer (no WebView, no third-party Markdown library). Run `cargo test --lib`,
+`cargo test --test android_smoke`, `python tools/sync-legal-assets.py --check`, and
+`SKIP_RUST_BUILD=true ./gradlew :app:compilePureDebugKotlin :app:compileNetDebugKotlin` before opening a PR;
+use clear English imperative conventional-commit messages. Contributions are MIT-licensed to the public; do not
+commit unauthorized Minecraft assets or personal data. Version bumps are explicit:
+`python tools/set_version.py`.

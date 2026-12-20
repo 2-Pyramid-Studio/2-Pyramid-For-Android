@@ -1,6 +1,6 @@
 # 第三方组件声明 / Third-Party Notices
 
-**生效日期：** 2026-11-29
+**生效日期：** 2026-12-20
 
 2-Pyramid for Android 包含若干第三方开源组件。这些组件按其**各自许可证**提供；本声明仅作汇总，
 完整文本以各组件仓库 / `Cargo.lock` / `gradle/libs.versions.toml` 为准。
@@ -61,6 +61,13 @@ net 构建内置的更新器**不是第三方 SDK**：它只直接调用 **GitHu
 平台自带的 `HttpURLConnection` 与 `org.json` 实现。因此**没有新增任何运行时依赖**，上表仍是完整清单；
 pure 构建不包含该组件。
 
+### OOBE 与法律阅读器（2.5.0 起）
+
+OOBE 引导、法律阅读器与法律文本渲染均为**自研**实现（Compose + 系统 SAF + 自研轻量 Markdown 渲染）：
+**不使用 WebView，也不引入第三方 Markdown / UI 库**。6 份法律文本随 APK 打包（`assets/legal/{zh,en}/`，
+由仓库 `legal/` 经 `tools/sync-legal-assets.py` 生成），属本项目自身文本；因此本版**同样没有新增任何
+运行时依赖**，上表仍是完整清单。
+
 ## 3. 构建期工具（不随 APK 分发）
 
 - **Android Gradle Plugin 8.11.1 / Gradle 8.13**（Apache-2.0）—— 构建；
@@ -87,7 +94,9 @@ pure 构建不包含该组件。
   本项目**不主张**著作权，仅作转换参照。若权利人认为分发方式不妥，请通过 Issues 联系维护者，我们会
   评估移除。
 - `brand/` 目录中的 Precision Geometry 标识（SVG / PNG）为 2-Pyramid Studio 的品牌资产，
-  随仓库提供以便构建与展示；商标使用规则见 [`EULA.md`](./EULA.md) 第 4 节。
+  随仓库提供以便构建与展示；商标使用规则见 [`EULA.md`](./EULA.md) 第 6 节。
+- **法律文本**：APK 内置 6 份法律文件（中 / 英，`assets/legal/`），来自本仓库 `legal/`（由
+  `tools/sync-legal-assets.py` 生成），属本项目自身文本（MIT）；不涉及第三方组件。
 
 ## 5. 如何获取完整许可证文本
 
@@ -114,4 +123,7 @@ over the underlying Minecraft-derived content. The reference table `legacy-defau
 pack-relative paths and canonical-JSON SHA-256 digests; its generator lives in the desktop repository and is
 not part of the Android app. The net build's updater is not a third-party SDK: it calls the public GitHub
 Releases REST API directly with platform APIs (`HttpURLConnection` / `org.json`), adding no runtime
-dependencies; the pure build omits it entirely.
+dependencies; the pure build omits it entirely. The 2.5.0 OOBE and legal reader are self-developed as well:
+the six legal texts ship inside the APK under `assets/legal/{zh,en}/` (generated from `legal/` by
+`tools/sync-legal-assets.py`) and are rendered by a self-developed lightweight Markdown renderer — **no
+WebView, no third-party Markdown or UI library** — so this release adds no runtime dependencies either.

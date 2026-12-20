@@ -5,7 +5,10 @@
 
 2-Pyramid for Android is designed around one principle: **fully local processing, no account, no telemetry**.
 Since v2.3.0 there are two builds: **pure** has **no network permission and never goes online**; **net** only
-goes online when *you* manually check for updates. This document explains what is and is not collected.
+goes online when *you* manually check for updates. Since v2.5.0 the first launch (and any substantive legal
+revision) shows a 5-step onboarding: you confirm the legal documents and pick one **fixed output directory**;
+the onboarding and legal-acceptance records are **stored only on this device** — never uploaded, no network.
+This document explains what is and is not collected.
 
 ---
 
@@ -15,7 +18,9 @@ When converting resource packs, your files **never leave the device**. The **pur
 the `INTERNET` permission**, so at the OS level it cannot access the network. The **net** build contacts
 GitHub only when **you manually tap "check for updates"** (version check → HTTPS APK download → local SHA-256
 verification); it never uploads user data, has no telemetry and no automatic crash reporting, and performs no
-background update checks. Both builds' Java-target output contains a **no-personal-data** conversion parameter
+background update checks. Onboarding and legal-acceptance records stay on this device only (no network, no
+upload), and conversion output is written only to your **fixed output directory**. Both builds' Java-target
+output contains a **no-personal-data** conversion parameter
 record (`2pyr-gen.json`, section 2.1) that can be disabled in the conversion options.
 
 ---
@@ -45,21 +50,32 @@ Neither build requests broad storage permissions such as `READ/WRITE_EXTERNAL_ST
 `MANAGE_EXTERNAL_STORAGE`.
 
 File access goes exclusively through the Android **Storage Access Framework (SAF)**: you pick one input pack
-file and one output folder, and the system picker grants the app access to exactly those locations (the
-persisted grant covers only what you selected). The app reads **only** the pack you chose and writes **only**
-to the output folder you chose; without that grant it cannot touch other files.
+file and **one fixed output directory**, and the system picker grants the app access to exactly those locations
+(the persisted grant covers only what you selected). The app reads **only** the pack you chose and writes
+**only** to that fixed output directory; without that grant it cannot touch other files.
+
+- **Fixed output directory (since 2.5.0)**: there is no "follow source file" output mode any more; the app
+  **never** writes into the source-pack directory and **never** modifies or deletes your source pack. Output
+  goes only to the directory you picked in the onboarding or in "Settings → Convert (CONVERT) → Fixed output
+  directory". If none is
+  set, if the grant is revoked, or the directory is deleted/renamed, the app blocks conversion and asks you to
+  re-select — it **never** silently writes elsewhere.
+- **SAF grant and revocation**: directory access is granted by the system file picker and persisted; you can
+  revoke it in system settings or re-pick a directory in the app. After revocation/removal the app cannot write
+  to that directory and explicitly asks for a new choice.
 
 ## 2.2 On-device storage (all inside app-private directories)
 
 | Content | Actual location | Notes |
 |---|---|---|
-| Settings (conversion toggles, output mode/folder, naming preset, theme, accent color, last target version, developer mode) | App-private `SharedPreferences` | Local only; removed on uninstall |
+| Settings (conversion toggles, fixed output directory (SAF tree URI + persisted grant), naming preset, theme, accent color, last target version, developer mode) | App-private `SharedPreferences` | Local only; removed on uninstall |
+| Onboarding and legal-acceptance records (`onboarding_completed` / `legal_accepted_version` / `legal_accepted_at`) | App-private `SharedPreferences` | Local only; decides whether onboarding / re-confirmation is shown; never uploaded or networked; removed on uninstall |
 | Conversion history | App-private `SharedPreferences` | Local only; clearable from the History screen |
 | Runtime logs | App-private `filesDir/logs/2_pyramid_<date>.log` | Date-rolled; release builds log Warn/Error only, Info after enabling developer mode; recent logs viewable in Settings |
 | `UImage` reference assets | App-private `filesDir/UImage` | Shipped inside the APK, extracted on first launch (section 4) |
 | Temporary files | App-private `cacheDir` (including SAF input copies under `cacheDir/zips`) | Conversion scratch space; removed when the OS clears the cache or the app is uninstalled |
 | Downloaded update APK (net only) | App-private `cacheDir/updates/` | Written only when you confirm an update download; handed to the system installer after verification; cleaned up on cancel/after install, removed on uninstall |
-| Conversion output | **The output folder you choose via SAF** | Its location is up to you; the app keeps no additional copy |
+| Conversion output | **The fixed output directory you choose via SAF** | The only output location; its location is up to you; the app keeps no additional copy and never writes into the source-pack directory |
 
 - Android system backup: the app declares `android:allowBackup="false"`, so it is **excluded from** cloud
   backup / device transfer; data is never synced to a Google account or another device.
@@ -68,6 +84,11 @@ to the output folder you chose; without that grant it cannot touch other files.
 - **Package rename (2.3.0)**: the new app's private data directory is fully independent of the old package
   `com.twopyramid.twofa`; the old version's settings / history / logs are neither read nor migrated by 2.3.0
   (both can coexist; uninstalling one does not affect the other).
+- **Legal texts ship inside the APK**: the six legal documents (Chinese / English) are bundled under
+  `assets/legal/` and read offline — no network, no collection; updates are distributed only with a new APK.
+- **Fixed output directory and grants**: the directory's SAF tree URI and persisted grant live in on-device
+  settings; revoking the grant only affects writing to that directory, not app-private data; the app never
+  uploads or copies directory contents elsewhere.
 
 Logs may contain **pack file names and output paths** to aid debugging. Logs stay in app-private storage and
 are never sent automatically. If you copy log text into a public issue, those paths/names become public
@@ -161,13 +182,15 @@ children (in fact it collects no personal information at all).
 
 - Clear conversion history / reset settings in the app at any time; clear the app cache in system settings;
 - Uninstall the app to delete all app-private data;
+- Change the **fixed output directory** in Settings, or revoke its grant in system settings;
 - Conversion output written through SAF lives in your own folder and is fully under your control;
 - Privacy questions: open an issue in the repository.
 
 ## 8. Changes
 
 Policy updates change the effective date above and are announced in the repository. Significant changes are
-highlighted in Release Notes and `CHANGELOG.md`.
+highlighted in Release Notes and `CHANGELOG.md`; substantive legal revisions trigger a renewed confirmation in
+the first-run onboarding (see `EULA.md` section 1).
 
 ---
 

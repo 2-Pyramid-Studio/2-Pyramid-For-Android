@@ -1,6 +1,6 @@
 # 免责声明 / Disclaimer
 
-**生效日期：** 2026-11-29
+**生效日期：** 2026-12-20
 **适用产品：** 2-Pyramid for Android（Android 应用，含官方构建的 APK）
 
 请在使用前仔细阅读本声明。以下内容供你了解使用风险；接受与否不影响你依 MIT 许可证取得的权利。
@@ -25,6 +25,9 @@
 - **OptiFine CIT 转换默认关闭**：曾有用户报告 1.20.1 → 1.21.9–1.21.10 转换后弓 / 钻石剑出现紫黑格。
   离线 codec 复核修复了确定的格式错误，但**未在实机渲染验证**；默认不生成 CIT 定义，需要时请在转换
   选项里显式打开，并先在游戏内验证。
+- **固定输出目录（2.5.0 起）**：转换产物**只**写入你在引导或设置中选定的固定目录，**不会写回源包所在
+  目录**；应用不会修改或删除源包。若输出目录空间不足、被删除/改名、或系统撤销了目录授权，转换会失败并
+  保留失败原因（不会静默写到别处）。请在转换前确认目录可用且有足够空间。
 
 **请在重要资源包上先备份原件，再在测试环境验证。** 因使用本软件导致的文件损坏、数据丢失、游戏存档
 异常或其它损失，作者概不负责。
@@ -55,6 +58,9 @@
   `com.twopyramid.twofa` 是**两个不同应用**：旧版**不能覆盖升级**（两者可共存）；干净切换需先卸载
   旧版，旧版设置与转换历史**不会迁移**；2.3.0 的 pure / net 之间覆盖安装保留设置与历史。若签名与
   已安装的同包名版本不一致（例如你自行构建过），可能必须先卸载。
+- **首次启动引导与法律确认（2.5.0 起）**：首次安装、升级到 2.5.0+、或法律文本实质修订后，应用会显示
+  5 步引导，要求你勾选确认已阅读《最终用户须知》《隐私说明》与本声明，并选择固定输出目录。不同意时你
+  可以退出或卸载应用、无法继续使用；该确认**不构成 MIT 之外的许可条件**，不影响你依 MIT 取得权利。
 
 ## 5. 开源组件
 
@@ -85,7 +91,12 @@
 back up your packs and verify in a test environment. 2-Pyramid for Android is an unofficial third-party tool,
 not affiliated with or endorsed by Mojang/Microsoft. It is sideloaded from GitHub Releases in two builds:
 **pure** (fully offline, no network permission) and **net** (optional, manual-only updater: HTTPS download
-verified against the Release `.sha256` and confirmed in the system installer; no automatic installs). Official
+verified against the Release `.sha256` and confirmed in the system installer; no automatic installs). Since
+2.5.0 the first launch (and any substantive legal revision) shows a 5-step onboarding that requires an explicit
+confirm-read of the EULA, privacy policy and this disclaimer; declining means you cannot continue (your MIT
+rights are unaffected), and all output goes only to the fixed SAF directory you choose — never into the source
+pack directory, and failures (no space, revoked permission, missing directory) are reported instead of being
+silently redirected. Official
 APKs are signed with the project's debug keystore — that signature does not prove authenticity; verify the
 published `.sha256` and download only from this repository. Bundled `UImage` reference assets belong to their
 respective rights holders; this project claims no ownership and will review removal requests.

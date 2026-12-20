@@ -9,9 +9,10 @@
 
 | 版本线 | 支持状态 |
 |---|---|
-| 当前版本线（**2.3.x**，最新正式版 Stable tag） | 安全修复优先 |
+| 当前版本线（**2.5.x**，最新正式版 Stable tag） | 安全修复优先 |
+| 上一版本线（**2.4.x**） | 安全修复（如有需要） |
 | 最新 Beta / UnStable | 尽力修复，不保证 SLA |
-| 更早版本（**2.2.x 及以前**） | 建议升级；一般不再单独出补丁 |
+| 更早版本（**2.3.x 及以前**） | 建议升级；一般不再单独出补丁 |
 
 > 注意：2.3.0 起 `applicationId` 改为 `com.two.pyramid.converter`，与 2.2.x 及更早的
 > `com.twopyramid.twofa` 是两个不同应用，**旧版不能覆盖升级到 2.3.0**（可共存；干净切换需卸载旧版）。
@@ -40,8 +41,12 @@
 - **更新完整性**：更新包完整性 = **HTTPS** + Release `.sha256` 本地重算 + 系统安装器用户确认；
   APK 下载失败/超时只显示可读错误并可重试，不做后台重试。更新源固定为仓库当前 GitHub Releases 地址
   （`api.github.com` / `github.com` / `objects.githubusercontent.com`），应用不向更新源发送用户数据。
-- **最小文件权限**：不申请宽泛存储权限；只通过 SAF 访问你主动选择的输入包与输出目录，
-  授权范围由系统限制在你选中的位置。
+- **最小文件权限**：不申请宽泛存储权限；输入包通过 SAF 选择，输出**只**写入你在引导或设置中选定的
+  **固定输出目录**（SAF 树 URI + 持久授权）；授权范围由系统限制在你选中的位置，应用不会写回源包目录。
+- **OOBE 与法律确认（仅本机）**：首次启动引导要求确认法律文件并选择固定输出目录；是否完成引导、接受的
+  法律版本与时间只保存在应用私有 `SharedPreferences`（`onboarding_completed` / `legal_accepted_version`
+  / `legal_accepted_at`），不上传、不联网。6 份法律全文随 APK 打包在 `assets/legal/`，离线读取；法律
+  阅读器为自研 Compose 渲染，不使用 WebView，也不引入第三方 Markdown 库。
 - **无 root / 无系统级权限**：应用以普通应用沙箱运行，不请求 root、无障碍、设备管理等敏感权限。
 - **输入解析边界**：转换引擎解析任意用户提供的 zip / PNG / JSON / 文本；对 Zip Slip、解压炸弹、
   条目数与解压体积设有上限校验（源自桌面 2.206.0 引擎）。异常输入一般表现为转换失败而非执行包内代码。
@@ -63,6 +68,9 @@
   较慢或失败，属资源限制而非安全问题；
 - **未在真机全量验证**：构建与差分验证在 PC 完成，UImage 首次解压、SAF 输入/输出、JNA 跨线程进度
   回调等路径仍需要更多真机确认；发现异常请按第 2 节报告；
+- **OOBE / SAF / 固定输出目录未真机全量验证**：5 步引导交互、系统返回、SAF 目录选择与持久授权/撤销、
+  固定输出目录写入与失败路径仍需真机实测；不同厂商文件管理器对目录选择器的呈现可能不同；发现异常请按
+  第 2 节报告；
 - **debug keystore 签名**（见上）意味着「签名不符」不能作为拒绝安装的唯一理由——覆盖安装体验优先于
   签名一致性，请务必核对哈希；
 - **更新流程未真机全量验证**：net 的 API 检查、HTTPS 下载、SHA-256 校验、系统安装器确认与「安装未知
@@ -80,7 +88,12 @@ without exploit details. We aim to reply within 7 business days. The **pure** bu
 permission (no network capability at all); the **net** build adds only an optional, manually triggered updater
 (GitHub Releases check, HTTPS download, locally recomputed `.sha256` verification, system-installer user
 confirmation — no background checks, no automatic installs, no skip-verification path). Neither build requests
-broad storage permissions (SAF only). Releases ship two APKs (`-pure` / `-net`), each with a same-named
+broad storage permissions (SAF only): since 2.5.0 file access is limited to the input file you pick and **one
+fixed SAF output directory** (no follow-source output; the app never writes to, modifies or deletes the source
+pack directory, and an unavailable/revoked directory blocks conversion instead of falling back elsewhere).
+The onboarding and legal-acceptance records are stored on-device only (no network); the six legal documents
+ship inside the APK and are rendered by a self-developed Compose renderer (no WebView, no third-party Markdown
+library). Releases ship two APKs (`-pure` / `-net`), each with a same-named
 `.sha256`; official APKs are signed with the standard public debug keystore, which does **not** prove origin —
 integrity comes only from the official release page plus the published checksums, so build from source if you
 need stronger guarantees.
