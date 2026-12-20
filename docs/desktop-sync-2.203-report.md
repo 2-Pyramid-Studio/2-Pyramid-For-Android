@@ -650,7 +650,7 @@ A-ROM 的 `BlobStore` 是 `Vec<Arc<Vec<u8>>>`，`MixedRunOptions.blob_limit = No
 | 入口与调度 | `src-tauri/src/native_run.rs`、`task_registry.rs`、`pack/version_converter.rs`、`arom/engine/scheduler.rs`、`arom/engine/conversion_maps.rs` |
 | 新能力 | `natives/architect/item_definitions.rs` + `item-definitions.json`、`natives/surgeon/cit_item_definitions.rs`、`gen_metadata.rs` |
 | 前端 | `src/data/minecraftVersions.ts`、`src/components/ConversionPage.vue`、`src/locales/zh-CN.json`（conversion.*）、`src/composables/useTheme.ts` |
-| 设计/边界文档 | `docs/compose/spec/astray-summary.md`、`item-model-definitions-1.21.4.md`、`perf-verification.md`、`docs-review-2.201.0.md` |
+| 设计/边界文档 | 桌面 `docs/`（2.203.0 时位于 `compose/spec/`）：`astray-summary.md`、`item-model-definitions-1.21.4.md`、`perf-verification.md`、`docs-review-2.201.0.md` |
 | CHANGELOG | `CHANGELOG.md`（2.2.0 → [Unreleased]） |
 | 参考二进制 | `src-tauri/target/debug/2-pyramid.exe`（2.203.0，2026-10-24 构建） |
 | 真实测试包 | `tools/TapL 16x.zip`（3,725 条目，format 1） |

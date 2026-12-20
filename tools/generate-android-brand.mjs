@@ -7,7 +7,7 @@
 //   node tools/generate-android-brand.mjs --check  只校验，不写盘（CI / 验收用）
 //
 // 唯一矢量源: brand/*.svg（从桌面仓库 2pyr-desktop/code/brand/ 只读复制）。
-// 单色几何四原则与尺寸分档见 brand/README.md；尺寸分档（不要跨档乱用）:
+// 单色几何四原则与尺寸分档见 docs/brand.md；尺寸分档（不要跨档乱用）:
 //   512 画布 mark（stroke 12/9）        >= 64dp  -> brand_mark / brand_mark_white
 //   430 视口 favicon（stroke 20/16）    <= 48dp  -> brand_favicon / brand_favicon_white
 //   430 视口 micro（stroke 30/24）      16-24dp  -> brand_micro
@@ -39,7 +39,7 @@ const SVG_FILES = {
   micro: '2-pyramid-micro.svg',
 };
 
-// ── 尺寸契约（与 mapping §2 / brand/README.md 一致） ──
+// ── 尺寸契约（与 mapping §2 / docs/brand.md 一致） ──
 const MARK_DP = 64; // mark 档: ≥64dp 场景（512 画布）
 const FAVICON_DP = 32; // favicon 档: ≤48dp 场景（430 视口）
 const MICRO_DP = 24; // micro 档: 16-24dp 场景（430 视口）

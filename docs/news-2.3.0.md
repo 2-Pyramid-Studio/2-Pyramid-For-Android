@@ -101,4 +101,4 @@ behaviour unchanged from 2.2.0.
 
 ---
 
-完整变更记录见 [CHANGELOG.md](../../../CHANGELOG.md) · 隐私与安全见 [legal/PRIVACY.md](../../../legal/PRIVACY.md) 与 [legal/SECURITY.md](../../../legal/SECURITY.md)
+完整变更记录见 [CHANGELOG.md](../CHANGELOG.md) · 隐私与安全见 [legal/PRIVACY.md](../legal/PRIVACY.md) 与 [legal/SECURITY.md](../legal/SECURITY.md)

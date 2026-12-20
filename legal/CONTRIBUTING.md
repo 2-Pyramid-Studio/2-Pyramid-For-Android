@@ -3,7 +3,7 @@
 感谢你对 **2-Pyramid for Android** 的兴趣！欢迎 Issue 与 Pull Request。
 
 本仓库是桌面版 [2-Pyramid](https://github.com/2-Pyramid-Studio/2-Pyramid) 的 Android 原生移植：
-转换内核（`convert-core/`，Rust）与桌面 2.204.0 同源，Android 侧是 Kotlin + Jetpack Compose。
+转换内核（`convert-core/`，Rust）与桌面 2.206.0 同源，Android 侧是 Kotlin + Jetpack Compose。
 
 ---
 
@@ -49,7 +49,7 @@ cd 2fa-android
 ```bash
 # Rust（host，Windows / Linux / macOS 均可）
 cd convert-core
-cargo test --lib                  # 261 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
+cargo test --lib                  # 285 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
 cargo test --test android_smoke   # 6 passed
 
 # Kotlin / APK（复用现有 .so 与 binding，改 Kotlin 不必重编 Rust）
@@ -63,7 +63,7 @@ SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 很难排查的 JNA 符号错误出现。加 flavor 后 `assembleDebug` / `assembleRelease` 不再存在，必须带
 flavor 名。更新组件代码只能放在 `app/src/net/` 源集（`app/src/pure/` 只保留同签名空实现）。
 
-**可选：与桌面 2.204.0 的产物差分**（改动转换行为时强烈建议）：
+**可选：与桌面 2.206.0 的产物差分**（改动转换行为时强烈建议）：
 
 ```bash
 cd convert-core
@@ -94,7 +94,7 @@ cargo run --release --example convert_cli -- \
 
 ### Rust（convert-core）
 
-- 与桌面 2.204.0 **同源**：改引擎时优先对齐桌面同路径文件做目录级 diff，不要凭感觉重写；
+- 与桌面 2.206.0 **同源**：改引擎时优先对齐桌面同路径文件做目录级 diff，不要凭感觉重写；
 - 完全独立于 UI 框架：**不允许**引入 Tauri / Windows 依赖（`grep -ri tauri convert-core/src` 必须为空）；
 - 路径一律走 `runtime::*_dir()`（Android 没有标准 HOME），不要硬编码 `dirs` 系统目录；
 - 新代码避免在非测试路径新增 `unwrap()` / `expect()`；
@@ -127,7 +127,7 @@ cargo run --release --example convert_cli -- \
 - **构建只读不写**：不要为构建号 `+1`，也没有 `version.properties`（该机制已删除）；
 - 发布前：`python tools/set_version.py --set <ver> [--build <n>]`，
   再 `python tools/set_version.py --check --version Stable-<ver>`；
-- 发版说明放 `docs/compose/releases/news-<版本>.md`，Release 正文直接用它。
+- 发版说明放 `docs/news-<版本>.md`，Release 正文直接用它。
 
 ## 6. Pull Request
 
@@ -155,7 +155,7 @@ docs: sync legal documents with Android distribution facts
 - 应用版本与 BUILD（设置 → 关于）；
 - Android 版本与设备型号；
 - 源包版本 / 目标版本（Java `pack_format` 或 Bedrock）；
-- 转换选项（七个开关与命名模板）的勾选情况；
+- 转换选项（八个开关与命名模板）的勾选情况；
 - 复现步骤与期望结果；设置 → 开发者模式里可查看最近日志（可复制）。
 
 转换类问题若能提供**可公开的小样例包**，修复会快很多。

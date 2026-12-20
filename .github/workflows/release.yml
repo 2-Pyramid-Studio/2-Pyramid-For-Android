@@ -100,11 +100,11 @@ jobs:
             exit 1
           fi
 
-          news="docs/compose/releases/news-${version}.md"
+          news="docs/news-${version}.md"
           if [[ ! -f "$news" ]]; then
             echo "::error::找不到 $news"
-            echo "发布前需要先在 docs/compose/releases/ 下写好这一版的说明。现有文件："
-            ls -1 docs/compose/releases 2>/dev/null || true
+            echo "发布前需要先在 docs/ 下写好这一版的说明（docs/news-<版本>.md）。现有文件："
+            ls -1 docs/news-*.md 2>/dev/null || true
             exit 1
           fi
 

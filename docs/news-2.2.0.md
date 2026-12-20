@@ -94,4 +94,4 @@ debug keystore, not a distribution key.
 
 ---
 
-完整变更记录见 [CHANGELOG.md](../../../CHANGELOG.md)
+完整变更记录见 [CHANGELOG.md](../CHANGELOG.md)

@@ -6,7 +6,7 @@
 **respective licenses**; this notice is a summary only, and the authoritative texts are the components'
 repositories / `Cargo.lock` / `gradle/libs.versions.toml`.
 
-The main program's license is in [`LICENSE`](../LICENSE) (MIT © 2025–2026 2-Pyramid Studio). Where a
+The main program's license is in [`LICENSE`](../../LICENSE) (MIT © 2025–2026 2-Pyramid Studio). Where a
 third-party license conflicts with MIT, **that component** is governed by its own license; the main program
 remains MIT.
 
@@ -34,7 +34,7 @@ remains MIT.
 | [once_cell](https://github.com/matklad/once_cell) | 1.21.4 | MIT OR Apache-2.0 | Static initialization |
 | [UniFFI](https://github.com/mozilla/uniffi-rs) (uniffi / uniffi_core etc.) | 0.32.0 | **MPL-2.0** | Rust ↔ Kotlin bridge (facade, scaffolding) |
 
-> The authoritative list is [`convert-core/Cargo.lock`](../convert-core/Cargo.lock) (including all transitive
+> The authoritative list is [`convert-core/Cargo.lock`](../../convert-core/Cargo.lock) (including all transitive
 > dependencies). UniFFI is MPL-2.0; its source is publicly available at
 > [mozilla/uniffi-rs](https://github.com/mozilla/uniffi-rs). This project has not modified UniFFI sources.
 
@@ -52,7 +52,7 @@ remains MIT.
 | [AndroidX DocumentFile](https://developer.android.com/jetpack/androidx/releases/documentfile) | 1.0.1 | Apache-2.0 | SAF file access |
 | [JNA](https://github.com/java-native-access/jna) | 5.14.0 | **LGPL-2.1-or-later OR Apache-2.0** | Native bridge used by the generated UniFFI binding |
 
-> The authoritative list is [`2fa-android/gradle/libs.versions.toml`](../2fa-android/gradle/libs.versions.toml).
+> The authoritative list is [`2fa-android/gradle/libs.versions.toml`](../../2fa-android/gradle/libs.versions.toml).
 > JNA is dual-licensed; this project uses it under the **Apache-2.0** option and ships the Android native
 > library `libjnidispatch.so` extracted from the `jna-platform` AAR. For LGPL terms / relinking information,
 > see the JNA upstream repository.

@@ -174,7 +174,7 @@
 ## 8. 追加：按主仓库规范更新 UI 与 GitHub 仓库（2026-11-14）
 
 > 用户要求「按主仓库规范更新 UI，并准备好提交 GitHub；GitHub 也按主仓库存在的规范来」。
-> 主仓库仍是 2.203.0（HEAD `3dd0e45`），因此视觉/流程基准就是它的 `brand/`、`docs/compose/spec/`、
+> 主仓库仍是 2.203.0（HEAD `3dd0e45`），因此视觉/流程基准就是它的 `brand/`、设计文档（2.203.0 时在 `compose/spec/` 子目录，2.206.0 起已扁平化到桌面 `docs/`）、
 > `legal/`、`.github/`、`BUILD`/`CHANGELOG`/`set_version.py`/release workflow 体系。
 
 ### 8.1 UI（Precision Geometry + 设计语言）
@@ -202,7 +202,7 @@
 ### 8.2 GitHub 仓库规范
 
 - 新增 `BUILD`（21000）/ `CHANGELOG.md` / `legal/`（中英各 6 份）/ `.github/CONTRIBUTING.md` /
-  `.github/SECURITY.md` / `docs/compose/releases/news-2.1.0.md` / `tools/set_version.py`；
+  `.github/SECURITY.md` / `docs/news-2.1.0.md` / `tools/set_version.py`；
   `README` 改为桌面风格（brand `<picture>`、徽章、双语、BUILD/CHANGELOG/legal 链接）。
 - **版本机制**：`versionCode` 读 `BUILD`（构建只读），删除 `version.properties` 自动 +1；
   `set_version.py --check` 校验 tag 渠道前缀/versionName/BUILD/README 徽章/news（发布前显式 `--set`）。

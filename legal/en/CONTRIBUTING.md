@@ -3,7 +3,7 @@
 Thanks for your interest in **2-Pyramid for Android**! Issues and pull requests are welcome.
 
 This repository is the Android-native port of the desktop [2-Pyramid](https://github.com/2-Pyramid-Studio/2-Pyramid):
-the conversion core (`convert-core/`, Rust) is shared with desktop 2.204.0, and the Android side is Kotlin +
+the conversion core (`convert-core/`, Rust) is shared with desktop 2.206.0, and the Android side is Kotlin +
 Jetpack Compose.
 
 ---
@@ -50,7 +50,7 @@ cd 2fa-android
 ```bash
 # Rust (host; Windows / Linux / macOS)
 cd convert-core
-cargo test --lib                  # 261 passed / 6 ignored (real-pack E2E needs AROM_REAL_PACK)
+cargo test --lib                  # 285 passed / 6 ignored (real-pack E2E needs AROM_REAL_PACK)
 cargo test --test android_smoke   # 6 passed
 
 # Kotlin / APK (reuse the existing .so and binding; no Rust rebuild needed for Kotlin-only changes)
@@ -65,7 +65,7 @@ surfaces as inscrutable JNA symbol errors. With flavors in place `assembleDebug`
 exist — always pass the flavor name. Updater code must live only in the `app/src/net/` source set
 (`app/src/pure/` keeps a same-signature no-op implementation).
 
-**Optional: differential check against desktop 2.204.0** (strongly recommended when conversion behaviour
+**Optional: differential check against desktop 2.206.0** (strongly recommended when conversion behaviour
 changes):
 
 ```bash
@@ -98,7 +98,7 @@ cargo run --release --example convert_cli -- \
 
 ### Rust (convert-core)
 
-- Keep the core **in sync with desktop 2.204.0**: prefer directory-level diffs against the desktop tree over
+- Keep the core **in sync with desktop 2.206.0**: prefer directory-level diffs against the desktop tree over
   ad-hoc rewrites;
 - Stay UI-framework free: **no Tauri / Windows dependencies** (`grep -ri tauri convert-core/src` must be empty);
 - Access paths through `runtime::*_dir()` (Android has no standard HOME); do not hardcode `dirs` system paths;
@@ -138,7 +138,7 @@ cargo run --release --example convert_cli -- \
   was removed);
 - Before a release: `python tools/set_version.py --set <ver> [--build <n>]`, then
   `python tools/set_version.py --check --version Stable-<ver>`;
-- Release notes live in `docs/compose/releases/news-<version>.md` and are used verbatim as the Release body.
+- Release notes live in `docs/news-<version>.md` and are used verbatim as the Release body.
 
 ## 6. Pull requests
 
@@ -168,7 +168,7 @@ Please include:
 - App version and BUILD (Settings → About);
 - Android version and device model;
 - Source / target version (Java `pack_format` or Bedrock);
-- The conversion options (seven toggles + naming template) you used;
+- The conversion options (eight toggles + naming template) you used;
 - Reproduction steps and expected result; recent logs are available in Settings → Developer mode (copyable).
 
 A **small, publicly shareable sample pack** makes conversion bugs much faster to fix.

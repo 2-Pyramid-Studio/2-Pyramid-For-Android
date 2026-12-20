@@ -1,6 +1,70 @@
 ## [Unreleased]
 
-> 2.3.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+> 2.4.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+
+## [2.4.0] - 2026-12-20（BUILD 24000）
+
+> 本次主题：**Java 26.4–26.4.1 + 可选内容生成 + 生成器保护作者贴图 + CIT 增强**。转换内核同步到桌面
+> **2.206.0**（2.204.0 → 2.206.0）：新增合并目标 **`26.4-26.4.1`**（`pack_format` 104，Android 共
+> **28** 个目标）；转换页新增第 **8** 个开关「内容生成（可选）」（`generate_content`，默认开；
+> `2pyr-gen.json` 记录**七个**转换开关）；近似内容生成器不再覆盖作者已有目标贴图；物品定义 / CIT 迁移
+> 改为静态补入（不再只依赖版本边）；CIT 支持 `damage=` 条件与弩多状态贴图（默认仍关）；风弹贴图不再
+> 生成。项目文档同时扁平化到 `docs/`（发版说明改 `docs/news-<版本>.md`）。
+>
+> **本版无破坏性变更**：包名（`com.two.pyramid.converter`）、仓库
+> （`2-Pyramid-Studio/2-Pyramid-For-Android`）、签名与更新器行为（仅 net、仅手动）均与 2.3.0 相同；
+> **2.3.x 可直接覆盖升级到 2.4.0**。本版是普通 `Stable-` 更新（不是强制更新）。
+
+### Added
+
+- **Java 26.4–26.4.1 目标（`pack_format` 104）**：26.4 / 26.4.1 合并为一个目标（`26.3` 从「最新」改为
+  「稳定」）；`pack.mcmeta` 写 `min_format: [104,0]` / `max_format: [104,0]`；转换图新增 `97 ↔ 104`；
+  Bedrock 中间态 97 → **104**；26.4 着色器表更新（`blit_depth`→`blit_depth_bounds`、`screenquad`→
+  `screentriangle` 等；旧目标表不变）；Android 目标共 **28 个**（27 Java + Bedrock）。
+  - 参考数据 `legacy-defaults.json` 重新生成：28 个官方客户端 jar / 24 个目标档位，`target_missing[104]`
+    为 799 models / 96 blockstates；`hasKnownIssue` 仍只针对 26.3（26.4 不警示）。
+- **可选内容生成（第 8 个开关，`generate_content`）**：转换页「内容生成（可选）」（默认**开**，位于
+  「彻底删除 shaders」与「物品定义升级」之间）。关闭后计划阶段过滤 Architect 的 `generate_*` 内容生成器；
+  物品定义 / CIT 迁移各有独立开关、不受影响；设置持久化；`2pyr-gen.json` 的 `options` 新增第 7 项
+  `generate_content`（共七个开关：图层修复、着色器适配、彻底删除 shaders、物品定义升级、OptiFine CIT
+  转换、彻底删除 CIT、内容生成）。
+- **CIT 伤害条件**：`damage=0` / `damage=0-10` 等绝对值 / 绝对区间转为 1.21.5+ 的
+  `condition(component, predicate=minecraft:damage)`；百分比、`damageMask`、断档列表仍跳过并记录。
+- **CIT 弩多状态贴图**：按原版弩链重建 `crossbow_standby` / `pulling_0..2` / `arrow` / `firework`，
+  区分 1.21.4 与 1.21.7+ 结构；55 / 63 两档继续跳过；**CIT 转换默认仍关闭**。
+- **包分析器支持 `min_format` / `max_format`**（引擎层；Android 无分析页，不暴露 UI）。
+
+### Changed
+
+- **转换内核从桌面 2.204.0 → 2.206.0**：同步 `arom/` / `natives/` / `pack/` / `bedrock_convert/` /
+  `gen_metadata.rs` 等；Android 适配层（进度埋点、`ConversionOutcome`、Bedrock 源报 1000）保留。
+  **默认产物相对 2.3.0 会变化**：26.4 目标、生成器保护、内容生成开关、CIT 增强（桌面 2.206.0 预期行为）；
+  26.4 霜冻系新增内容暂无近似贴图任务（缺的由目标版本原版资源补齐）。
+- **风弹贴图不再生成**：`generate_tricky_trials_breeze` 不再生成 `item/wind_charge.png` 与
+  `entity/projectiles/wind_charge.png`；反向任务不再删除这两路径；`wind_charged` 图标照旧。
+- **文档扁平化（对齐桌面 2.206.0）**：发版说明从旧的 `compose/releases/` 子目录移到 `docs/`，
+  命名为 `docs/news-<版本>.md`（2.1.0–2.3.0 已迁移）；`brand/README.md` → `docs/brand.md`（内部链接改为
+  `../brand/...`）；新增 `docs/README.md` 索引；`tools/set_version.py` 的发版说明目录改为 `docs/`；
+  README / CHANGELOG / legal / `.github/CONTRIBUTING.md` / 桌面设计文档引用同步（桌面设计文档改引
+  `docs/design-style.md`、`docs/motion-design.md`、`docs/dialog-spec.md`）。
+- **版本 / 构建号推进**：`2.3.0` / BUILD `23000` → `2.4.0` / BUILD `24000`
+  （`tools/set_version.py --set` 同步 `BUILD`、`versionName`、README 徽章）。
+- **README / legal 事实更新**：README（中英）目标 28 / 开关 8 / `2pyr-gen` 七项 / 引擎 2.206.0 / 新能力与
+  限制 / 文档树；legal EULA、PRIVACY 的 `2pyr-gen` 开关由六→七个（含内容生成），CONTRIBUTING 七→八个、
+  引擎 2.206.0、发版说明路径；SECURITY 引擎版本。
+- **验证**：`cargo test --lib` **285 passed / 0 failed / 6 ignored**（2.3.0 为 261；发布前由 Lead 复核）；
+  `cargo test --test android_smoke` **6 passed**；host 差分（2.206.0 oracle）与 APK 构建/体积/哈希由
+  Lead / verify-release 记录在 `docs/desktop-sync-2.206.md`。
+
+### Fixed
+
+- **生成器不再覆盖作者已有贴图**：Architect 近似生成器改为逐目标检查；已有目标图片与 `.mcmeta` 一起
+  跳过并计入 `skipped`，缺失目标继续生成（覆盖熔炉、船、锻造台、鱼桶、弩、药箭、雪桶、铜/下界合金、
+  木板、滞留药水、潜影盒界面；`generate_boat` 额外保护已有船变体与 `spruce_boat.png`）。
+- **目标内容迁移不再只依赖版本边**：`generate_item_definitions` / `generate_cit_item_definitions` 由
+  源/目标版本 + 用户开关静态补入计划；源包已越过 `42→46` / `46→55` 但仍有旧 overrides / CIT 时也会
+  处理（无输入则快速跳过）；关闭开关或「彻底删除 CIT」保持原行为。
+- **包分析器**：遇到 1.21.9+ 的 `min_format` / `max_format` 不再显示格式未知（引擎层修复）。
 
 ## [2.3.0] - 2026-11-29（BUILD 23000）
 
@@ -53,7 +117,7 @@
   - 校验通过后通过 `FileProvider` 交给 **Android 系统安装器**，由用户确认安装；未授予
     「安装未知应用」时用 `canRequestPackageInstalls()` 检测并引导到 `ACTION_MANAGE_UNKNOWN_APP_SOURCES`；
   - 全部 suspend + `Dispatchers.IO`，JSON 解析用 Android 自带 `org.json`，**不新增运行时依赖**。
-- **发版说明**：[`docs/compose/releases/news-2.3.0.md`](docs/compose/releases/news-2.3.0.md)（Release 正文）。
+- **发版说明**：[`docs/news-2.3.0.md`](docs/news-2.3.0.md)（Release 正文）。
 
 ### Changed
 
@@ -112,7 +176,7 @@
 - **参考数据合规披露**：`legal/THIRD-PARTY-NOTICES.md` 与英文版补「参考数据（从官方客户端重新生成）」
   段：Android 只提交路径 + 规范化 JSON 的 SHA-256、不含官方资源、生成器在桌面主仓库、客户端 jar 缓存
   不随 APK 分发；Mojang 资源权利不变。
-- **发版说明**：[`docs/compose/releases/news-2.2.0.md`](docs/compose/releases/news-2.2.0.md)（Release 正文）。
+- **发版说明**：[`docs/news-2.2.0.md`](docs/news-2.2.0.md)（Release 正文）。
 
 ### Changed
 
@@ -194,7 +258,7 @@
   README 的 `<picture>` 按 GitHub 深浅主题自动切换。
 - **仓库规范文件**：`BUILD`（构建号）、`CHANGELOG.md`、`legal/`（中英各 6 份：CONTRIBUTING /
   DISCLAIMER / EULA / PRIVACY / SECURITY / THIRD-PARTY-NOTICES）、`.github/CONTRIBUTING.md`、
-  `.github/SECURITY.md`、`docs/compose/releases/news-<版本>.md`、`tools/set_version.py`。
+  `.github/SECURITY.md`、`docs/news-<版本>.md`、`tools/set_version.py`。
 - **渠道化发布流程**：release workflow 改为 tag 前缀触发（`Stable-*` / `Safe-*` / `Beta-*` /
   `UnStable-*`），校验版本一致性、产出 APK + 同名 `.sha256`，Release 标题
   `2-Pyramid for Android {Stable|Beta} <版本>-BUILD<构建号>`，Beta/UnStable 标 prerelease、
@@ -234,7 +298,7 @@
   删除 `version.properties` 自动 +1 —— 此前同一版本在 CI 与本地构建会得到不同编号，
   无法回答「这个 APK 对应哪次构建」。要推进编号用 `tools/set_version.py --build N`，与版本号一样是
   显式动作；版本号一致性由 `tools/set_version.py --check` 统一校验（build.gradle / README 徽章 /
-  `docs/compose/releases/news-<版本>.md` / tag）。
+  `docs/news-<版本>.md` / tag）。
 - **发版流程改为显式 tag 动作**：版本号、BUILD、CHANGELOG、发版说明四者就绪后打渠道 tag；release
   workflow 不再回写任何版本文件，也不再依赖 auto release notes（正文固定使用 news 文件 +
   本次 CI 构建产物的 SHA-256）。
@@ -282,10 +346,12 @@
 
 ## 发布说明
 
-- 2.3.0 发版说明（Release 正文）：[`docs/compose/releases/news-2.3.0.md`](docs/compose/releases/news-2.3.0.md)
-- 2.2.0 发版说明：[`docs/compose/releases/news-2.2.0.md`](docs/compose/releases/news-2.2.0.md)
+- 2.4.0 发版说明（Release 正文）：[`docs/news-2.4.0.md`](docs/news-2.4.0.md)
+- 与桌面 2.206.0 的同步记录：`docs/desktop-sync-2.206.md`（2.4.0 同步的基准、清单、验证证据与已知差异）
+- 2.3.0 发版说明：[`docs/news-2.3.0.md`](docs/news-2.3.0.md)
+- 2.2.0 发版说明：[`docs/news-2.2.0.md`](docs/news-2.2.0.md)
 - 与桌面 2.204.0 的同步记录：`docs/desktop-sync-2.204.md`（2.2.0 同步的基准、清单、验证证据与已知差异）
-- 2.1.0 发版说明：[`docs/compose/releases/news-2.1.0.md`](docs/compose/releases/news-2.1.0.md)
+- 2.1.0 发版说明：[`docs/news-2.1.0.md`](docs/news-2.1.0.md)
 - 与桌面 2.203.0 的同步记录（基准、清单、验证证据、已知差异）：
   [`docs/desktop-sync-2.203.md`](docs/desktop-sync-2.203.md)、
   [`docs/desktop-sync-2.203-report.md`](docs/desktop-sync-2.203-report.md)

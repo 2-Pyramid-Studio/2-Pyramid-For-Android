@@ -1,6 +1,6 @@
 # Security Policy
 
-**Effective date:** 2026-11-29
+**Effective date:** 2026-12-20
 **Applies to:** the 2-Pyramid for Android app and APKs from official release channels.
 
 ---
@@ -51,7 +51,7 @@ disclosure timeline.
   accessibility, device-admin or similar sensitive permissions.
 - **Input parsing boundaries**: the conversion engine parses arbitrary user-provided zips / PNGs / JSON /
   text, with bounds on Zip Slip, decompression bombs, entry counts and extracted sizes (inherited from the
-  desktop 2.204.0 engine). Malformed input normally results in a failed conversion rather than executing
+  desktop 2.206.0 engine). Malformed input normally results in a failed conversion rather than executing
   pack content.
 - **No untrusted binaries executed**: shaders are text/JSON rewritten as GLSL source; nothing is compiled or
   executed on the GPU from untrusted binaries. The app loads no external code or plugins.

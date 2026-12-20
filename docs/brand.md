@@ -1,12 +1,12 @@
 # 2-Pyramid 品牌资产（Precision Geometry / Android 版）
 
-本目录是 Android 仓库（2-Pyramid For Android）的**唯一矢量源**：Android 应用内 drawable、
+文档位于 `docs/brand.md`；矢量源是 [`brand/`](../brand/) 目录，也是 Android 仓库（2-Pyramid For Android）的**唯一矢量源**：Android 应用内 drawable、
 启动器图标（adaptive icon / monochrome）与 Android 12 Splash 图标**全部由本目录 SVG 生成**，
 不要手改生成物。
 
 来源：桌面主仓库 `2pyr-desktop/code/brand/`（只读参考，HEAD `3dd0e45`，2.203.0）。
 维护者 2026-10-24 采纳《2-Pyramid 品牌视觉方向提案》的 **Precision Geometry（精密几何）** 方向；
-评审记录见桌面仓库 `brand/review-2026-10-24.md`（本目录不复制提案 PDF / 评审记录，只保留落地所需资产）。
+评审记录见桌面仓库 `brand/review-2026-10-24.md`（本仓库不复制提案 PDF / 评审记录，只保留落地所需资产）。
 
 ## 方向摘要：四原则
 
@@ -20,15 +20,15 @@
 
 | 文件 | 画布 / 线宽 | 用途 |
 |---|---|---|
-| [2-pyramid-mark.svg](./2-pyramid-mark.svg) | 512 / 12·9 | **主标识**。≥64dp 的界面、关于页、大尺寸展示 |
-| [2-pyramid-mark-on-dark.svg](./2-pyramid-mark-on-dark.svg) | 512 / 12·9 | 主标识**白色版**。深色底 / 深色弹窗 |
-| [2-pyramid-favicon.svg](./2-pyramid-favicon.svg) | 430 视口（40 40 430 430）/ 20·16 | **小尺寸加粗版**。≤48dp：小图标位、启动器前景 |
-| [2-pyramid-favicon-white.svg](./2-pyramid-favicon-white.svg) | 430 视口 / 20·16 | 加粗版白色版，深色底上的小尺寸 |
-| [2-pyramid-micro.svg](./2-pyramid-micro.svg) | 430 视口 / 30·24 | **16–24dp 光学变体**（线宽再加粗，避免亚像素发灰）；32dp 以上用 favicon 版 |
-| [2-pyramid-horizontal.svg](./2-pyramid-horizontal.svg) | 960×240 / mark 0.42 缩放 | 横向组合（mark + “2-Pyramid” + 描述语，文字已转曲）；文档封面 / README 页脚等横版位 |
-| [2-pyramid-horizontal-white.svg](./2-pyramid-horizontal-white.svg) | 960×240 | 横向组合白色版，深色背景用 |
-| [logo-256.png](./logo-256.png) | 256×256 透明底 | README `<picture>` 亮色版（**生成物副本**，见下） |
-| [logo-256-white.png](./logo-256-white.png) | 256×256 透明底 | README `<picture>` 深色版（白色线条 + 透明底） |
+| [2-pyramid-mark.svg](../brand/2-pyramid-mark.svg) | 512 / 12·9 | **主标识**。≥64dp 的界面、关于页、大尺寸展示 |
+| [2-pyramid-mark-on-dark.svg](../brand/2-pyramid-mark-on-dark.svg) | 512 / 12·9 | 主标识**白色版**。深色底 / 深色弹窗 |
+| [2-pyramid-favicon.svg](../brand/2-pyramid-favicon.svg) | 430 视口（40 40 430 430）/ 20·16 | **小尺寸加粗版**。≤48dp：小图标位、启动器前景 |
+| [2-pyramid-favicon-white.svg](../brand/2-pyramid-favicon-white.svg) | 430 视口 / 20·16 | 加粗版白色版，深色底上的小尺寸 |
+| [2-pyramid-micro.svg](../brand/2-pyramid-micro.svg) | 430 视口 / 30·24 | **16–24dp 光学变体**（线宽再加粗，避免亚像素发灰）；32dp 以上用 favicon 版 |
+| [2-pyramid-horizontal.svg](../brand/2-pyramid-horizontal.svg) | 960×240 / mark 0.42 缩放 | 横向组合（mark + “2-Pyramid” + 描述语，文字已转曲）；文档封面 / README 页脚等横版位 |
+| [2-pyramid-horizontal-white.svg](../brand/2-pyramid-horizontal-white.svg) | 960×240 | 横向组合白色版，深色背景用 |
+| [logo-256.png](../brand/logo-256.png) | 256×256 透明底 | README `<picture>` 亮色版（**生成物副本**，见下） |
+| [logo-256-white.png](../brand/logo-256-white.png) | 256×256 透明底 | README `<picture>` 深色版（白色线条 + 透明底） |
 
 尺寸分档（**重要，不要跨档乱用**）：
 
@@ -80,7 +80,7 @@ node tools/generate-android-brand.mjs --check
   **连续运行两次输出逐字节相同**（第二次运行会显示「未变化」）。
 - 内置自检：11 个生成文件存在、每个 vector 的 path 数（2 条：外三角 + 内斜线）、`pathData`
   与 SVG 的 `d` 逐字一致、viewport 正确、adaptive icon 的 background/foreground/monochrome 接线正确。
-- 生成物提交进仓库，便于 review 与构建；但**永远以本目录 SVG 为准**。
+- 生成物提交进仓库，便于 review 与构建；但**永远以 `brand/` 的 SVG 为准**。
 
 ## PNG 来源（README `<picture>` 用）
 
@@ -95,7 +95,7 @@ node tools/generate-android-brand.mjs --check
 
 ## 落地规则
 
-1. **改品牌 = 改 SVG + 重跑脚本**：本目录 SVG 与桌面 `2pyr-desktop/code/brand/` 保持同源；
+1. **改品牌 = 改 SVG + 重跑脚本**：`brand/` 的 SVG 与桌面 `2pyr-desktop/code/brand/` 保持同源；
    Android 侧只在下游生成器里做尺寸分档换算（见 `tools/generate-android-brand.mjs` 顶部注释）。
 2. **不要手改 `res/drawable/brand_*` / `ic_launcher_*` / `res/drawable-night/brand_splash.xml`**，
    重跑生成器会覆盖。
@@ -104,4 +104,4 @@ node tools/generate-android-brand.mjs --check
 4. **深色用白色版**；单色图标用 alpha mask；不要为每个主题存一份无必要的位图。
 5. **小尺寸验收**：16 / 24 / 32 / 48 / 128 / 256 px 在浅底与深底上都必须可辨认；改动 SVG 后重跑生成器，
    并检查启动器图标（adaptive icon 圆形/方形遮罩）与 Splash 在日/夜两套下的观感。
-6. 桌面仓库全程只读参考；Android 侧新增资产只走本目录 + 生成器。
+6. 桌面仓库全程只读参考；Android 侧新增资产只走 `brand/` + 生成器。

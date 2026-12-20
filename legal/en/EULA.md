@@ -1,6 +1,6 @@
 # 2-Pyramid for Android End User Agreement
 
-**Effective date:** 2026-11-29
+**Effective date:** 2026-12-20
 **Applies to:** individuals or organizations obtaining and using the 2-Pyramid for Android APK.
 
 ---
@@ -8,7 +8,7 @@
 ## 0. Relationship to the open-source license (read this first)
 
 The project's **source code and official build artifacts (the APK)** are provided under the **MIT License**;
-see [`LICENSE`](../LICENSE).
+see [`LICENSE`](../../LICENSE).
 
 - Under MIT you already have the rights to use, copy, modify, merge, publish, redistribute, sublicense and
   sell copies. **This agreement does not revoke or reduce those rights**, nor does it impose restrictions
@@ -44,9 +44,9 @@ parameters of that conversion. This behaviour:
 - is **on by default** and can be disabled in the conversion options (persisted with your settings); when
   disabled the file is not produced;
 - **records**: generator name and version, build number (BUILD), generation time (UTC, RFC 3339, second
-  precision), source and target `pack_format`, target version label (when reliably available), and the six
-  conversion switches used (layer fix, shader adaptation, delete shaders, item definitions, OptiFine CIT
-  conversion, delete CIT). It also contains a **neutral note** telling recipients that the file was generated
+  precision), source and target `pack_format`, target version label (when reliably available), and the seven
+  conversion switches used (layer fix, shader adaptation, delete shaders, content generation, item definitions,
+  OptiFine CIT conversion, delete CIT). It also contains a **neutral note** telling recipients that the file was generated
   by 2-Pyramid, that Minecraft does not read it, and that it can be disabled in the conversion options;
 - **contains no personal information**: no file paths, usernames, device names, hardware IDs, UUIDs, IP
   addresses or network information — it describes conversion parameters only;

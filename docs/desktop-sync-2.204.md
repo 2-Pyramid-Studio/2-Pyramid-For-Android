@@ -2,7 +2,7 @@
 
 > 本文件记录本次「桌面 2.204.0 → Android」增量同步的基准、内容、验证证据、边界与发布结果。
 > 执行前差异分析与方案见 `_sync/desktop-sync-2.204-report.md`（本地资产，不入库）；
-> 引擎移植细节见 `convert-core/PORT-NOTES.md` §11；发版说明见 `docs/compose/releases/news-2.2.0.md`。
+> 引擎移植细节见 `convert-core/PORT-NOTES.md` §11；发版说明见 `docs/news-2.2.0.md`。
 
 ## 1. 基准
 
@@ -79,7 +79,7 @@
 
 - 发布动作：commit → push `main` → tag **`Stable-2.2.0`** → release workflow 构建并创建 GitHub Release
   （标题 `2-Pyramid for Android Stable 2.2.0-BUILD22000`，资产 `2-Pyramid-Android-2.2.0.apk` +
-  `.apk.sha256`，正文 = `docs/compose/releases/news-2.2.0.md` + CI 实际 SHA-256）。
+  `.apk.sha256`，正文 = `docs/news-2.2.0.md` + CI 实际 SHA-256）。
 - 签名：仓库内公开 debug keystore `tools/ci/debug.keystore`（与 2.1.0 Release 同一把，跨版本可覆盖安装）。
 - 本地/发布资产：`_sync/dist/2-Pyramid-Android-2.2.0.apk` + `.apk.sha256`
   （本地 sha256 `812cb568…45e3`，sha256sum 格式；CI 发布时由 workflow 重新构建并追加真实哈希）。
@@ -109,4 +109,4 @@
 4. 新行为仍无真机游戏内验证（仅 host 差分 + 单测）；沿用既有「未实机验证」声明；
 5. Android 仓库自身当时仍在 `realLivedInCorner`；**2.3.0（2026-11-29）已迁移到
    `2-Pyramid-Studio/2-Pyramid-For-Android`**（GitHub transfer 保留 Releases；旧 URL 由 GitHub 重定向），
-   同时包名迁移到 `com.two.pyramid.converter`（详见 `docs/compose/releases/news-2.3.0.md`）。
+   同时包名迁移到 `com.two.pyramid.converter`（详见 `docs/news-2.3.0.md`）。

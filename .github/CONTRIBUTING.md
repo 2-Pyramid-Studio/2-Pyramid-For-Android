@@ -9,7 +9,7 @@
 ```bash
 # ── Rust（host 编译，Windows/Linux/macOS 均可）──────────────────────
 cd convert-core
-cargo test --lib                 # 261 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
+cargo test --lib                 # 285 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
 cargo test --test android_smoke  # 6 passed：facade 端到端（15→55 / gen-metadata / delete_shaders / 15→97 / 15→1000 / InputNotFound）
 cargo build --release --examples # host 差分 runner（可选）
 
@@ -40,7 +40,7 @@ bash tools/build-rust-android.sh arm64-v8a      # Linux / macOS / CI
 > 写目录通配请用 `items/<name>.json` 这种形式。改完 binding 必须跑一次
 > `:app:compilePureDebugKotlin :app:compileNetDebugKotlin`。
 
-### 可选：与桌面 2.204.0 的产物差分
+### 可选：与桌面 2.206.0 的产物差分
 
 改动转换行为时，用 host 差分 runner 与桌面版 CLI 比对产物（条目集合 + 逐条目 SHA-256 + 压缩方法 +
 `pack.mcmeta` 语义；忽略时间戳/顺序）：
@@ -52,14 +52,15 @@ cargo run --release --example convert_cli -- \
 # 对照桌面 CLI：2-pyramid.exe --convert <zip> --to 55 --out <dir>
 ```
 
-`_sync/` 下的 fixtures / reference 是本地验证资产（不入版本控制），生成方式见 `docs/desktop-sync-2.203.md`。
+`_sync/` 下的 fixtures / reference 是本地验证资产（不入版本控制），生成方式见
+[`docs/README.md`](../docs/README.md) 与对应同步记录（当前为 `docs/desktop-sync-2.206.md`）。
 
 ## 版本号 / BUILD / 发版
 
 - 版本号：`2fa-android/app/build.gradle.kts` 的 `versionName`；构建号：仓库根 `BUILD`（**构建只读不写**）。
 - 自检：`python tools/set_version.py --check`（本地 Windows 用 `python`，CI 用 `python3`）。
   打 tag 前跑 `python tools/set_version.py --check --version Stable-<ver>`。
-- 发布是显式动作：改 `BUILD` / 写 `CHANGELOG.md` 与 `docs/compose/releases/news-<ver>.md` →
+- 发布是显式动作：改 `BUILD` / 写 `CHANGELOG.md` 与 `docs/news-<ver>.md` →
   打渠道 tag（`Stable-*` / `Safe-*` / `Beta-*` / `UnStable-*`）→ `.github/workflows/release.yml` 构建
   `assemblePureRelease` + `assembleNetRelease`，为两个 APK 各自产出 `.sha256` 并发布（每版 4 个资产）。
 - **不要**手动改 `version.properties` 或为构建号 `+1` —— 该机制已删除。
@@ -78,16 +79,17 @@ cargo run --release --example convert_cli -- \
 | Compose 页面 / 组件 / 设计令牌 | `.../ui/{screens,components,theme}/` |
 | 更新组件（仅 net flavor） | `2fa-android/app/src/net/kotlin/.../updater/`（`src/pure/` 只放同签名空实现） |
 | 设置 / 历史持久化 | `.../settings/`、`.../history/` |
-| 品牌矢量源 + 生成器 | `brand/` + `tools/generate-android-brand.mjs` |
+| 品牌矢量源 + 生成器 | `brand/` + `tools/generate-android-brand.mjs`（说明：[`docs/brand.md`](../docs/brand.md)） |
+| 文档 / 发版说明 / 同步记录 | `docs/`（索引 [`docs/README.md`](../docs/README.md)；发版说明 `docs/news-<版本>.md`） |
 | Rust → `.so` + Kotlin binding 构建 | `tools/build-rust-android.{bat,ps1,sh}` |
 | 版本 / 发布 | 根 `BUILD`、`tools/set_version.py`、`.github/workflows/` |
 
 2.3.0 起 `applicationId` / `namespace` / Kotlin package 为 `com.two.pyramid.converter`
-（旧 `com.twopyramid.twofa` 是另一个应用，不能覆盖升级）；net 更新器的仓库常量指向
-`2-Pyramid-Studio/2-Pyramid-For-Android`。
+（旧 `com.twopyramid.twofa` 是另一个应用，不能覆盖升级；2.4.0 与 2.3.x 同包名，可直接覆盖升级）；
+net 更新器的仓库常量指向 `2-Pyramid-Studio/2-Pyramid-For-Android`。
 
 **不要**提交生成物：`convert-core/target/`、`jniLibs/`、`2fa-android/app/src/main/kotlin/com/two/pyramid/converter/uniffi/uniffi/`、
-`2fa-android/app/build/`、`*.apk`。转换器行为以桌面 2.204.0 为准；改引擎时优先对齐桌面同路径文件做目录级 diff，
+`2fa-android/app/build/`、`*.apk`。转换器行为以桌面 2.206.0 为准；改引擎时优先对齐桌面同路径文件做目录级 diff，
 不要凭感觉重写。
 
 ## 提交信息

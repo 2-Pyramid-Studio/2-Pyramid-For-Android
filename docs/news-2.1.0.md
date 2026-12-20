@@ -129,4 +129,4 @@ Bedrock conversion is experimental; OptiFine CIT conversion is off by default; r
 
 ---
 
-完整变更记录见 [CHANGELOG.md](../../../CHANGELOG.md) · 法律与隐私见 [legal/EULA.md](../../../legal/EULA.md) 与 [legal/PRIVACY.md](../../../legal/PRIVACY.md)
+完整变更记录见 [CHANGELOG.md](../CHANGELOG.md) · 法律与隐私见 [legal/EULA.md](../legal/EULA.md) 与 [legal/PRIVACY.md](../legal/PRIVACY.md)

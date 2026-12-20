@@ -6,7 +6,7 @@
   * 版本号   2fa-android/app/build.gradle.kts 的 `versionName`（semver MAJOR.MINOR.PATCH）
   * 构建号   仓库根 `BUILD`（整数；gradle 的 versionCode 直接读它，构建只读不写）
   * 徽章     README.md 顶部的 shields 徽章 `badge/version-X.Y.Z`
-  * 发版说明 docs/compose/releases/news-<version>.md
+  * 发版说明 docs/news-<version>.md（2.4.0 起；与桌面主仓库一样扁平放在 docs/ 下）
   * tag      渠道前缀 `Stable-` / `Safe-` / `Beta-` / `UnStable-`，前缀必须能剥离
 
 用法：
@@ -39,7 +39,7 @@ from typing import List, Optional, Tuple
 GRADLE_REL = Path("2fa-android") / "app" / "build.gradle.kts"
 README_REL = Path("README.md")
 BUILD_REL = Path("BUILD")
-NEWS_DIR_REL = Path("docs") / "compose" / "releases"
+NEWS_DIR_REL = Path("docs")  # 发版说明：docs/news-<version>.md（2.4.0 起扁平化；旧路径（`compose/releases` 子目录）已迁移）
 
 # ── 解析规则 ──────────────────────────────────────────────────────────────
 # 渠道前缀按长度降序排列：`UnStable-` 必须先于 `Stable-` 匹配，否则会切错。
@@ -313,7 +313,7 @@ def check_repo(root: Path, tag_value: Optional[str], tag_from_cli: bool = False)
                 else:
                     report.ok("README 徽章", f"version-{badge_version}")
 
-    # 6) 发版说明 docs/compose/releases/news-<version>.md
+    # 6) 发版说明 docs/news-<version>.md
     news_version = tag_version or version_name
     if news_version is None:
         report.skip("news 文件", "版本号未确定，无法检查发版说明")

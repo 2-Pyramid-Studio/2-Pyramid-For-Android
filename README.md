@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-2.3.0-14171A?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-2.4.0-14171A?style=flat-square">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Android%2012%2B-3DDC84?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=flat-square">
@@ -28,22 +28,26 @@
 ## 中文
 
 **2-Pyramid for Android** 是桌面版 [2-Pyramid](https://github.com/2-Pyramid-Studio/2-Pyramid) 的
-Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（约 3 万行 Rust），**v2.2.0** 已同步到
-桌面 **2.204.0**；剥离 Tauri shell 后通过 UniFFI 桥到 Kotlin / Jetpack Compose；界面按
+Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（约 3 万行 Rust），**v2.4.0** 已同步到
+桌面 **2.206.0**；剥离 Tauri shell 后通过 UniFFI 桥到 Kotlin / Jetpack Compose；界面按
 **Precision Geometry** 设计语言重做（暖纸墨令牌、无投影发丝线、统一弹窗壳、可选强调色）。
 **v2.3.0** 起每次发布提供 **pure（纯净版）** 与 **net（网络版）** 两个 APK：前者完全离线，
 后者带**可选、仅手动**的更新组件（见「两种构建」）。**自 v2.3.0 起包名为 `com.two.pyramid.converter`**
 （旧版 `com.twopyramid.twofa` 是不同应用、不能覆盖升级）；Android 仓库已迁移到 `2-Pyramid-Studio`。
+文档已扁平化到 [`docs/`](./docs/README.md)（发版说明 `docs/news-<版本>.md`、品牌说明 `docs/brand.md`）。
 
-> **版本 / 构建号**：`versionName = 2.3.0`，`versionCode` 来自仓库根 [`BUILD`](./BUILD)（当前 **23000**）。
+> **版本 / 构建号**：`versionName = 2.4.0`，`versionCode` 来自仓库根 [`BUILD`](./BUILD)（当前 **24000**）。
 > 构建只读不写 —— 发布前用 `python tools/set_version.py --set X.Y.Z --build N` 显式推进，
 > 一致性由 `python tools/set_version.py --check` 校验。**没有** `version.properties` 自动 +1。
 
 ### ✨ 特性
 
-- **27 个目标** —— 26 个 Java 版本区间（1.6 → 最新 26.3 / `pack_format` 97）+ Bedrock（实验性）。
+- **28 个目标** —— 27 个 Java 版本区间（1.6 → 最新 26.4-26.4.1 / `pack_format` 104）+ Bedrock（实验性）。
   `pack.mcmeta` 目标 ≥69 只写 `min_format`/`max_format`，并保留 `overlays` / `filter` 顶层字段。
-- **M3 / A-ROM 内核** —— 与桌面 2.204.0 同源的单一对象模型（`Pack` / `Tx` / `Layer`）与原生任务集；
+- **Java 26.4–26.4.1（`pack_format` 104）** —— 26.4 / 26.4.1 合并为一个目标（26.3 从「最新」改「稳定」）；
+  `pack.mcmeta` 写 `min_format: [104,0]` / `max_format: [104,0]`，转换图新增 `97 ↔ 104`，Bedrock 中间态
+  升到 104，26.4 着色器表同步更新；旧原版模型参考数据覆盖 24 个目标档位。
+- **M3 / A-ROM 内核** —— 与桌面 2.206.0 同源的单一对象模型（`Pack` / `Tx` / `Layer`）与原生任务集；
   Java 目标产物直接序列化成 zip（最高 DEFLATE 压缩级别），解压并行、图片与条目表缓存。
   算法零重写，后续同步 = 目录级 diff。
 - **老包升级质量** —— 1.9–1.12（`pack_format` 2/3）旧包升级到 1.13+ 时，未修改的原版 `models/` /
@@ -51,12 +55,20 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
   （修紫黑方块 / 几何错乱）；作者改过的文件与目标没有替代的路径保留并记录。
 - **转换期纹理自检** —— JPEG 伪装成 `.png` 的贴图自动重编码为真 PNG；1.6–1.8 旧包的 alpha 1–2
   假透明背景自动清理（阈值保守，不误删手绘半透明边缘）。
-- **转换选项** —— 着色器适配、图层修复（默认关，开启才改写 PNG 像素）、彻底删除 shaders（破坏性，
-  二次确认）、1.21.4+ 物品定义升级、OptiFine CIT 转换 / 彻底删除 CIT、`2pyr-gen.json` 参数记录；
-  外加输出命名模板预设（`[Ver][Name]` / `[Ver][Time]` / `[Name]` / 自定义），默认值严格对齐桌面。
+- **转换选项（8 个开关）** —— 着色器适配、图层修复（默认关，开启才改写 PNG 像素）、彻底删除 shaders
+  （破坏性，二次确认）、内容生成（可选，默认开；关闭只跳过近似贴图生成）、1.21.4+ 物品定义升级、
+  OptiFine CIT 转换 / 彻底删除 CIT、写入转换参数文件（`2pyr-gen.json`）；外加输出命名模板预设
+  （`[Ver][Name]` / `[Ver][Time]` / `[Name]` / 自定义），默认值严格对齐桌面。
 - **1.21.4+ 物品定义与 OptiFine CIT** —— 旧包 `overrides` + `CustomModelData` 迁成
-  `assets/<ns>/items/<name>.json`；CIT 规则转成物品定义分支（CMD、附魔名 + 等级、双手上下文、弓的多状态
-  贴图），翻不了的条件如实跳过并记录。**CIT 转换默认关闭**（用户实机报告过黑紫问题，待实机验证）。
+  `assets/<ns>/items/<name>.json`；CIT 规则转成物品定义分支（CMD、附魔名 + 等级、双手上下文、弓 / 弩的
+  多状态贴图、`damage=` 绝对值 / 区间条件），翻不了的条件如实跳过并记录；物品定义与 CIT 迁移由
+  源 / 目标版本 + 开关**静态补入**（不再只依赖 `42→46` / `46→55` 版本边）。**CIT 转换默认关闭**
+  （用户实机报告过黑紫问题，待实机验证）。
+- **生成器保护作者贴图** —— 近似内容生成器（Architect 的 `generate_*`）逐目标文件检查：作者已有目标贴图
+  及其 `.mcmeta` 一律跳过并计入 `skipped`，缺失目标继续生成；`generate_boat` 还保护已有船变体与
+  `spruce_boat.png`。
+- **风弹贴图不再生成** —— `item/wind_charge.png` 与 `entity/projectiles/wind_charge.png` 不再自动生成，
+  反向任务也不再删除；`wind_charged` 状态图标照旧生成。
 - **真进度与结果** —— 引擎级进度回调（解压 0–12% / 任务 12–90% / 打包 90–100%）；
   结果页展示源→目标、输出路径、耗时、`skipped` 数量与可展开的 `notes`（notes 不等同于「跳过」）。
 - **UImage 素材已内置** —— 桌面项目同款 80 张参照素材（0.56 MB）随 APK 打包，首次启动解压到
@@ -85,15 +97,18 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
 
 - **下载哪个**：不想让应用有任何联网能力 → `2-Pyramid-Android-<版本>-pure.apk`；接受「设置里手动
   检查更新」→ `2-Pyramid-Android-<版本>-net.apk`。每个 APK 都附带同名 `.apk.sha256`。
-- **切换 / 覆盖安装**：2.3.0 的 pure / net 之间可直接互相覆盖安装（同包名、同签名），设置与历史保留。
-  **2.2.0 及更早的旧版包名为 `com.twopyramid.twofa`，与 2.3.0 的 `com.two.pyramid.converter` 是
-  两个不同应用：旧版不能覆盖升级到 2.3.0**（可以共存）；要干净切换请先卸载旧版再安装 2.3.0，
+- **切换 / 覆盖安装**：2.3.0 起 pure / net 之间、以及 2.3.x → 2.4.0 都可直接互相覆盖安装
+  （同包名、同签名），设置与历史保留（**2.4.0 无破坏性变更**）。
+  **2.2.0 及更早的旧版包名为 `com.twopyramid.twofa`，与 2.3.0 起的 `com.two.pyramid.converter` 是
+  两个不同应用：旧版不能覆盖升级到 2.3.0+**（可以共存）；要干净切换请先卸载旧版再安装新版，
   旧版的设置 / 转换历史**不会迁移**。
 - **net 的更新行为**：只在设置 → 关于点「检查更新」时联网（不自动、不后台、不静默下载）；查询
   GitHub Releases 的 `latest`（只指向非 prerelease 的正式版，即 Stable / Safe 渠道），确认后经
   **HTTPS** 下载并**本地重算 SHA-256 校验**（不匹配立即删除），再交给 Android 系统安装器由你确认
-  安装；**不自动安装**，也没有「跳过校验」入口。
-- **pure 的更新行为**：与 2.2.0 相同 —— 无联网能力，升级 = 从 Releases 手动下载新 APK 覆盖安装。
+  安装；**不自动安装**，也没有「跳过校验」入口。更新器逻辑与资产命名本版不变，**2.3.0 的 net 更新器
+  即可发现并升级到 2.4.0**。
+- **pure 的更新行为**：与 2.3.0 相同 —— 无联网能力，升级 = 从 Releases 手动下载新 APK 覆盖安装
+  （2.3.x → 2.4.0 同包名可直接覆盖）。
 
 ### ⚠️ 已知限制（请先读）
 
@@ -107,22 +122,26 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
   需要手动下载；不支持增量 / 断点续传（每次下载完整 APK）。
 - **2.3.0 起包名变更**：`com.two.pyramid.converter` 与旧版 `com.twopyramid.twofa` 是**两个不同应用**，
   旧版无法覆盖升级（可共存）；2.3.0 的 net 更新器只检查新仓库
-  `2-Pyramid-Studio/2-Pyramid-For-Android`。
+  `2-Pyramid-Studio/2-Pyramid-For-Android`。**2.3.x → 2.4.0 同包名可直接覆盖升级**。
+- **默认产物相对 2.3.0 会变化**：26.4 目标、生成器保护作者贴图、内容生成开关与 CIT 增强默认行为
+  （属预期，不是回归）；风弹贴图不再生成是有意变更。
 - **目标版本新增内容为「近似生成」**：升级时若目标版本引入了原包不存在的新方块 / 新物品，程序会从最接近
   的现有贴图按手工标定的色相/饱和度/明度参数派生近似贴图。**这些不是原版资源，与原版视觉存在差异**。
+  `26.4` 新增的霜冻系内容暂无近似贴图任务（缺的由目标版本原版资源补齐）；可在转换选项关闭「内容生成（可选）」。
 - **默认产物相对 2.1.0 会变化**：纹理自检与旧原版模型停用默认开启（这是桌面 2.204.0 的预期行为，不是
   回归）；ZIP 容器压缩字节也不同（条目内容逐条一致）。「图层修复」默认关闭，开启才改写 PNG 像素。
 - **旧原版模型停用有边界**：只覆盖来源 `pack_format` 2/3 → 目标 ≥4（1.9–1.12 → 1.13+），且依据源包
-  **自称**的 `pack_format` 触发（填错时该任务 no-op）；参考数据覆盖当前 23 个 Java 目标档位，将来新增
-  目标格式需重新生成（生成器在桌面主仓库，Android 只消费生成物）。
-- **Android 只输出 zip**：产物经 SAF 交付为单个 zip；桌面 2.204.0 的文件夹输出与 CLI `--versions` 是
+  **自称**的 `pack_format` 触发（填错时该任务 no-op）；参考数据覆盖当前 24 个 Java 目标档位
+  （28 个官方客户端 jar），将来新增目标格式需重新生成（生成器在桌面主仓库，Android 只消费生成物）。
+- **Android 只输出 zip**：产物经 SAF 交付为单个 zip；桌面 2.206.0 的文件夹输出与 CLI `--versions` 是
   桌面专属能力，未移植（SAF 目录物化语义与桌面「不覆盖已有目录」契约不一致，避免误删风险）。
+  包分析器对 `min_format` / `max_format` 的支持只在**引擎层**，Android 没有分析页。
 - **Bedrock 双向转换为实验性**：j2b / b2j 未完成且已知存在问题，仅用于测试；选中该目标会弹出警示。
 - **OptiFine CIT 转换默认关闭**：用户报告 1.20.1 → 1.21.9–1.21.10 转换后弓 / 钻石剑紫黑；离线 codec
   复核已修正确定的格式错误，但未实机渲染验证、原因尚未复现，故默认不生成。开启前请在游戏内验证；
   关闭时 CIT 源文件原样保留，OptiFine 客户端仍会读取。
-- **Java 目标产物根会多出 `2pyr-gen.json`**：转换参数记录（可追溯 / 排障），Minecraft 不读取，可在转换
-  选项关闭；Bedrock 目标不写。里面不含任何个人信息。
+- **Java 目标产物根会多出 `2pyr-gen.json`**：转换参数记录（可追溯 / 排障），记录**七个**转换开关
+  （2.4.0 起新增内容生成），Minecraft 不读取，可在转换选项关闭；Bedrock 目标不写。里面不含任何个人信息。
 - **发行版默认只写 Warn / Error 日志**：Release 构建下 Info 级日志（含进度明细）不写文件；需要完整日志
   时，在设置 → 开发者模式打开后再复现。
 - **底层差异**：Android 版 `zip` 未开 `time` feature → 产物容器时间戳为 1980（内容一致；差分按条目内容
@@ -140,23 +159,23 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
 2. 校验完整性（可选但推荐；文件名替换为你下载的那一个）：
 
    ```bash
-   sha256sum -c 2-Pyramid-Android-2.3.0-net.apk.sha256
+   sha256sum -c 2-Pyramid-Android-2.4.0-net.apk.sha256
    ```
 
    ```powershell
-   Get-FileHash .\2-Pyramid-Android-2.3.0-net.apk -Algorithm SHA256
+   Get-FileHash .\2-Pyramid-Android-2.4.0-net.apk -Algorithm SHA256
    ```
 
-3. 允许「安装未知应用」后侧载安装（Android 12+ / arm64-v8a；2.3.0 的 pure / net 覆盖安装保留设置与历史；
-   **从 2.2.0 旧包名升级需先卸载旧版**，见下）；
+3. 允许「安装未知应用」后侧载安装（Android 12+ / arm64-v8a；2.3.x 的 pure / net 覆盖安装保留设置与历史，
+   **2.4.0 可直接覆盖 2.3.x**；**从 2.2.0 旧包名升级需先卸载旧版**，见下）；
 4. 首次启动从系统文件选择器选 zip 包与输出目录，选目标版本与转换选项，点「开始转换」。
 
 > **更新方式**：`pure` 无联网能力，升级 = 手动下载新 APK 覆盖安装；`net` 可在设置 → 关于 →
 > 「检查更新」里手动检查并下载（HTTPS + Release `.sha256` 本地校验 + 系统安装器确认，不自动安装、
 > 不后台检查；只检查新仓库 `2-Pyramid-Studio/2-Pyramid-For-Android`）。
 > **包名变更**：2.3.0 起为 `com.two.pyramid.converter`，与 2.2.0 的 `com.twopyramid.twofa` 是两个
-> 不同应用 —— 旧版不能覆盖升级、两者可共存，干净切换需先卸载旧版（设置 / 历史不迁移）；2.3.0 的
-> pure ↔ net 可直接覆盖安装。官方 APK 使用仓库内公开的
+> 不同应用 —— 旧版不能覆盖升级、两者可共存，干净切换需先卸载旧版（设置 / 历史不迁移）；2.3.x 的
+> pure ↔ net 及 2.3.x → 2.4.0 可直接覆盖安装。官方 APK 使用仓库内公开的
 > debug keystore（`tools/ci/debug.keystore`，Android 标准 debug 口令）签名（便于覆盖安装与自建包互操作），
 > 该签名**不能证明来源**；完整性以官方 Release 页 + `.sha256` 为准，
 > 需要更强保证请从源码自行构建（见下）。详见 [`legal/SECURITY.md`](./legal/SECURITY.md)。
@@ -199,15 +218,17 @@ SKIP_RUST_BUILD=true ./gradlew :app:assemblePureRelease :app:assembleNetRelease
 | 步骤 | 命令 / 位置 |
 |---|---|
 | 1. 写变更记录 | `CHANGELOG.md` 的 `[Unreleased]` → `[<版本>]` 段 |
-| 2. 写发版说明 | `docs/compose/releases/news-<版本>.md`（Release 正文直接用它） |
+| 2. 写发版说明 | `docs/news-<版本>.md`（Release 正文直接用它） |
 | 3. 版本 / BUILD | `python tools/set_version.py --set <版本> --build <N>`，再 `--check --version Stable-<版本>` |
 | 4. 打渠道 tag | `Stable-*` / `Safe-*` / `Beta-*` / `UnStable-*`（前缀决定 Release 是 latest 还是 prerelease） |
 | 5. CI | `.github/workflows/release.yml`：校验版本 → `build-rust-android.sh` → `assemblePureRelease` + `assembleNetRelease` → 各自 `sha256sum` → `gh release create` |
 
 发布资产为**两个 APK + 各自同名 `.apk.sha256`（共 4 个）**：
 `2-Pyramid-Android-<版本>-pure.apk` 与 `2-Pyramid-Android-<版本>-net.apk`；Release 正文同时列出两个
-APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.3.0-BUILD23000`。
+APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.4.0-BUILD24000`。
 日常 PR / main 验证走 `build.yml`（构建 pure / net 双 debug 变体 + 无 tag 的版本自检）。
+发版说明自 **2.4.0** 起位于 `docs/news-<版本>.md`（对齐桌面主仓库的文档扁平化）；2.1.0–2.3.0 的说明
+已迁到 `docs/`，旧 `compose/releases/` 子目录已删除。完整文档索引见 [`docs/README.md`](./docs/README.md)。
 
 ### 🏗️ 架构
 
@@ -227,10 +248,10 @@ APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.3.0
 │  lib.rs           UniFFI facade：ConvertOptions/ConvertRequest │
 │                   /ConvertReport/ConvertProgress/convert_zip  │
 │  arom/            A-ROM 对象模型 + engine（BFS 调度/版本边）    │
-│  natives/         46 个原生转换任务（eraser/architect/surgeon/reverse）
+│  natives/         原生转换任务（eraser/architect/surgeon/reverse）
 │  pack/            生产编排（version_converter）、IO、analysis、diff
 │  bedrock_convert/ Bedrock ↔ Java 结构互转（j2b/b2j）           │
-│  native_run.rs    驱动；task_registry.rs 90 项任务元数据       │
+│  native_run.rs    驱动；task_registry.rs 任务元数据              │
 │  progress.rs      全局进度 sink；runtime/logger/image_utils    │
 │                   /commands 为 Android 适配层                  │
 └──────────────────────────────────────────────────────────────┘
@@ -263,12 +284,12 @@ APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.3.0
 
 ```
 2-Pyramid-For-Android/
-├── BUILD                          构建号（版本 23000；versionCode 直接读取）
+├── BUILD                          构建号（版本 24000；versionCode 直接读取）
 ├── CHANGELOG.md                   变更记录（Keep a Changelog 风格）
-├── brand/                         Precision Geometry 矢量源 + logo-256[-white].png（README 用）
+├── brand/                         Precision Geometry 矢量源 + logo-256[-white].png（README 用；说明见 docs/brand.md）
 ├── legal/                         法律文本（中英各 6 份）
 │   └── en/
-├── docs/compose/releases/         逐版本发版说明 news-<版本>.md（Release 正文）
+├── docs/                          文档索引 README.md、发版说明 news-<版本>.md（Release 正文）、品牌说明 brand.md、同步记录 desktop-sync-*.md
 ├── tools/
 │   ├── set_version.py             版本号/BUILD/徽章/news/tag 一致性校验与同步
 │   ├── generate-android-brand.mjs 品牌素材生成器（纯 Node、幂等）
@@ -294,7 +315,7 @@ APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.3.0
 │   ├── tests/android_smoke.rs     facade 端到端 smoke test
 │   ├── examples/convert_cli.rs    host 差分 runner（不参与 Android 构建）
 │   └── PORT-NOTES.md              移植/适配/差异记录
-├── docs/                          与桌面 2.203.0 / 2.204.0 的同步报告 / 分层方案 / 同步记录
+├── docs/                          与桌面 2.203.0 / 2.204.0 / 2.206.0 的同步报告 / 分层方案 / 同步记录（索引见 docs/README.md）
 └── LICENSE（MIT） · README.md
 ```
 
@@ -306,7 +327,7 @@ APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.3.0
 
 ```bash
 cd convert-core
-cargo test --lib                 # 261 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
+cargo test --lib                 # 285 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
 cargo test --test android_smoke  # 6 passed
 cargo build --release --examples # 可选：host 差分 runner
 
@@ -340,25 +361,30 @@ SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 
 **2-Pyramid for Android** is the Android-native port of the desktop
 [2-Pyramid](https://github.com/2-Pyramid-Studio/2-Pyramid) resource-pack converter.
-Since **v2.1.0** it shares the desktop M3 / A-ROM conversion core (~30 kLOC Rust); **v2.2.0** syncs it to desktop
-**2.204.0**, with the Tauri shell stripped and the engine bridged into Kotlin / Jetpack Compose via UniFFI. The UI
+Since **v2.1.0** it shares the desktop M3 / A-ROM conversion core (~30 kLOC Rust); **v2.4.0** syncs it to desktop
+**2.206.0**, with the Tauri shell stripped and the engine bridged into Kotlin / Jetpack Compose via UniFFI. The UI
 follows the **Precision Geometry** design language — warm-paper ink tokens, no default shadows (1dp hairlines), a
 single dialog shell, and a user-selectable accent color. Since **v2.3.0** every release ships **two APKs**:
 **pure** (fully offline) and **net** (adds an optional, manual-only updater — see "Two builds"). The app id /
 package has been **`com.two.pyramid.converter`** since v2.3.0 (the old `com.twopyramid.twofa` is a different
-app that cannot be upgraded in place), and the Android repository now lives under `2-Pyramid-Studio`.
+app that cannot be upgraded in place), and the Android repository now lives under `2-Pyramid-Studio`. Docs are
+flattened under [`docs/`](./docs/README.md) (release notes `docs/news-<version>.md`, brand docs `docs/brand.md`).
 
-> **Version / build number**: `versionName = 2.3.0`; `versionCode` comes from the repository-root
-> [`BUILD`](./BUILD) file (currently **23000**). Builds are read-only — a release explicitly advances it with
+> **Version / build number**: `versionName = 2.4.0`; `versionCode` comes from the repository-root
+> [`BUILD`](./BUILD) file (currently **24000**). Builds are read-only — a release explicitly advances it with
 > `python tools/set_version.py --set X.Y.Z --build N`, and `python tools/set_version.py --check` verifies
 > consistency. There is **no** `version.properties` auto-increment.
 
 ### ✨ Features
 
-- **27 targets** — 26 Java version ranges (1.6 → latest 26.3 / `pack_format` 97) + Bedrock (experimental).
+- **28 targets** — 27 Java version ranges (1.6 → latest 26.4-26.4.1 / `pack_format` 104) + Bedrock (experimental).
   `pack.mcmeta` for targets ≥69 writes only `min_format`/`max_format` while preserving `overlays` / `filter`.
+- **Java 26.4–26.4.1 (`pack_format` 104)** — 26.4 / 26.4.1 are merged into one target (26.3 becomes "stable");
+  `pack.mcmeta` writes `min_format: [104,0]` / `max_format: [104,0]`, the conversion graph gains `97 ↔ 104`,
+  the Bedrock intermediate format moves to 104, and the 26.4 shader tables are updated; legacy-model reference
+  data now covers 24 target tiers.
 - **M3 / A-ROM core** — the same single object model (`Pack` / `Tx` / `Layer`) and native task set as desktop
-  2.204.0; Java-target output is streamed straight to zip (max DEFLATE level), with parallel extraction and
+  2.206.0; Java-target output is streamed straight to zip (max DEFLATE level), with parallel extraction and
   image/entry-table caching. No algorithm rewrites; future syncs are directory-level diffs.
 - **Legacy pack upgrade quality** — for 1.9–1.12 packs (`pack_format` 2/3) upgraded to 1.13+, unmodified
   vanilla `models/` / `blockstates/` are recognised by canonical-JSON SHA-256 and retired from the output so the
@@ -367,14 +393,24 @@ app that cannot be upgraded in place), and the Android repository now lives unde
 - **Conversion-time texture self-healing** — JPEG files disguised as `.png` are re-encoded as real PNGs, and
   fake alpha 1–2 backgrounds in 1.6–1.8 packs are cleaned up (conservative thresholds; hand-drawn translucent
   edges are not touched).
-- **Conversion options** — shader adaptation, layer fix (off by default; rewrites PNG pixels only when enabled),
-  delete shaders (destructive, double-confirmed), 1.21.4+ item definition upgrade, OptiFine CIT conversion /
-  delete CIT, `2pyr-gen.json` metadata, plus output naming template presets (`[Ver][Name]` / `[Ver][Time]` /
-  `[Name]` / custom). Defaults strictly aligned with desktop.
+- **Conversion options (8 toggles)** — shader adaptation, layer fix (off by default; rewrites PNG pixels only
+  when enabled), delete shaders (destructive, double-confirmed), content generation (optional, on by default;
+  when off only approximate texture generation is skipped), 1.21.4+ item definition upgrade, OptiFine CIT
+  conversion / delete CIT, `2pyr-gen.json` metadata, plus output naming template presets (`[Ver][Name]` /
+  `[Ver][Time]` / `[Name]` / custom). Defaults strictly aligned with desktop.
 - **1.21.4+ item definitions and OptiFine CIT** — legacy `overrides` + `CustomModelData` migrate to
   `assets/<ns>/items/<name>.json`; CIT rules become item-definition branches (CMD, enchantment name + level,
-  hand contexts, bow state textures); conditions that cannot be expressed exactly are skipped and reported.
+  hand contexts, bow / crossbow state textures, `damage=` absolute values / ranges); conditions that cannot be
+  expressed exactly are skipped and reported; item-definition and CIT migration are now injected statically
+  from source/target version + toggles (no longer only on the `42→46` / `46→55` edges).
   **CIT conversion is off by default** (a user measured purple/black models; pending in-game verification).
+- **Generators protect author textures** — approximate-content generators (Architect `generate_*`) check each
+  target file: existing author textures and their `.mcmeta` are skipped and counted as `skipped`, missing
+  targets are still generated; `generate_boat` additionally protects existing boat variants and
+  `spruce_boat.png`.
+- **Wind-charge textures no longer generated** — `item/wind_charge.png` and
+  `entity/projectiles/wind_charge.png` are no longer produced, and the reverse task no longer deletes them;
+  the `wind_charged` status icon is still generated.
 - **Real progress & results** — engine-level progress callbacks (extract 0–12% / tasks 12–90% / output
   90–100%); the result view shows source→target, output path, elapsed time, `skipped` count and expandable
   `notes` (notes are not the same as "skipped").
@@ -409,18 +445,20 @@ share the same `applicationId` / `versionCode` / signing key, and **can be insta
 - **Which one?** Want zero network capability → `2-Pyramid-Android-<version>-pure.apk`; fine with a manual
   "check for updates" button → `2-Pyramid-Android-<version>-net.apk`. Each APK comes with a same-named
   `.apk.sha256`.
-- **Switching / overwrite installs**: the 2.3.0 pure / net builds install over each other directly (same
-  package name and signature), keeping settings and history. **2.2.0 and earlier used the old package
-  `com.twopyramid.twofa`, which is a different app from 2.3.0's `com.two.pyramid.converter`: the old version
+- **Switching / overwrite installs**: since 2.3.0 the pure / net builds install over each other directly, and
+  2.3.x → 2.4.0 installs in place (same package name and signature), keeping settings and history
+  (**2.4.0 has no breaking change**). **2.2.0 and earlier used the old package
+  `com.twopyramid.twofa`, which is a different app from 2.3.0+'s `com.two.pyramid.converter`: the old version
   cannot be upgraded in place** (the two can coexist); for a clean switch, uninstall the old version first —
   its settings / conversion history are **not** migrated.
 - **net update behaviour**: the app goes online only when you tap "check for updates" (no automatic, background
   or silent downloads). It queries GitHub Releases `latest` (non-prerelease only, i.e. Stable / Safe channels),
   downloads the APK over **HTTPS**, **recomputes SHA-256 locally** against the Release `.sha256` (mismatch is
   deleted immediately) and hands it to the Android system installer for confirmation. **No automatic installs**
-  and **no "skip verification" path**.
-- **pure update behaviour**: same as 2.2.0 — no network capability; upgrade by manually downloading a new APK
-  from Releases and installing over the old one.
+  and **no "skip verification" path**. The updater logic and asset naming are unchanged in this release, so a
+  **2.3.0 net build can discover and upgrade to 2.4.0**.
+- **pure update behaviour**: same as 2.3.0 — no network capability; upgrade by manually downloading a new APK
+  from Releases and installing over the old one (2.3.x → 2.4.0 installs in place).
 
 ### ⚠️ Known Limitations (read first)
 
@@ -438,29 +476,37 @@ bugs to be fixed:
   is downloaded each time).
 - **Package rename in 2.3.0**: `com.two.pyramid.converter` and the old `com.twopyramid.twofa` are **two
   different applications**, so the old version cannot be upgraded in place (they can coexist); the net
-  updater checks only the new repository `2-Pyramid-Studio/2-Pyramid-For-Android`.
+  updater checks only the new repository `2-Pyramid-Studio/2-Pyramid-For-Android`. **2.3.x → 2.4.0 installs
+  in place** (same package).
+- **Default output changes versus 2.3.0**: 26.4 target, author-file protection in generators, the content
+  generation toggle and the CIT enhancements are expected behaviour, not a regression; wind-charge textures
+  are intentionally no longer generated.
 - **New content in newer target versions is approximated**: blocks/items introduced by the target version but
   absent from your pack are derived from the closest existing texture using hand-calibrated HSV parameters.
-  **These are not vanilla assets and will differ visually.**
+  **These are not vanilla assets and will differ visually.** 26.4's frost-themed content has no approximate
+  texture task yet (missing assets come from the target version's own resources); disable "content generation
+  (optional)" in the conversion options to skip approximate generation.
 - **Default output changes versus 2.1.0**: texture self-healing and legacy-model retirement are on by default
   (expected desktop 2.204.0 behaviour, not a regression), and ZIP container compressed bytes differ (per-entry
   contents are identical). "Layer fix" is off by default; PNG pixels are rewritten only when enabled.
 - **Legacy-model retirement has boundaries**: it only covers source `pack_format` 2/3 → target ≥4 (1.9–1.12 →
   1.13+), is triggered by the `pack_format` the source pack **declares** (a wrong value makes the task a no-op),
-  and the reference data covers the current 23 Java target tiers — new target formats require regenerating it
-  (the generator lives in the desktop repository; Android only consumes the generated artifact).
-- **ZIP-only output on Android**: the result is delivered as a single zip through SAF; desktop 2.204.0's folder
+  and the reference data covers the current 24 Java target tiers (28 official client jars) — new target formats
+  require regenerating it (the generator lives in the desktop repository; Android only consumes the generated
+  artifact).
+- **ZIP-only output on Android**: the result is delivered as a single zip through SAF; desktop 2.206.0's folder
   output and CLI `--versions` are desktop-only and are not ported (SAF directory materialisation semantics do
-  not match the desktop "never overwrite an existing directory" contract, which would risk data loss).
+  not match the desktop "never overwrite an existing directory" contract, which would risk data loss). The
+  pack analyser's `min_format` / `max_format` support exists only in the **engine**; Android has no analysis page.
 - **Bedrock conversion is experimental**: j2b / b2j are incomplete and known to be broken — testing only;
   selecting that target shows a warning.
 - **OptiFine CIT conversion is off by default**: users reported purple/black bow and diamond-sword models after
   1.20.1 → 1.21.9–1.21.10; the offline codec review fixed a definite format error but in-game rendering is
   unverified and the cause is not reproduced, so the path is not generated by default. Verify in-game before
   enabling; when off, the CIT sources stay as they are and OptiFine clients still read them.
-- **Java-target output roots gain a `2pyr-gen.json`**: a conversion-parameter record for traceability/support;
-  Minecraft does not read it, it can be disabled in the conversion options, and it contains no personal data
-  (Bedrock targets do not get it).
+- **Java-target output roots gain a `2pyr-gen.json`**: a conversion-parameter record for traceability/support
+  listing the **seven** conversion switches (including content generation since 2.4.0); Minecraft does not read
+  it, it can be disabled in the conversion options, and it contains no personal data (Bedrock targets do not get it).
 - **Release builds log Warn / Error only**: Info-level logs (including progress details) are not written in
   release builds; enable **Settings → Developer mode** first if you need full logs.
 - **Under the hood**: Android's `zip` has no `time` feature, so output container timestamps are 1980 (contents
@@ -479,12 +525,12 @@ bugs to be fixed:
 2. Verify integrity (recommended; use the file you downloaded):
 
    ```bash
-   sha256sum -c 2-Pyramid-Android-2.3.0-net.apk.sha256
+   sha256sum -c 2-Pyramid-Android-2.4.0-net.apk.sha256
    ```
 
-3. Allow "install unknown apps" and sideload it (Android 12+, arm64-v8a). The 2.3.0 pure / net builds install
-   over each other while keeping settings and history; **upgrading from a 2.2.0 install requires uninstalling
-   the old version first** (see below).
+3. Allow "install unknown apps" and sideload it (Android 12+, arm64-v8a). The 2.3.x pure / net builds install
+   over each other while keeping settings and history (**2.4.0 installs in place over 2.3.x**); **upgrading from
+   a 2.2.0 install requires uninstalling the old version first** (see below).
 4. On first launch, pick a pack and an output folder with the system file picker, choose a target version and
    options, then hit "Start conversion".
 
@@ -494,8 +540,8 @@ bugs to be fixed:
 > no background checks; checks the new repository `2-Pyramid-Studio/2-Pyramid-For-Android` only).
 > **Package rename**: since 2.3.0 the app id is `com.two.pyramid.converter`, a different application from the
 > 2.2.0 `com.twopyramid.twofa` — the old version cannot be upgraded in place (both can coexist); a clean
-> switch means uninstalling the old version (settings/history are not migrated), while 2.3.0's pure ↔ net
-> builds install over each other directly. Official APKs
+> switch means uninstalling the old version (settings/history are not migrated), while 2.3.x's pure ↔ net
+> builds and 2.3.x → 2.4.0 install over each other directly (2.4.0 has no breaking change). Official APKs
 > are signed with the repository's public debug keystore (`tools/ci/debug.keystore`, standard Android debug
 > credentials; keeps overwrite-installs and self-built packages interoperable); that signature **does not
 > prove provenance** — integrity comes from the official Release page plus the `.sha256`. Build from source if
@@ -540,15 +586,18 @@ Settings → About → "Check for updates" (no automatic installs, no background
 | Step | Command / location |
 |---|---|
 | 1. Changelog | `CHANGELOG.md`: `[Unreleased]` → `[<version>]` |
-| 2. Release notes | `docs/compose/releases/news-<version>.md` (used as the Release body) |
+| 2. Release notes | `docs/news-<version>.md` (used as the Release body) |
 | 3. Version / BUILD | `python tools/set_version.py --set <version> --build <N>`, then `--check --version Stable-<version>` |
 | 4. Channel tag | `Stable-*` / `Safe-*` / `Beta-*` / `UnStable-*` (prefix decides latest vs. prerelease) |
 | 5. CI | `.github/workflows/release.yml`: verify version → `build-rust-android.sh` → `assemblePureRelease` + `assembleNetRelease` → `sha256sum` for each → `gh release create` |
 
 Release assets are **two APKs, each with its own same-named `.apk.sha256`** (4 assets total):
 `2-Pyramid-Android-<version>-pure.apk` and `2-Pyramid-Android-<version>-net.apk`; the Release body lists the
-actual SHA-256 of both APKs. Titles look like `2-Pyramid for Android Stable 2.3.0-BUILD23000`. PR / main
+actual SHA-256 of both APKs. Titles look like `2-Pyramid for Android Stable 2.4.0-BUILD24000`. PR / main
 validation runs in `build.yml` (builds both pure/net debug variants, plus a tag-less version self-check).
+Since **2.4.0** release notes live at `docs/news-<version>.md` (matching the desktop repository's flattened
+docs); the 2.1.0–2.3.0 notes moved to `docs/`, and the old `compose/releases/` sub-directory is gone. Full
+documentation index: [`docs/README.md`](./docs/README.md).
 
 ### 🏗️ Architecture
 
@@ -561,13 +610,13 @@ Android (Kotlin / Compose)
   native/    RustNative (UniFFI bridge + progress callbacks)
         │ UniFFI 0.32 + JNA
         ▼
-convert-core/ (Rust crate, same source as desktop 2.204.0)
+convert-core/ (Rust crate, same source as desktop 2.206.0)
   lib.rs    UniFFI facade: ConvertOptions / ConvertRequest / ConvertReport / ConvertProgress / convert_zip
   arom/     A-ROM object model + engine (BFS scheduler / version edges)
-  natives/  46 native conversion tasks (eraser/architect/surgeon/reverse)
+  natives/  native conversion tasks (eraser/architect/surgeon/reverse)
   pack/     production orchestration (version_converter), IO, analysis, diff
   bedrock_convert/  Bedrock ↔ Java structural conversion (j2b/b2j)
-  native_run.rs     driver; task_registry.rs (90 metadata entries)
+  native_run.rs     driver; task_registry.rs (task metadata)
   progress.rs       global progress sink; runtime/logger/image_utils/commands are Android adapters
 ```
 
@@ -599,12 +648,12 @@ convert-core/ (Rust crate, same source as desktop 2.204.0)
 
 ```
 2-Pyramid-For-Android/
-├── BUILD                          build number (currently 23000; read by versionCode)
+├── BUILD                          build number (currently 24000; read by versionCode)
 ├── CHANGELOG.md                   changelog (Keep a Changelog style)
-├── brand/                         Precision Geometry vector sources + logo-256[-white].png
+├── brand/                         Precision Geometry vector sources + logo-256[-white].png (docs: docs/brand.md)
 ├── legal/                         legal documents (6 Chinese + 6 English)
 │   └── en/
-├── docs/compose/releases/         per-version release notes: news-<version>.md
+├── docs/                          docs index README.md, release notes news-<version>.md (Release body), brand.md, sync records
 ├── tools/
 │   ├── set_version.py             version/BUILD/badge/news/tag consistency check & sync
 │   ├── generate-android-brand.mjs brand asset generator (pure Node, idempotent)
@@ -622,7 +671,7 @@ convert-core/ (Rust crate, same source as desktop 2.204.0)
 │   ├── tests/android_smoke.rs     end-to-end facade smoke test
 │   ├── examples/convert_cli.rs    host-side differential runner (not part of the Android build)
 │   └── PORT-NOTES.md              port/adaptation notes
-├── docs/                          desktop 2.203.0 / 2.204.0 sync reports / layered plan / sync records
+├── docs/                          desktop 2.203.0 / 2.204.0 / 2.206.0 sync reports / layered plan / sync records (index: docs/README.md)
 └── LICENSE (MIT) · README.md
 ```
 
@@ -634,7 +683,7 @@ PRs are welcome — see [`legal/en/CONTRIBUTING.md`](./legal/en/CONTRIBUTING.md)
 
 ```bash
 cd convert-core
-cargo test --lib                 # 261 passed / 6 ignored (real-pack E2E needs AROM_REAL_PACK)
+cargo test --lib                 # 285 passed / 6 ignored (real-pack E2E needs AROM_REAL_PACK)
 cargo test --test android_smoke  # 6 passed
 
 cd ../2fa-android
