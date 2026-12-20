@@ -273,6 +273,26 @@
   Release 正文 = `docs/news-2.7.0.md`（CI 实际哈希与发布结果见 §7.1）。
 - 独立验证报告：`_sync/reports/visual-2.7-verify.md`（477 行；结论 PASS，无 FAIL）。
 
+### 7.1 发布结果（2026-12-20）
+
+- **提交**：`26b6ae0`（convert-core 2.7.0/27000）→ `a7f2170`（Editorial 排版 Kotlin）→ `0c9186a`（法律/资产）→
+  `f3c7e7b`（docs/release）；tag **`Stable-2.7.0`** → `f3c7e7b`。
+- **Release**：<https://github.com/2-Pyramid-Studio/2-Pyramid-For-Android/releases/tag/Stable-2.7.0>
+  （标题 `2-Pyramid for Android Stable 2.7.0-BUILD27000`，Latest，非草稿/非预发布；4 资产）。
+- **CI**：build run `50643310369` success（4m37s；两 debug APK + legal 资产检查）；release run
+  `50643315977` success（8m19s；校验版本/法律资产 → 双 flavor release → 4 资产 → Release 正文 = news + 两哈希）。
+- **CI 产物**（已下载复核：与同名 `.sha256` 一致、Release 正文含两哈希、包名/版本/权限/签名正确）：
+  - `2-Pyramid-Android-2.7.0-pure.apk`：**12,050,615 B**，SHA-256 `9190a1b3de764fb27ebac9ab50fc51dcd4048f632fe5982647de2705c7b632de`；
+  - `2-Pyramid-Android-2.7.0-net.apk`：**12,083,922 B**，SHA-256 `afdb3196c2ea05f37514986aca1982ba21e90a44ae64423ba73054a42dfe69b8`；
+  - 两 APK：`com.two.pyramid.converter` / versionCode 27000 / versionName 2.7.0 / minSdk 31 / targetSdk 37 /
+    arm64-v8a；pure 无 `INTERNET`/`REQUEST_INSTALL_PACKAGES`，net 有；证书 SHA-256 `d1f93969…06ec`；
+    `assets/legal/{zh,en}` 12 项、`assets/UImage` 80 项；`.so` 含 `2.7.0` 与 `27000`、不含 `2.6.0`/`26000`
+    （CI 工具链构建的 `.so` 为 6,898,256 B，本地为 6,897,656 B，字符串布局不同属预期）。
+- **本地 release 资产**（`_sync/dist/2-Pyramid-Android-2.7.0-{pure,net}.apk`）：pure 12,050,615 B
+  `4f49200d…5a45`；net 12,083,922 B `19fa03d6…d6d4`（与 CI 同尺寸、不同哈希，属工具链/路径差异）。
+- **更新器**：2.6.0 net 更新器按 `2-Pyramid-Android-<ver>-net.apk` + Stable 渠道可发现 2.7.0；updater 代码未改；
+  `LEGAL_REVISION` 保持 `2026-12-20`，2.6.x 升级不重新弹 OOBE。
+
 ## 8. 落点与分工
 
 | 范围 | 文件 |
