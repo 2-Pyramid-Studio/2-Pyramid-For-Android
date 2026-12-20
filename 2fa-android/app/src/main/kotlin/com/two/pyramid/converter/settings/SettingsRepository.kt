@@ -34,11 +34,15 @@ object SettingsRepository {
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_THEME_COLOR = "theme_color"
     private const val KEY_MOTION_SCALE = "motion_scale"
-    private const val KEY_OUTPUT_MODE = "output_mode"
+    // 2.5.0 起输出只有固定目录：output_path 存 SAF 树 URI（content://...），
+    // 旧的 output_mode 键不再读取（FOLLOW / 裸路径一律视为未设置，由 OOBE 重新选择）。
     private const val KEY_OUTPUT_PATH = "output_path"
     private const val KEY_NAMING_PRESET = "output_naming_preset"
     private const val KEY_LAST_TARGET_VERSION = "last_target_version"
     private const val KEY_DEV_MODE = "dev_mode"
+    private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
+    private const val KEY_LEGAL_ACCEPTED_VERSION = "legal_accepted_version"
+    private const val KEY_LEGAL_ACCEPTED_AT = "legal_accepted_at"
     private const val KEY_FIX_ALPHA_LAYERS = "fix_alpha_layers"
     private const val KEY_ADAPT_SHADERS = "adapt_shaders"
     private const val KEY_DELETE_SHADERS = "delete_shaders"
@@ -47,6 +51,14 @@ object SettingsRepository {
     private const val KEY_DELETE_CIT = "delete_cit"
     private const val KEY_GENERATE_CONTENT = "generate_content"
     private const val KEY_WRITE_GEN_METADATA = "write_gen_metadata"
+
+    /**
+     * 当前生效的法律文本版本（与 legal 文档生效日期一致）。
+     *
+     * 首次启动引导（OOBE）把用户接受的法律版本写入本机；EULA / PRIVACY / DISCLAIMER
+     * 有实质修订时同时更新本常量与法律文档生效日期，OOBE 会自动重新弹出一次。
+     */
+    const val LEGAL_REVISION = "2026-12-20"
 
     @Volatile
     private var prefs: SharedPreferences? = null
@@ -70,11 +82,18 @@ object SettingsRepository {
     private val _motionScale = MutableStateFlow(DEFAULT_MOTION_SCALE)
     val motionScale: StateFlow<Float> = _motionScale.asStateFlow()
 
-    private val _outputMode = MutableStateFlow(OutputMode.FOLLOW)
-    val outputMode: StateFlow<OutputMode> = _outputMode.asStateFlow()
-
     private val _outputPath = MutableStateFlow("")
     val outputPath: StateFlow<String> = _outputPath.asStateFlow()
+
+    // 首次引导（OOBE）与法律确认：onboardingDone 仅在「已完成引导且接受的是当前
+    // LEGAL_REVISION」时为 true；任一不满足都会重新进入 OOBE。
+    private val _onboardingDone = MutableStateFlow(false)
+    val onboardingDone: StateFlow<Boolean> = _onboardingDone.asStateFlow()
+
+    private val _legalAcceptedVersion = MutableStateFlow("")
+    val legalAcceptedVersion: StateFlow<String> = _legalAcceptedVersion.asStateFlow()
+
+    private var legalAcceptedAt: Long = 0L
 
     private val _namingPreset = MutableStateFlow(NamingPreset.VERSION_NAME)
     val namingPreset: StateFlow<NamingPreset> = _namingPreset.asStateFlow()
@@ -103,8 +122,11 @@ object SettingsRepository {
             _themeMode.value = ThemeMode.fromValue(p.getString(KEY_THEME_MODE, null))
             _themeColor.value = normalizeThemeColor(p.getString(KEY_THEME_COLOR, null))
             _motionScale.value = normalizeMotionScale(p.getFloat(KEY_MOTION_SCALE, DEFAULT_MOTION_SCALE))
-            _outputMode.value = OutputMode.fromValue(p.getString(KEY_OUTPUT_MODE, null))
             _outputPath.value = p.getString(KEY_OUTPUT_PATH, "") ?: ""
+            _legalAcceptedVersion.value = p.getString(KEY_LEGAL_ACCEPTED_VERSION, "") ?: ""
+            legalAcceptedAt = p.getLong(KEY_LEGAL_ACCEPTED_AT, 0L)
+            _onboardingDone.value = p.getBoolean(KEY_ONBOARDING_COMPLETED, false) &&
+                _legalAcceptedVersion.value == LEGAL_REVISION
 
             val preset = NamingPreset.fromTemplate(p.getString(KEY_NAMING_PRESET, null))
             _namingPreset.value = preset
@@ -201,17 +223,41 @@ object SettingsRepository {
             }
         }
 
-    // ── 输出模式 / 路径 ─────────────────────────────────────────────
-    fun setOutputMode(mode: OutputMode) {
-        if (_outputMode.value == mode) return
-        _outputMode.value = mode
-        edit { putString(KEY_OUTPUT_MODE, mode.value) }
-    }
-
+    // ── 固定输出目录（2.5.0 起唯一输出模式）──────────────────────────
+    // 只接受 SAF 树 URI（content://...，持久授权）；跟随源文件与裸文件系统路径已移除。
     fun setOutputPath(path: String) {
         if (_outputPath.value == path) return
         _outputPath.value = path
         edit { putString(KEY_OUTPUT_PATH, path) }
+    }
+
+    // ── 首次引导（OOBE）与法律确认 ──────────────────────────────────
+    /** 是否已完成首次引导且接受的是当前法律版本；false 时 MainActivity 显示 OOBE。 */
+    fun isOnboardingDone(): Boolean = _onboardingDone.value
+
+    /** 是否已经接受当前 [LEGAL_REVISION]（回放 OOBE 时用于预勾选法律确认）。 */
+    fun hasAcceptedCurrentLegal(): Boolean = _legalAcceptedVersion.value == LEGAL_REVISION
+
+    /** 最近一次接受法律文本的本机时间（epoch ms，0 = 尚未接受；仅本机记录）。 */
+    fun legalAcceptedAt(): Long = legalAcceptedAt
+
+    /**
+     * 完成首次引导（或回放确认）：
+     *  - 记录 onboarding_completed 与当前法律版本；
+     *  - 首次接受或法律版本变化时更新时间戳，回放已接受的版本不覆盖原时间；
+     *  - 更新 StateFlow，MainActivity 据此关闭 OOBE。
+     */
+    fun completeOnboarding() {
+        val recordTime = _legalAcceptedVersion.value != LEGAL_REVISION || legalAcceptedAt <= 0L
+        val acceptedAt = if (recordTime) System.currentTimeMillis() else legalAcceptedAt
+        if (recordTime) legalAcceptedAt = acceptedAt
+        _legalAcceptedVersion.value = LEGAL_REVISION
+        _onboardingDone.value = true
+        edit {
+            putBoolean(KEY_ONBOARDING_COMPLETED, true)
+            putString(KEY_LEGAL_ACCEPTED_VERSION, LEGAL_REVISION)
+            if (recordTime) putLong(KEY_LEGAL_ACCEPTED_AT, acceptedAt)
+        }
     }
 
     // ── 命名模板 ────────────────────────────────────────────────────
@@ -317,8 +363,6 @@ object SettingsRepository {
         _options.value.copy(targetVersion = targetVersion)
 
     fun currentOptions(): ConvertOptions = _options.value
-
-    fun currentOutputMode(): OutputMode = _outputMode.value
 
     fun currentOutputPath(): String = _outputPath.value
 

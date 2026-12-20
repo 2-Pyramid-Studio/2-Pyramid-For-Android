@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +53,7 @@ import com.two.pyramid.converter.ui.components.HairlineDivider
 import com.two.pyramid.converter.ui.screens.ConvertScreen
 import com.two.pyramid.converter.ui.screens.HistoryScreen
 import com.two.pyramid.converter.ui.screens.HomeScreen
+import com.two.pyramid.converter.ui.screens.LegalScreen
 import com.two.pyramid.converter.ui.screens.SettingsScreen
 import com.two.pyramid.converter.ui.theme.AppText
 import com.two.pyramid.converter.ui.theme.Motion
@@ -73,8 +75,14 @@ import kotlin.math.abs
 // 左右滑切 tab 手势保留；提示 chip 改用暖纸墨面板样式。
 
 @Composable
-fun AppNavHost() {
+fun AppNavHost(onReplayOobe: () -> Unit) {
     val nav = rememberNavController()
+    // 法律信息阅读器全屏覆盖：覆盖期间保留 nav 状态，关闭后回到原页面（通常是设置）。
+    var showLegal by remember { mutableStateOf(false) }
+    if (showLegal) {
+        LegalScreen(onBack = { showLegal = false })
+        return
+    }
     val backStackEntry by nav.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val m = motion
@@ -166,13 +174,25 @@ fun AppNavHost() {
                     )
                 }
                 composable(Routes.CONVERT) {
-                    ConvertScreen(onBack = { nav.popBackStack() })
+                    ConvertScreen(
+                        onBack = { nav.popBackStack() },
+                        onOpenSettings = {
+                            nav.navigate(Routes.SETTINGS) {
+                                popUpTo(nav.graph.findStartDestination().id) { inclusive = false }
+                                launchSingleTop = true
+                            }
+                        },
+                    )
                 }
                 composable(Routes.HISTORY) {
                     HistoryScreen()
                 }
                 composable(Routes.SETTINGS) {
-                    SettingsScreen(onBack = { nav.popBackStack() })
+                    SettingsScreen(
+                        onBack = { nav.popBackStack() },
+                        onOpenLegal = { showLegal = true },
+                        onReplayOobe = onReplayOobe,
+                    )
                 }
             }
         }

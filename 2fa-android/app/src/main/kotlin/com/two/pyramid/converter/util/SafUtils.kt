@@ -72,13 +72,14 @@ object SafUtils {
         files.drop(keep).forEach { it.delete() }
     }
 
-    // ── 输出侧 SAF 工具（v1.2.2：FIXED 模式支持 SAF）───────────────────
+    // ── 输出侧 SAF 工具（2.5.0 起：固定输出目录是唯一输出模式）────────────
 
     /**
-     * 把 SAF tree URI 解析成 Rust 可写的 staging 目录（cacheDir/converted）。
+     * 固定输出目录的 staging 目录（cacheDir/converted）。
      *
-     * 为什么不直接给 Rust 传 SAF path：Rust 只认文件系统路径，content:// 是虚拟 URI。
-     * 解决：先 convert 到 staging（cacheDir），转换成功后再用 [copyToSafTree] 复制到用户选的 SAF 目录。
+     * Rust 只认文件系统路径，content:// 是虚拟 URI：转换先写 staging，成功后由
+     * [copyToSafTree] 复制到用户选定的固定 SAF 目录。staging 不是结果位置——
+     * 复制失败必须让转换失败，绝不能把 staging 路径当产物暴露。
      */
     suspend fun resolveSafOutputDir(ctx: Context, @Suppress("UNUSED_PARAMETER") uri: Uri): File =
         withContext(Dispatchers.IO) {
@@ -92,6 +93,41 @@ object SafUtils {
         ctx.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }
     } catch (_: Exception) {
         false
+    }
+
+    /**
+     * 取得并持久化 SAF 树目录的读写授权（OOBE / 设置页选目录后调用）。
+     *
+     * 授权失效时静默忽略，由 [isOutputDirReady] 在进入下一步/开始转换前再校验。
+     */
+    fun takeTreePermission(ctx: Context, uri: Uri): Boolean = runCatching {
+        ctx.contentResolver.takePersistableUriPermission(
+            uri,
+            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+        )
+        isSafTreeAccessible(ctx, uri)
+    }.getOrDefault(false)
+
+    /**
+     * 固定输出目录是否可用（2.5.0 起唯一输出模式）。
+     *
+     * 只接受带持久写授权的 `content://` SAF 树 URI；旧版裸文件系统路径、跟随源文件
+     * 模式（无 URI）一律视为未就绪 → OOBE/转换页要求重新选择目录。
+     */
+    fun isOutputDirReady(ctx: Context, path: String): Boolean {
+        val raw = path.trim()
+        if (!raw.startsWith("content://")) return false
+        return runCatching { isSafTreeAccessible(ctx, Uri.parse(raw)) }.getOrDefault(false)
+    }
+
+    /** 固定输出目录的展示名：SAF 目录名（取不到时兜底文案）或「未选择」。 */
+    fun displayOutputDir(ctx: Context, path: String): String = when {
+        path.isBlank() -> "未选择"
+        path.startsWith("content://") -> runCatching {
+            DocumentFile.fromTreeUri(ctx, Uri.parse(path))?.name
+        }.getOrNull() ?: "已选择 SAF 目录"
+        else -> path
     }
 
     /**

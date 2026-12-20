@@ -1,6 +1,5 @@
 package com.two.pyramid.converter.ui.screens
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -46,14 +45,12 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.documentfile.provider.DocumentFile
 import com.two.pyramid.converter.BuildConfig
 import com.two.pyramid.converter.R
 import com.two.pyramid.converter.history.HistoryRepository
 import com.two.pyramid.converter.native.RustNative
 import com.two.pyramid.converter.settings.ConvertOptions
 import com.two.pyramid.converter.settings.NamingPreset
-import com.two.pyramid.converter.settings.OutputMode
 import com.two.pyramid.converter.settings.SettingsRepository
 import com.two.pyramid.converter.settings.ThemeMode
 import com.two.pyramid.converter.updater.UpdaterEntry
@@ -76,6 +73,7 @@ import com.two.pyramid.converter.ui.theme.Paper
 import com.two.pyramid.converter.ui.theme.TwoFAShapes
 import com.two.pyramid.converter.ui.theme.parseHexColor
 import com.two.pyramid.converter.ui.theme.toHexString
+import com.two.pyramid.converter.util.SafUtils
 import java.io.File
 import kotlin.math.abs
 
@@ -88,7 +86,11 @@ import kotlin.math.abs
 // 全部弹窗（强调色 / 清空历史 / 清空缓存 / 日志 / 版本详情）走统一 BrandDialog 壳。
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenLegal: () -> Unit,
+    onReplayOobe: () -> Unit,
+) {
     val ctx = LocalContext.current
     val c = Paper.colors
 
@@ -96,7 +98,6 @@ fun SettingsScreen(onBack: () -> Unit) {
     val themeColorHex by SettingsRepository.themeColor.collectAsState()
     val motionScale by SettingsRepository.motionScale.collectAsState()
     val devMode by SettingsRepository.devMode.collectAsState()
-    val outputMode by SettingsRepository.outputMode.collectAsState()
     val outputPath by SettingsRepository.outputPath.collectAsState()
     val namingPreset by SettingsRepository.namingPreset.collectAsState()
     val convertOptions by SettingsRepository.convertOptions.collectAsState()
@@ -116,15 +117,8 @@ fun SettingsScreen(onBack: () -> Unit) {
     val pickOutputDir = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
-        if (uri != null) {
-            runCatching {
-                ctx.contentResolver.takePersistableUriPermission(
-                    uri,
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                        android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                )
-            }
-            // S19：存原始 content:// tree URI（Service 据此走 SAF 分支）
+        if (uri != null && SafUtils.takeTreePermission(ctx, uri)) {
+            // 2.5.0 起只接受带持久写授权的 SAF 树 URI（固定输出目录的唯一形态）。
             SettingsRepository.setOutputPath(uri.toString())
         }
     }
@@ -202,35 +196,19 @@ fun SettingsScreen(onBack: () -> Unit) {
         item {
             SettingsGroup(title = "CONVERT") {
                 SettingRow(
-                    label = "输出模式",
-                    desc = when (outputMode) {
-                        OutputMode.FOLLOW -> "跟随 zip 同目录"
-                        OutputMode.FIXED -> "输出到指定目录"
-                    },
+                    label = "固定输出目录",
+                    desc = "唯一输出位置：所有转换结果只写入此处（不再跟随源文件）\n当前：" +
+                        SafUtils.displayOutputDir(ctx, outputPath),
                 ) {
-                    SegmentedControl(
-                        options = OutputMode.entries,
-                        current = outputMode,
-                        labelOf = { if (it == OutputMode.FOLLOW) "跟随" else "固定" },
-                        onSelect = { SettingsRepository.setOutputMode(it) },
+                    Text(
+                        text = if (outputPath.isBlank()) "选择" else "更换",
+                        style = AppText.button,
+                        color = c.accent,
+                        modifier = Modifier
+                            .clip(TwoFAShapes.row)
+                            .clickable { pickOutputDir.launch(null) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                     )
-                }
-                if (outputMode == OutputMode.FIXED) {
-                    HairlineDivider(Modifier.padding(start = 16.dp))
-                    SettingRow(
-                        label = "输出路径",
-                        desc = displayOutputPath(ctx, outputPath),
-                    ) {
-                        Text(
-                            text = if (outputPath.isBlank()) "选择" else "更换",
-                            style = AppText.button,
-                            color = c.accent,
-                            modifier = Modifier
-                                .clip(TwoFAShapes.row)
-                                .clickable { pickOutputDir.launch(null) }
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                        )
-                    }
                 }
                 HairlineDivider(Modifier.padding(start = 16.dp))
                 SettingRow(
@@ -294,6 +272,41 @@ fun SettingsScreen(onBack: () -> Unit) {
                     desc = "删除 filesDir/converted 下的输出文件",
                 ) {
                     DangerRowAction(text = "清空") { showClearCacheConfirm = true }
+                }
+            }
+        }
+
+        // ── GUIDE & LEGAL（2.5.0：OOBE 回放 + App 内法律全文）──
+        item {
+            SettingsGroup(title = "GUIDE & LEGAL") {
+                SettingRow(
+                    label = "法律信息",
+                    desc = "最终用户须知、隐私说明、免责声明、第三方组件声明等 6 份（中 / English）",
+                ) {
+                    Text(
+                        text = "查看",
+                        style = AppText.button,
+                        color = c.accent,
+                        modifier = Modifier
+                            .clip(TwoFAShapes.row)
+                            .clickable { onOpenLegal() }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
+                HairlineDivider(Modifier.padding(start = 16.dp))
+                SettingRow(
+                    label = "重新查看使用引导",
+                    desc = "回看首次启动引导（法律确认与固定输出目录）；不重置设置与历史",
+                ) {
+                    Text(
+                        text = "打开",
+                        style = AppText.button,
+                        color = c.accent,
+                        modifier = Modifier
+                            .clip(TwoFAShapes.row)
+                            .clickable { onReplayOobe() }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
                 }
             }
         }
@@ -649,11 +662,4 @@ private fun optionsSummary(options: ConvertOptions): String = buildString {
     if (options.deleteCit) append(" · 删除 CIT")
 }
 
-// SAF tree URI / 普通路径 → 可读文案。
-private fun displayOutputPath(ctx: android.content.Context, path: String): String = when {
-    path.isBlank() -> "未选择"
-    path.startsWith("content://") -> runCatching {
-        DocumentFile.fromTreeUri(ctx, Uri.parse(path))?.name
-    }.getOrNull() ?: "已选择 SAF 目录"
-    else -> path
-}
+// SAF tree URI / 普通路径 → 可读文案统一走 SafUtils.displayOutputDir（OOBE / 转换页共用）。

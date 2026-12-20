@@ -17,7 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -25,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.two.pyramid.converter.settings.SettingsRepository
 import com.two.pyramid.converter.settings.ThemeMode
+import com.two.pyramid.converter.ui.screens.OobeScreen
 import com.two.pyramid.converter.ui.theme.Paper
 import com.two.pyramid.converter.ui.theme.TwoFATheme
 import com.two.pyramid.converter.ui.theme.parseHexColor
@@ -54,6 +58,12 @@ class MainActivity : ComponentActivity() {
             }
             val themeColor = remember(themeColorHex) { parseHexColor(themeColorHex) }
 
+            // 2.5.0：首次启动（或法律修订后）先走 OOBE；设置 → 重新查看使用引导由
+            // replayOobe 触发（不重置设置与接受记录）。法律/输出目录校验都在 OOBE 内完成。
+            val onboardingDone by SettingsRepository.onboardingDone.collectAsState()
+            var replayOobe by rememberSaveable { mutableStateOf(false) }
+            val showOobe = !onboardingDone || replayOobe
+
             // 主题切换后同步系统栏图标明暗（深色背景 → 浅色图标）
             LaunchedEffect(darkTheme) { applySystemBars(darkTheme) }
 
@@ -63,7 +73,14 @@ class MainActivity : ComponentActivity() {
                 motionScale = motionScale,
             ) {
                 PaperBackdrop {
-                    AppNavHost()
+                    if (showOobe) {
+                        OobeScreen(
+                            isReplay = onboardingDone && replayOobe,
+                            onFinished = { replayOobe = false },
+                        )
+                    } else {
+                        AppNavHost(onReplayOobe = { replayOobe = true })
+                    }
                 }
             }
         }

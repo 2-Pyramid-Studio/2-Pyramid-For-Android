@@ -20,7 +20,6 @@ import com.two.pyramid.converter.native.RustNative
 import com.two.pyramid.converter.queue.ProgressRepository
 import com.two.pyramid.converter.queue.QueueItem
 import com.two.pyramid.converter.queue.QueueRepository
-import com.two.pyramid.converter.settings.OutputMode
 import com.two.pyramid.converter.settings.SettingsRepository
 import com.two.pyramid.converter.ui.MainActivity
 import com.two.pyramid.converter.util.SafUtils
@@ -124,25 +123,17 @@ class ZipQueueService : LifecycleService() {
         updateNotification(item.fileName, "convert", 0f)
         val cacheFile: File = SafUtils.copyToCache(ctx, item.sourceUri)
 
-        // 2. 输出目录（FIXED + SAF → 先写 cache staging，转换后复制进用户选的 tree）
-        //    S19 修复后：SettingsScreen 存原始 content:// tree URI，这里用 startsWith 判断分支。
+        // 2. 固定输出目录（2.5.0 起唯一输出模式）：必须已选择可用的 SAF 树目录。
+        //    先写 staging（cacheDir/converted），转换成功后复制到用户选定目录；
+        //    目录未设置 / 授权失效 / 复制失败都算转换失败，绝不回退到其它路径。
         val cfgPath = SettingsRepository.currentOutputPath()
-        val isSafFixed = SettingsRepository.currentOutputMode() == OutputMode.FIXED &&
-            cfgPath.startsWith("content://")
-        val outputDir: String = when {
-            isSafFixed -> {
-                SafUtils.resolveSafOutputDir(ctx, android.net.Uri.parse(cfgPath)).absolutePath
-            }
-            SettingsRepository.currentOutputMode() == OutputMode.FIXED && cfgPath.isNotBlank() -> {
-                File(cfgPath).apply { mkdirs() }.absolutePath
-            }
-            else -> {
-                File(
-                    ctx.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS),
-                    "2FA",
-                ).apply { mkdirs() }.absolutePath
-            }
+        if (!SafUtils.isOutputDirReady(ctx, cfgPath)) {
+            throw IllegalStateException(
+                "未设置固定输出目录，或目录授权已失效；请到 设置 → 输出目录 重新选择后再转换。",
+            )
         }
+        val treeUri = android.net.Uri.parse(cfgPath)
+        val outputDir: String = SafUtils.resolveSafOutputDir(ctx, treeUri).absolutePath
 
         // 3. 真进度回调：来自 Rust worker 线程（JNA），只写线程安全状态，不碰 UI。
         //    通知节流：整数百分比变化才刷新（避免 4000+ 条目回调打爆 NotificationManager）。
@@ -167,14 +158,14 @@ class ZipQueueService : LifecycleService() {
         val wallMs = System.currentTimeMillis() - startedAt
         ProgressRepository.update(item.id, 1.0, ProgressRepository.PHASE_OUTPUT)
 
-        // 4. SAF 输出 → 把 staging 的 zip 复制到用户选的 tree 下。失败回退到原 staging path。
-        val finalOutputPath: String = if (isSafFixed) {
-            val resultFile = File(result.outputPath)
-            val safUri = SafUtils.copyToSafTree(ctx, android.net.Uri.parse(cfgPath), resultFile)
-            safUri?.toString() ?: result.outputPath
-        } else {
-            result.outputPath
-        }
+        // 4. 固定输出目录：把 staging 的 zip 复制到用户选定的 SAF 目录。
+        //    复制失败 = 转换失败（不暴露 staging 路径，也不静默写到其它位置）。
+        val resultFile = File(result.outputPath)
+        val safUri = SafUtils.copyToSafTree(ctx, treeUri, resultFile)
+            ?: throw IllegalStateException(
+                "写入固定输出目录失败；请检查目录是否仍存在，或到 设置 → 输出目录 重新选择后再试。",
+            )
+        val finalOutputPath: String = safUri.toString()
 
         // 引擎耗时优先（ConversionTiming.total_s）；引擎没给（0）时回退 Kotlin 墙钟
         val elapsedMs = if (result.elapsedMs > 0) result.elapsedMs else wallMs

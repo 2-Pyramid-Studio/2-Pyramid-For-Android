@@ -84,14 +84,5 @@ enum class ThemeMode(val label: String, val value: String) {
     }
 }
 
-/** 输出位置模式（沿用旧 AppSettings.OutputMode 的语义，迁移到持久化仓库）。 */
-enum class OutputMode(val label: String, val value: String) {
-    FOLLOW("跟随 zip", "follow"),
-    FIXED("固定路径", "fixed"),
-    ;
-
-    companion object {
-        fun fromValue(value: String?): OutputMode =
-            entries.firstOrNull { it.value == value } ?: FOLLOW
-    }
-}
+// 2.5.0 起不再提供输出模式选择：所有转换产物只写入同一个固定 SAF 输出目录
+// （SettingsRepository.outputPath）。旧的 FOLLOW（跟随源文件）与裸文件系统路径已移除。

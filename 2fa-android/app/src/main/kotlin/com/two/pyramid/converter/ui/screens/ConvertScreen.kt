@@ -94,6 +94,7 @@ import com.two.pyramid.converter.ui.theme.Paper
 import com.two.pyramid.converter.ui.theme.TwoFAShapes
 import com.two.pyramid.converter.ui.theme.motion
 import com.two.pyramid.converter.ui.viewmodel.HomeViewModel
+import com.two.pyramid.converter.util.SafUtils
 import java.util.Locale
 
 // ══ Convert（mapping §4 Convert）══════════════════════════════════════
@@ -109,7 +110,7 @@ import java.util.Locale
 private enum class DangerKind { DELETE_SHADERS, DELETE_CIT }
 
 @Composable
-fun ConvertScreen(onBack: () -> Unit) {
+fun ConvertScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
     val ctx = LocalContext.current
     val viewModel: HomeViewModel = viewModel()
     val items by viewModel.queue.collectAsState()
@@ -119,6 +120,15 @@ fun ConvertScreen(onBack: () -> Unit) {
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
     var targetVersion by remember { mutableStateOf(lastTargetVersion) }
     var detailItem by remember { mutableStateOf<QueueItem?>(null) }
+    var showOutputDirRequired by remember { mutableStateOf(false) }
+
+    // 2.5.0 起唯一输出模式是固定 SAF 目录：开始转换前先校验目录仍可用
+    // （OOBE 已保证存在；这里防用户事后撤销授权或在未完成引导时进入）。
+    val ensureOutputDir: () -> Boolean = {
+        val ready = SafUtils.isOutputDirReady(ctx, SettingsRepository.currentOutputPath())
+        if (!ready) showOutputDirRequired = true
+        ready
+    }
 
     // ── 前台服务启动（Android 12+ 后台启动限制；Android 13+ 通知权限）──
     val startQueueService: () -> Unit = {
@@ -158,7 +168,9 @@ fun ConvertScreen(onBack: () -> Unit) {
         }
     }
 
-    val onPickZip: () -> Unit = { pickZipLauncher.launch(arrayOf("application/zip", "*/*")) }
+    val onPickZip: () -> Unit = {
+        if (ensureOutputDir()) pickZipLauncher.launch(arrayOf("application/zip", "*/*"))
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         PageTopBar(
@@ -212,10 +224,12 @@ fun ConvertScreen(onBack: () -> Unit) {
             versions = AppSettings.versions,
             onDismiss = { pendingUri = null },
             onConfirm = {
-                pendingUri?.let { uri ->
-                    viewModel.addFromSaf(uri, targetVersion)
-                    SettingsRepository.setLastTargetVersion(targetVersion)
-                    startQueueWithPermission()
+                if (ensureOutputDir()) {
+                    pendingUri?.let { uri ->
+                        viewModel.addFromSaf(uri, targetVersion)
+                        SettingsRepository.setLastTargetVersion(targetVersion)
+                        startQueueWithPermission()
+                    }
                 }
                 pendingUri = null
             },
@@ -235,13 +249,28 @@ fun ConvertScreen(onBack: () -> Unit) {
                         detailItem = null
                     },
                     onRetry = {
-                        QueueRepository.updateStatus(current.id, QueueItem.Status.Queued)
-                        detailItem = null
-                        startQueueWithPermission()
+                        if (ensureOutputDir()) {
+                            QueueRepository.updateStatus(current.id, QueueItem.Status.Queued)
+                            detailItem = null
+                            startQueueWithPermission()
+                        }
                     },
                 )
             }
         }
+    }
+
+    if (showOutputDirRequired) {
+        BrandConfirmDialog(
+            title = "尚未设置固定输出目录",
+            body = "2.5.0 起所有转换结果只写入一个固定输出目录。请先在 设置 → 固定输出目录 选择目录后再转换。",
+            confirmLabel = "去设置",
+            onConfirm = {
+                showOutputDirRequired = false
+                onOpenSettings()
+            },
+            onDismiss = { showOutputDirRequired = false },
+        )
     }
 }
 
