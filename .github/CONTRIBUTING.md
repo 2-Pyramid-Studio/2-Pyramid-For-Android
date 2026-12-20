@@ -38,6 +38,14 @@ SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 （开启 / 跟随系统 / 关闭）与系统 animator scale：装饰移除、状态反馈（加载 / 进度 / 按压）保留；不引入
 第三方动画库；详见 [`docs/motion-2.6.md`](../docs/motion-2.6.md)。
 
+**编辑排版规则（2.7.0 起）**：新字阶 4 档（`display` 32/600、`numeral` 34/600、`subheading` 16/600、
+`reading` 14/27）仅用于 hero / 大编号 / 小节 / 法律长文，既有 8 档正文体系不动；`Paper.colors` 新
+`accentWash` / `accentWashStrong` / `accentLine` / `deco` 只做选中底、层次与装饰；复用
+`ui/components/Editorial.kt`（`Kicker` / `RulerLine` / `StairMark` / `CrosshairMark` / `IconTile` /
+`LabelTile` / `MetaChip` / `MetricTile` / `InkStage`）、全局 `StageBackdrop`（页面不再自绘背景）与
+`BrandHeader(compact, trailing)`；卡片 12dp 圆角、页面 20dp 边距；强调色只做锚点/选中，不铺满整页；无投影、
+无蓝色、字重 ≤600；不硬编码颜色/尺寸、不引第三方 UI 库；详见 [`docs/ui-2.7.md`](../docs/ui-2.7.md)。
+
 **更新器规则**：更新组件代码只能放在 `2fa-android/app/src/net/` 源集；`app/src/pure/` 只保留同签名的
 `@Composable fun UpdaterEntry()` 空实现。**pure 构建必须在编译期完全排除 updater 与网络权限**
 （`src/net/AndroidManifest.xml` 才声明 `INTERNET` / `REQUEST_INSTALL_PACKAGES`），两个 flavor 都必须能编译。
@@ -74,7 +82,7 @@ cargo run --release --example convert_cli -- \
 ## 版本号 / BUILD / 发版
 
 - 版本号：`2fa-android/app/build.gradle.kts` 的 `versionName`；构建号：仓库根 `BUILD`（**构建只读不写**）。
-  当前版本线 **2.6.0 / BUILD 26000**（引擎仍与桌面 2.206.0 同源，行为不变；2.6.0 为纯动效/UI 版本）。
+  当前版本线 **2.7.0 / BUILD 27000**（引擎仍与桌面 2.206.0 同源，行为不变；2.7.0 为纯 UI 排版/视觉版本）。
 - 自检：`python tools/set_version.py --check`（本地 Windows 用 `python`，CI 用 `python3`）。
   打 tag 前跑 `python tools/set_version.py --check --version Stable-<ver>`；另跑
   `python tools/sync-legal-assets.py --check` 与 `node tools/generate-android-brand.mjs --check`。
@@ -105,7 +113,7 @@ cargo run --release --example convert_cli -- \
 | 版本 / 发布 | 根 `BUILD`、`tools/set_version.py`、`.github/workflows/` |
 
 2.3.0 起 `applicationId` / `namespace` / Kotlin package 为 `com.two.pyramid.converter`
-（旧 `com.twopyramid.twofa` 是另一个应用，不能覆盖升级；2.3.x–2.5.x 同包名，可直接覆盖升级到 2.6.0，
+（旧 `com.twopyramid.twofa` 是另一个应用，不能覆盖升级；2.3.x–2.6.x 同包名，可直接覆盖升级到 2.7.0，
 升级不重新弹 OOBE）；
 net 更新器的仓库常量指向 `2-Pyramid-Studio/2-Pyramid-For-Android`。
 

@@ -144,7 +144,7 @@ blur、内容错峰、主题/OOBE 墨水揭示、弹窗/面板进退出、微交
   press .98/.92、`effectiveReduced` 优先级、`AppStageKey` + `InkRevealHost`、NavHost fade 240/260（无 slide）、
   `PageTransitionFrame` 4→0/0→10、OOBE `InkRevealHost(key=step)` + 380ms 进度轨 + 业务不变量、Legal 覆盖层
   280/200 + 200ms/6dp + chips 150ms、`BrandDialog` `dismiss(after)` 顺序与调用方不提前卸载 —— **全部符合**；
-  页面无硬编码长时长、无蓝色/新写死色、无 `/*` 注释序列、无第三方动画库/新依赖；`docs/compose` 0、32 个 md
+  页面无硬编码长时长、无蓝色/新写死色、无 `/*` 注释序列、无第三方动画库/新依赖；旧文档子目录残留 0、32 个 md
   链接 0 断链。
 - 纯函数 harness（源码逐字抽取 + `kotlin-compiler-embeddable` 2.0.21，不入库）：**20,409 checks / 0 failures
   → PASS**；覆盖 `pageSpec` 三档 + `speedOf` 边界、`staggerSpec` 公式/覆盖、`inkDurationMs`（-5000..5000 →

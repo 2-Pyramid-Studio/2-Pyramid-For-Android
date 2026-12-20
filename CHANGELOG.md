@@ -1,6 +1,62 @@
 ## [Unreleased]
 
-> 2.6.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+> 2.7.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+
+## [2.7.0] - 2026-12-20（BUILD 27000）
+
+> 本次主题：**首页 / OOBE / 法律阅读器 排版与视觉质感升级**（纯 UI 排版 / 视觉版本）。引入 Editorial Paper /
+> Stage：全局 `StageBackdrop`（阶梯台地 + 细斜线 + 暗角）、4 档编辑字阶（`display` / `numeral` /
+> `subheading` / `reading`）与 4 个层次色（`accentWash` / `accentWashStrong` / `accentLine` / `deco`）、
+> Editorial 9 件基础件；首页重排（墨色舞台块 + 状态条 + 快捷卡 + 标尺页脚）、OOBE 重排（紧凑顶栏 + 大编号
+> Hero + 2×2 能力卡 / 文档卡 / 目录卡 / 命名 2 列 / 完成步墨色横幅）、法律阅读器新增文档库目录 + 纸张阅读卡 +
+> 14sp 长文排版。引擎 / 转换行为 / 权限 / 依赖 / 联网 / 设置项 / 包名 / 仓库 / 签名 / 更新器不变（仍桌面
+> 2.206.0、28 目标 / 8 开关 / 2pyr-gen 7 项 / 285 引擎单测）；**法律正文不变**、`LEGAL_REVISION` 保持
+> `2026-12-20`，**2.6.x 直接覆盖升级不重新弹 OOBE**。记录见 `docs/ui-2.7.md`。
+
+### Added
+
+- **Editorial 基础件与舞台背景**：`ui/components/Editorial.kt`（`Kicker` / `RulerLine` / `StairMark` /
+  `CrosshairMark` / `IconTile` / `LabelTile` / `MetaChip` / `MetricTile` / `InkStage`）；`StageBackdrop.kt`
+  （暖纸 + 7 级阶梯台地 + 细斜线 + 暗角；`deco` alpha ≤0.12）由 `MainActivity` 包裹全应用、`AppNavHost`
+  法律覆盖层同样使用；`BrandHeader` 新增 `compact` / `trailing`（旧调用不变）。
+- **新字阶与配色层次**：`AppText` + `display`（32/38 600）、`numeral`（34/36 600 tnum）、`subheading`
+  （16/22 600）、`reading`（14/27 400）；`Paper.colors` + `accentWash` / `accentWashStrong` / `accentLine` /
+  `deco`（浅 / 深两套）；既有 8 档正文体系不动。
+- **首页重排**（`HomeScreen.kt`）：`BrandHeader` + `CrosshairMark`；弹性 `InkStage`（`WORKBENCH / 01`、
+  `PURE|NET`、「开始转换」`display`、说明、三指标 28 / 8 / 0、胶囊 CTA + 箭头、阶梯水印、按压 0.985；高度
+  <270dp 隐藏指标行）；实时状态条（`OUTPUT` 固定输出目录 / `QUEUE` 队列 / `ENGINE` 引擎 + core 版本）；
+  快捷入口 `ARCHIVE`（历史条数）/ `PREFERENCES`；`RulerLine` 页脚。
+- **OOBE 重排**（`OobeScreen.kt`）：`BrandHeader(compact, trailing = ONBOARDING + 01 / 05)`；每步大编号 Hero
+  （`numeral` + `Kicker` + `display` 标题 + 说明 + `RulerLine`）；01 2×2 能力卡（28 目标 / 8 开关 / 本地处理 /
+  pure·net）与版本 `MetaChip`；02 文档卡 + 强调色确认卡；03 目录卡 + 3 条规则行；04 命名预设 2 列卡；05
+  摘要卡 + `InkStage` 完成横幅；主按钮 46dp；保留 5 步约束、回放、墨点、进度轨、错峰与返回逻辑。
+- **法律阅读器**（`LegalScreen.kt` / `MarkdownText.kt` / `LegalDocs.kt`）：文档库目录（2 列 6 卡 + meta chips
+  + 仓库链接）与阅读双模式；返回层级（目录 → 阅读 → 返回目录 / OOBE 入口直接关闭）；纸张阅读卡
+  （`BrandPanel` + meta 带 + `RulerLine`）；Markdown 样式升级（H1 24/30 + 发丝线、H2 16/600、H3 14/600、
+  正文 14/27、accent 列表 marker、引用 accent 竖线、表格表头浅色底（`surface3`）+ 发丝线、代码块等宽 12sp、
+  `---` 标尺线）；`LegalDocs` + `descZh` / `descEn` / `desc(language)`、`next(doc)`（末尾 null）；解析器 /
+  链接逻辑不变。
+
+### Changed
+
+- **全局视觉**：卡片圆角 8→12dp、页边距 20dp、间距 8/12/16/24dp 阶梯；强调色只做锚点 / 选中 / 舞台块；
+  保持无投影、无蓝色、字重 ≤600。
+- **法律版本行（正文不变）**：`legal/SECURITY` 支持版本 → **2.7.x / 2.6.x / 2.5.x / 2.4.x 及更早**；
+  `legal/CONTRIBUTING` 版本线 → **2.7.0 / BUILD 27000** +「编辑排版与视觉（2.7.0 起）」约定；
+  `.github/CONTRIBUTING.md`、`.github/SECURITY.md` 同步；`legal/` → `assets/legal/{zh,en}/` 由
+  `tools/sync-legal-assets.py` 同步（12 份一致）；PRIVACY / EULA / DISCLAIMER / THIRD-PARTY 未改；
+  `LEGAL_REVISION` 保持 `2026-12-20`。
+- **版本 / 构建号**：`2.6.0` / BUILD `26000` → `2.7.0` / BUILD `27000`；`convert-core` 仅版本串 2.7.0/27000
+  （引擎行为不变）；包名 / 仓库 / 签名 / 更新器不变，2.3.x–2.6.x 可覆盖升级；2.6.0 net 更新器可发现 2.7.0。
+- **文档**：新增 `docs/ui-2.7.md`（审计 / 方向 / 令牌与基础件 / 逐页 / 不变量 / 边界 / 验证）、
+  `docs/news-2.7.0.md`；README（中英）补视觉排版特性、升级、已知限制、项目树、编辑排版约定与法律表；
+  `docs/README.md` 加条目。
+- **验证**：`cargo test --lib` 285 passed / 6 ignored、`android_smoke` 6 passed（引擎未变；发布前复核）；
+  `sync-legal-assets.py --check` 12/12；编译 / APK / 解析 harness / 差分由 verify-release 回填；无真机。
+
+### Fixed
+
+- 无（本版为 UI 排版 / 视觉版本，未改动既有行为）。
 
 ## [2.6.0] - 2026-12-20（BUILD 26000）
 
@@ -452,7 +508,9 @@
 
 ## 发布说明
 
-- 2.6.0 发版说明（Release 正文）：[`docs/news-2.6.0.md`](docs/news-2.6.0.md)
+- 2.7.0 发版说明（Release 正文）：[`docs/news-2.7.0.md`](docs/news-2.7.0.md)
+- 2.7.0 排版与视觉设计记录：[`docs/ui-2.7.md`](docs/ui-2.7.md)
+- 2.6.0 发版说明：[`docs/news-2.6.0.md`](docs/news-2.6.0.md)
 - 2.6.0 动效设计与实现记录：[`docs/motion-2.6.md`](docs/motion-2.6.md)
 - 2.5.0 发版说明：[`docs/news-2.5.0.md`](docs/news-2.5.0.md)
 - OOBE / 法律 / 固定输出目录设计记录：[`docs/oobe-2.5.md`](docs/oobe-2.5.md)
