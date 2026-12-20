@@ -18,6 +18,13 @@ import androidx.compose.ui.unit.sp
 //   11.5 标语
 //   10.5 小字标签（uppercase，letter-spacing 0.18em）
 //
+// 2.7.0 编辑排版扩展（仅首页 / OOBE / 法律阅读器）：
+//   display   32 / 600 —— 页面 hero 大标题（中文 32sp 仍是 600，不用 700）
+//   numeral   34 / 600 tnum —— 大编号 / 指标数字（"01"、"28"）
+//   subheading 16 / 600 —— 文档 H2 / 卡片分组标题
+//   reading   14 / 27 —— 法律长文正文（比 13sp 更耐读，行高 1.9）
+//   既有 8 档正文体系不变；大字号只在 hero / 数字 / 长文阅读出现，不用于按钮或元信息。
+//
 // 字重上限 600：只用 Normal(400) / Medium(500) / SemiBold(600)。
 // 唯一例外：首页品牌名（它是标识，不是 UI 文本），见 BrandHeader。
 // 中文标题 letter-spacing 一律 0（不要负字距）；数字用 tnum 等宽。
@@ -119,6 +126,45 @@ object AppText {
         fontSize = 30.sp,
         lineHeight = 34.sp,
         letterSpacing = (-0.5).sp,
+    )
+
+    // ── 2.7.0 编辑排版扩展（首页 / OOBE / 法律阅读器；见 docs/ui-2.7.md）──
+
+    // 32sp / 600 —— 页面 hero 大标题
+    val display = TextStyle(
+        fontFamily = Sans,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 32.sp,
+        lineHeight = 38.sp,
+        letterSpacing = 0.sp,
+    )
+
+    // 34sp / 600 / tnum —— 大编号、指标数字（01 / 28）
+    val numeral = TextStyle(
+        fontFamily = Sans,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 34.sp,
+        lineHeight = 36.sp,
+        letterSpacing = 0.sp,
+        fontFeatureSettings = "tnum",
+    )
+
+    // 16sp / 600 —— 文档 H2 / 分组标题
+    val subheading = TextStyle(
+        fontFamily = Sans,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+        letterSpacing = 0.sp,
+    )
+
+    // 14sp / 400 / 行高 27sp —— 法律长文正文
+    val reading = TextStyle(
+        fontFamily = Sans,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        lineHeight = 27.sp,
+        letterSpacing = 0.sp,
     )
 }
 

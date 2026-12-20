@@ -16,6 +16,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -28,7 +29,6 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -63,8 +64,15 @@ import com.two.pyramid.converter.settings.ThemeMode
 import com.two.pyramid.converter.ui.components.BrandHeader
 import com.two.pyramid.converter.ui.components.BrandPanel
 import com.two.pyramid.converter.ui.components.HairlineDivider
+import com.two.pyramid.converter.ui.components.IconTile
 import com.two.pyramid.converter.ui.components.InfoRow
+import com.two.pyramid.converter.ui.components.InkStage
+import com.two.pyramid.converter.ui.components.Kicker
+import com.two.pyramid.converter.ui.components.LabelTile
+import com.two.pyramid.converter.ui.components.MetaChip
+import com.two.pyramid.converter.ui.components.MetricTile
 import com.two.pyramid.converter.ui.components.PrimaryActionButton
+import com.two.pyramid.converter.ui.components.RulerLine
 import com.two.pyramid.converter.ui.components.SecondaryActionButton
 import com.two.pyramid.converter.ui.components.SegmentedControl
 import com.two.pyramid.converter.ui.components.SettingRow
@@ -80,22 +88,30 @@ import com.two.pyramid.converter.ui.theme.TwoFAShapes
 import com.two.pyramid.converter.ui.theme.motion
 import com.two.pyramid.converter.util.SafUtils
 
-// ◈ 首次启动引导 OOBE（2.5.0，5 步；回放模式复用同一页面）
+// ◈ 首次启动引导 OOBE（2.5.0 引入；2.7.0 编辑排版重排）
 //
 // 步骤：01 欢迎 → 02 使用须知（法律确认，必勾选）→ 03 固定输出目录（SafUtils.isOutputDirReady，
-// 必须就绪）→ 04 偏好（主题 / 命名 / 内容生成）→ 05 完成（汇总 + 开始使用）。
+// 必须就绪）→ 04 偏好（主题 / 命名 / 内容生成）→ 05 完成（摘要 + READY 舞台 + 开始使用）。
 //
-// 约束：不使用 PageTopBar（顶部是品牌 + 01 / 05 计数 + 5 段进度发丝线），底部固定
-// 「上一步 / 下一步（步骤 2 同意并继续、步骤 5 开始使用）」。系统返回：法律阅读器先关 →
-// step>0 上一步 → step0：回放调 onFinished()，首次启动 finish() 退出。
+// 排版（2.7.0，见 docs/ui-2.7.md §4.2）：
+//   * 顶部：BrandHeader(compact) 紧凑锁排 + 右侧 Kicker("ONBOARDING") / 01 / 05；5 段进度轨；
+//   * 每步：StepHero（大编号 01–05 + Kicker + 32sp display 标题 + 说明 + RulerLine）；
+//   * 01 欢迎：版本 MetaChip 行 + 2×2 能力卡（MetricTile）+ 流程提示；
+//   * 02 使用须知：3 张文档卡（LabelTile 01/02/03）+ 选中态确认卡（accentWash / accentLine）；
+//   * 03 固定输出目录：DIR 目录卡 + 主按钮 46dp + 3 条 Check 规则行；
+//   * 04 偏好：主题分段 + 2 列命名预设卡 + 内容生成开关行；
+//   * 05 完成：摘要卡（InfoRow ×5）+ InkStage READY 横幅（点击 = 开始使用）。
+//
+// 约束：不使用 PageTopBar；底部固定「上一步 / 下一步（步骤 2 同意并继续、步骤 5 开始使用）」。
+// 系统返回：法律阅读器先关 → step>0 上一步 → step0：回放调 onFinished()，首次启动 finish() 退出。
 // 法律阅读器用现有 LegalScreen(initialDoc=…) 覆盖本页；返回后保留步骤与勾选状态。
 // 所有设置即时写入 SettingsRepository；「开始使用」才写 completeOnboarding()。
-// 样式：Paper.colors / AppText / TwoFAShapes，暖纸墨、无投影、无蓝色、字重 ≤600；
-// 完整背景由 MainActivity 的 PaperBackdrop 提供。
+// 样式：Paper.colors / AppText / TwoFAShapes + 2.7.0 Editorial 基础件；暖纸墨、无投影、无蓝色、
+// 字重 ≤600（品牌名除外）；背景由 MainActivity 的 StageBackdrop 提供，本页不再铺背景/加投影。
 //
-// 2.6.0 动效：整屏墨点步骤切换（InkRevealHost，按 renderedStep 渲染；逻辑仍用 target step）、
+// 动效（2.6.0，保留）：整屏墨点步骤切换（InkRevealHost，按 renderedStep 渲染；逻辑仍用 target step）、
 // 5 段进度线当前段 380ms ease-out 填充（墨→accent，高度 2→3dp）、步骤内块 460ms fade + 10dp 错峰
-// （PageStagger；外壳品牌/进度线/底栏稳定）；减少动效由 motion.reduced 统一降级为瞬时。
+// （PageStagger，force=true）；外壳品牌/进度线/底栏稳定；减少动效由 motion.reduced 统一降级为瞬时。
 
 private const val STEP_COUNT = 5
 
@@ -206,25 +222,26 @@ fun OobeScreen(isReplay: Boolean, onFinished: () -> Unit) {
                 .fillMaxSize()
                 .systemBarsPadding(),
         ) {
-            // 顶部：品牌 + 步骤计数（外壳稳定，不参与内容错峰）
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                BrandHeader(
-                    modifier = Modifier.weight(1f),
-                    tagline = "Modern Universal Multi-Version Resource Pack Converter",
-                )
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = "${(renderedStep + 1).toString().padStart(2, '0')} / ${STEP_COUNT.toString().padStart(2, '0')}",
-                    style = AppText.numeric.copy(fontWeight = FontWeight.Medium),
-                    color = c.ink3,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
+            // 顶部：紧凑品牌锁排 + 右侧 ONBOARDING 眉题 / 步骤计数（外壳稳定，不参与错峰）
+            BrandHeader(
+                compact = true,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 2.dp),
+                trailing = {
+                    Column(horizontalAlignment = Alignment.End) {
+                        Kicker(
+                            text = "ONBOARDING",
+                            color = c.ink3,
+                            ruleColor = c.accentLine,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "${(renderedStep + 1).toString().padStart(2, '0')} / ${STEP_COUNT.toString().padStart(2, '0')}",
+                            style = AppText.numeric.copy(fontWeight = FontWeight.Medium),
+                            color = c.ink2,
+                        )
+                    }
+                },
+            )
             // 5 段步骤轨：当前段 380ms ease-out 填充 + 高度 2→3dp；已过段保持 accent；无流动/呼吸装饰
             OobeProgressRail(currentStep = renderedStep)
 
@@ -236,7 +253,7 @@ fun OobeScreen(isReplay: Boolean, onFinished: () -> Unit) {
                     .verticalScroll(scroll)
                     .padding(horizontal = 20.dp),
             ) {
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(18.dp))
                 when (renderedStep) {
                     0 -> WelcomeStep()
                     1 -> LegalStep(
@@ -268,13 +285,14 @@ fun OobeScreen(isReplay: Boolean, onFinished: () -> Unit) {
                         themeMode = themeMode,
                         namingPreset = namingPreset,
                         generateContent = options.generateContent,
+                        onStart = { goNext() },
                     )
                 }
                 Spacer(Modifier.height(24.dp))
             }
 
             // 底部动作栏（外壳稳定；标签/可用性/上一步是否出现按 renderedStep 显示，
-            // 点击逻辑仍作用于 target step）
+            // 点击逻辑仍作用于 target step）。主按钮 46dp，次按钮 40dp。
             HairlineDivider()
             Row(
                 modifier = Modifier
@@ -288,6 +306,7 @@ fun OobeScreen(isReplay: Boolean, onFinished: () -> Unit) {
                         text = "上一步",
                         onClick = { if (step > 0) step = step - 1 },
                         modifier = Modifier.weight(1f),
+                        height = 40.dp,
                     )
                 }
                 PrimaryActionButton(
@@ -295,6 +314,7 @@ fun OobeScreen(isReplay: Boolean, onFinished: () -> Unit) {
                     onClick = { goNext() },
                     enabled = renderedCanProceed,
                     modifier = Modifier.weight(1f),
+                    height = 46.dp,
                 )
             }
         }
@@ -307,36 +327,83 @@ fun OobeScreen(isReplay: Boolean, onFinished: () -> Unit) {
 private fun WelcomeStep() {
     val c = Paper.colors
     val isNet = BuildConfig.UPDATER_ENABLED
-    // 块级错峰（桌面 OOBE 舞台：460ms fade + 10dp）：标题/版本行/能力面板；外壳不参与。
+    val version = BuildConfig.VERSION_NAME
+    val build = BuildConfig.BUILD_NUMBER
+
     StageBlock(index = 0) {
-        StepHeading(
+        StepHero(
+            numeral = "01",
+            kicker = "WELCOME / 欢迎",
             title = "欢迎使用 2-Pyramid for Android",
-            subtitle = "开始前有 4 步设置：使用须知 → 固定输出目录 → 偏好 → 完成。你可以随时返回上一步。",
+            subtitle = "资源包只在本机处理：无账号、无遥测；开始前完成 4 步设置即可开始第一次转换。",
         )
     }
+    // 版本 MetaChip 行：v2.7.0 / BUILD 27000 / PURE|NET（取 BuildConfig 实际值）
     StageBlock(index = 1) {
-        Text(
-            text = "v${BuildConfig.VERSION_NAME} · BUILD ${BuildConfig.BUILD_NUMBER} · " +
-                (if (isNet) "网络版 (net)" else "纯净版 (pure)"),
-            style = AppText.numeric,
-            color = c.ink3,
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MetaChip(text = "v$version", accent = true)
+            MetaChip(text = "BUILD $build")
+            MetaChip(
+                text = if (isNet) "NET" else "PURE",
+                dotColor = if (isNet) c.accent else c.ok,
+            )
+        }
     }
-    Spacer(Modifier.height(14.dp))
+    Spacer(Modifier.height(12.dp))
+    // 2×2 能力卡：保留原 4 条能力信息（28 目标 / 8 开关 / 本地处理 / pure-net 差异）。
     StageBlock(index = 2) {
-        BrandPanel(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                CapabilityRow("28 个目标版本", "Java 1.6 → 26.4-26.4.1，外加 Bedrock（实验性）")
-                HairlineDivider()
-                CapabilityRow("8 个转换开关", "图层修复、着色器适配、物品定义、OptiFine CIT、内容生成等按需开启")
-                HairlineDivider()
-                CapabilityRow("本地转换", "资源包只在本机处理，不会离开设备；无账号、无遥测")
-                HairlineDivider()
-                CapabilityRow(
-                    title = if (isNet) "网络版 (net)" else "纯净版 (pure)",
+                AbilityCard(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    value = "28",
+                    label = "目标版本",
+                    desc = "Java 1.6 → 26.4-26.4.1，外加 Bedrock（实验性）",
+                    accent = true,
+                )
+                AbilityCard(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    value = "8",
+                    label = "转换开关",
+                    desc = "图层修复、着色器适配、物品定义、OptiFine CIT、内容生成等按需开启",
+                    accent = true,
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                AbilityCard(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    value = "0",
+                    label = "上传 / 遥测",
+                    desc = "资源包只在本机处理，不会离开设备；无账号、无遥测",
+                )
+                AbilityCard(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    value = if (isNet) "NET" else "PURE",
+                    label = "版本通道",
                     desc = if (isNet) {
                         "仅在手动检查更新时访问 GitHub Releases；不自动检查、不自动安装"
                     } else {
@@ -346,24 +413,54 @@ private fun WelcomeStep() {
             }
         }
     }
+    Spacer(Modifier.height(12.dp))
+    // 一句流程提示（保留原欢迎说明）
+    StageBlock(index = 3) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Kicker(
+                text = "FLOW",
+                modifier = Modifier.padding(top = 2.dp),
+                color = c.ink4,
+                leadingRule = false,
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "开始前有 4 步设置：使用须知 → 固定输出目录 → 偏好 → 完成。你可以随时返回上一步。",
+                style = AppText.tagline,
+                color = c.ink3,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
 }
 
 @Composable
-private fun CapabilityRow(title: String, desc: String) {
-    val c = Paper.colors
-    Row(modifier = Modifier.fillMaxWidth()) {
-        Box(
+private fun AbilityCard(
+    value: String,
+    label: String,
+    desc: String,
+    modifier: Modifier = Modifier,
+    accent: Boolean = false,
+) {
+    BrandPanel(
+        modifier = modifier,
+        shape = TwoFAShapes.dialog,
+    ) {
+        Column(
             modifier = Modifier
-                .padding(top = 6.dp)
-                .size(5.dp)
-                .clip(CircleShape)
-                .background(c.accent),
-        )
-        Spacer(Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = AppText.body.copy(fontWeight = FontWeight.Medium), color = c.ink)
-            Spacer(Modifier.height(2.dp))
-            Text(desc, style = AppText.tagline, color = c.ink3)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+        ) {
+            MetricTile(
+                value = value,
+                label = label,
+                desc = desc,
+                accent = accent,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -379,54 +476,72 @@ private fun LegalStep(
 ) {
     val c = Paper.colors
     StageBlock(index = 0) {
-        StepHeading(
+        StepHero(
+            numeral = "02",
+            kicker = "TERMS / 使用须知",
             title = "使用须知",
             subtitle = "使用前请阅读并确认以下三份文件：它们说明你依 MIT 享有的权利、本应用如何处理数据，以及免责边界。",
         )
     }
+    // 3 份文档卡（LabelTile 01/02/03 + 标题 + 原说明 + 箭头）；点击打开 LegalScreen 覆盖。
     StageBlock(index = 1) {
-        BrandPanel(modifier = Modifier.fillMaxWidth()) {
-            Column {
-                LegalLinkRow(
-                    title = "最终用户须知",
-                    desc = "MIT 授权关系、使用责任、分发与商标",
-                    onClick = { onRead(LegalDoc.EULA) },
-                )
-                HairlineDivider(Modifier.padding(start = 16.dp))
-                LegalLinkRow(
-                    title = "隐私说明",
-                    desc = "本机处理、无遥测；存储位置与（net）联网行为",
-                    onClick = { onRead(LegalDoc.PRIVACY) },
-                )
-                HairlineDivider(Modifier.padding(start = 16.dp))
-                LegalLinkRow(
-                    title = "免责声明",
-                    desc = "按现状提供；备份与验证建议",
-                    onClick = { onRead(LegalDoc.DISCLAIMER) },
-                )
-            }
-        }
-    }
-    Spacer(Modifier.height(14.dp))
-    StageBlock(index = 2) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(TwoFAShapes.control)
-                .clickable { onToggle(!legalAccepted) }
-                .padding(vertical = 6.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            OobeCheckbox(checked = legalAccepted, onCheckedChange = onToggle)
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = "我已阅读并同意《最终用户须知》《隐私说明》与《免责声明》",
-                style = AppText.body,
-                color = c.ink,
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DocCard(
+                index = "01",
+                title = "最终用户须知",
+                desc = "MIT 授权关系、使用责任、分发与商标",
+                onClick = { onRead(LegalDoc.EULA) },
+            )
+            DocCard(
+                index = "02",
+                title = "隐私说明",
+                desc = "本机处理、无遥测；存储位置与（net）联网行为",
+                onClick = { onRead(LegalDoc.PRIVACY) },
+            )
+            DocCard(
+                index = "03",
+                title = "免责声明",
+                desc = "按现状提供；备份与验证建议",
+                onClick = { onRead(LegalDoc.DISCLAIMER) },
             )
         }
     }
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(12.dp))
+    // 确认卡：未勾选 hairline；勾选后 accentWash 底 + accentLine 描边；点击整卡 toggle。
+    StageBlock(index = 2) {
+        BrandPanel(
+            modifier = Modifier.fillMaxWidth(),
+            shape = TwoFAShapes.dialog,
+            color = if (legalAccepted) c.accentWash else c.surface,
+            borderColor = if (legalAccepted) c.accentLine else c.hairlineStrong,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onToggle(!legalAccepted) }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                OobeCheckbox(checked = legalAccepted, onCheckedChange = onToggle)
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "我已阅读并同意《最终用户须知》《隐私说明》与《免责声明》",
+                        style = AppText.body.copy(fontWeight = FontWeight.Medium),
+                        color = c.ink,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = if (legalAccepted) "已确认 · 再次点击卡片可取消" else "点击卡片或左侧方框确认",
+                        style = AppText.tagline,
+                        color = if (legalAccepted) c.accent else c.ink3,
+                    )
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    // 原免责说明 + 回放预勾选提示
     StageBlock(index = 3) {
         Column {
             Text(
@@ -448,27 +563,51 @@ private fun LegalStep(
 }
 
 @Composable
-private fun LegalLinkRow(title: String, desc: String, onClick: () -> Unit) {
+private fun DocCard(
+    index: String,
+    title: String,
+    desc: String,
+    onClick: () -> Unit,
+) {
     val c = Paper.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    BrandPanel(
+        modifier = Modifier.fillMaxWidth(),
+        shape = TwoFAShapes.dialog,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = AppText.itemTitle, color = c.ink)
-            Spacer(Modifier.height(2.dp))
-            Text(desc, style = AppText.tagline, color = c.ink3)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LabelTile(text = index, size = 38.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = AppText.subheading,
+                    color = c.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = desc,
+                    style = AppText.tagline,
+                    color = c.ink3,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = "查看全文",
+                tint = c.ink4,
+                modifier = Modifier.size(18.dp),
+            )
         }
-        Spacer(Modifier.width(8.dp))
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = "查看全文",
-            tint = c.ink4,
-            modifier = Modifier.size(16.dp),
-        )
     }
 }
 
@@ -506,42 +645,70 @@ private fun OutputDirStep(
     onPick: () -> Unit,
 ) {
     val c = Paper.colors
+    val dirLabel = SafUtils.displayOutputDir(ctx, path)
     StageBlock(index = 0) {
-        StepHeading(
+        StepHero(
+            numeral = "03",
+            kicker = "OUTPUT / 输出目录",
             title = "固定输出目录",
             subtitle = "所有转换产物只会写入你选择的这一个目录：不会写回源包所在目录，也不会修改或删除源包。" +
                 "之后可在「设置」中随时更换。",
         )
     }
+    // 当前目录卡：LabelTile("DIR") + 路径 + 状态 + 主按钮 46dp；保留 pickError 与 SAF 逻辑。
     StageBlock(index = 1) {
-        BrandPanel(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                Text("当前目录", style = AppText.tagline, color = c.ink3)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = SafUtils.displayOutputDir(ctx, path),
-                    style = AppText.itemTitle,
-                    color = if (ready) c.ink else c.ink3,
-                )
-                Spacer(Modifier.height(6.dp))
-                when {
-                    ready -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusBadge(label = "已就绪", tone = StatusTone.OK)
-                        Spacer(Modifier.width(8.dp))
-                        Text("已获得持久读写授权", style = AppText.tagline, color = c.ink3)
+        BrandPanel(
+            modifier = Modifier.fillMaxWidth(),
+            shape = TwoFAShapes.dialog,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+            ) {
+                Row(verticalAlignment = Alignment.Top) {
+                    LabelTile(text = "DIR", size = 42.dp, accent = ready)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Kicker(
+                            text = "CURRENT / 当前目录",
+                            color = c.ink4,
+                            leadingRule = false,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = dirLabel,
+                            style = AppText.itemTitle,
+                            color = if (ready) c.ink else c.ink3,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        when {
+                            ready -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                StatusBadge(label = "已就绪", tone = StatusTone.OK)
+                                Spacer(Modifier.width(8.dp))
+                                Text("已获得持久读写授权", style = AppText.tagline, color = c.ink3)
+                            }
+                            path.isBlank() -> Text(
+                                text = "尚未选择目录",
+                                style = AppText.tagline,
+                                color = c.warn,
+                            )
+                            else -> Text(
+                                text = "目录授权不可用（可能已被撤销，或为旧版本路径），请重新选择。",
+                                style = AppText.tagline,
+                                color = c.warn,
+                            )
+                        }
                     }
-                    path.isBlank() -> Text("尚未选择目录", style = AppText.tagline, color = c.warn)
-                    else -> Text(
-                        "目录授权不可用（可能已被撤销，或为旧版本路径），请重新选择。",
-                        style = AppText.tagline,
-                        color = c.warn,
-                    )
                 }
                 Spacer(Modifier.height(14.dp))
                 PrimaryActionButton(
                     text = if (path.isBlank()) "选择输出目录" else "更换输出目录",
                     onClick = onPick,
                     modifier = Modifier.fillMaxWidth(),
+                    height = 46.dp,
                 )
                 if (!pickError.isNullOrBlank()) {
                     Spacer(Modifier.height(8.dp))
@@ -551,12 +718,69 @@ private fun OutputDirStep(
         }
     }
     Spacer(Modifier.height(12.dp))
+    // 3 条规则行（IconTile(Check)）：只写入此处 / 不回写、不改删源包 / 可随时更换。
     StageBlock(index = 2) {
+        BrandPanel(
+            modifier = Modifier.fillMaxWidth(),
+            shape = TwoFAShapes.dialog,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            ) {
+                RuleRow(
+                    title = "只写入此处",
+                    desc = "所有转换产物只写入你选择的这一个固定目录。",
+                )
+                HairlineDivider(Modifier.padding(start = 44.dp))
+                RuleRow(
+                    title = "不回写、不改删源包",
+                    desc = "不写回源包所在目录，也不修改、移动或删除源包。",
+                )
+                HairlineDivider(Modifier.padding(start = 44.dp))
+                RuleRow(
+                    title = "可随时更换",
+                    desc = "可在「设置」中更换目录；授权被撤销时转换前会要求重新选择。",
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    StageBlock(index = 3) {
         Text(
             text = "选择后系统会请求该目录的读写权限并持久保存。若之后在系统设置中撤销授权，转换前会要求重新选择目录。",
             style = AppText.tagline,
             color = c.ink3,
         )
+    }
+}
+
+@Composable
+private fun RuleRow(title: String, desc: String) {
+    val c = Paper.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        IconTile(
+            icon = Icons.Filled.Check,
+            tint = c.accent,
+            background = c.accentWash,
+            size = 32.dp,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = AppText.body.copy(fontWeight = FontWeight.Medium),
+                color = c.ink,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(desc, style = AppText.tagline, color = c.ink3)
+        }
     }
 }
 
@@ -570,94 +794,156 @@ private fun PrefsStep(
 ) {
     val c = Paper.colors
     StageBlock(index = 0) {
-        StepHeading(
+        StepHero(
+            numeral = "04",
+            kicker = "PREFERENCES / 偏好",
             title = "偏好设置",
             subtitle = "这些设置会立即生效，之后可在「设置」中修改。",
         )
     }
+    // 主题分段（原 SettingRow + SegmentedControl，包进 12dp 卡片）
     StageBlock(index = 1) {
-        BrandPanel(modifier = Modifier.fillMaxWidth()) {
-            Column {
-                SettingRow(label = "主题", desc = "浅色 / 深色 / 跟随系统") {
-                    SegmentedControl(
-                        options = ThemeMode.entries,
-                        current = themeMode,
-                        labelOf = {
-                            when (it) {
-                                ThemeMode.LIGHT -> "浅色"
-                                ThemeMode.DARK -> "深色"
-                                ThemeMode.SYSTEM -> "系统"
-                            }
-                        },
-                        onSelect = { SettingsRepository.setThemeMode(it) },
-                    )
-                }
-                HairlineDivider(Modifier.padding(start = 16.dp))
-                Column(
+        BrandPanel(
+            modifier = Modifier.fillMaxWidth(),
+            shape = TwoFAShapes.dialog,
+        ) {
+            SettingRow(label = "主题", desc = "浅色 / 深色 / 跟随系统") {
+                SegmentedControl(
+                    options = ThemeMode.entries,
+                    current = themeMode,
+                    labelOf = {
+                        when (it) {
+                            ThemeMode.LIGHT -> "浅色"
+                            ThemeMode.DARK -> "深色"
+                            ThemeMode.SYSTEM -> "系统"
+                        }
+                    },
+                    onSelect = { SettingsRepository.setThemeMode(it) },
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    // 输出命名：2 列卡片（label + desc，选中 accentWash / accentLine）；保留 setNamingPreset。
+    StageBlock(index = 2) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("输出命名", style = AppText.itemTitle, color = c.ink)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = "当前：${namingPreset.label} · ${namingPreset.desc}",
+                    style = AppText.tagline,
+                    color = c.ink3,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            NamingPreset.entries.chunked(2).forEachIndexed { rowIndex, rowPresets ->
+                if (rowIndex > 0) Spacer(Modifier.height(10.dp))
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("输出命名", style = AppText.itemTitle, color = c.ink)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "当前：${namingPreset.label} · ${namingPreset.desc}",
-                        style = AppText.secondary,
-                        color = c.ink3,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        NamingPreset.entries.forEach { preset ->
-                            val active = preset == namingPreset
-                            Box(
-                                modifier = Modifier
-                                    .clip(TwoFAShapes.row)
-                                    .background(if (active) c.accent.copy(alpha = 0.12f) else c.surface3)
-                                    .clickable { SettingsRepository.setNamingPreset(preset) }
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                            ) {
-                                Text(
-                                    text = preset.label,
-                                    style = AppText.tagline.copy(
-                                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                                    ),
-                                    color = if (active) c.accent else c.ink3,
-                                )
-                            }
-                        }
+                    rowPresets.forEach { preset ->
+                        NamingCard(
+                            preset = preset,
+                            active = preset == namingPreset,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
                     }
-                }
-                HairlineDivider(Modifier.padding(start = 16.dp))
-                SettingRow(
-                    label = "内容生成（可选）",
-                    desc = "默认开启；关闭只跳过近似贴图生成，结果仍可用",
-                ) {
-                    Switch(
-                        checked = generateContent,
-                        onCheckedChange = { SettingsRepository.setGenerateContent(it) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = c.onAccent,
-                            checkedTrackColor = c.accent,
-                            uncheckedThumbColor = c.ink4,
-                            uncheckedTrackColor = c.surface5,
-                            uncheckedBorderColor = c.hairlineStrong,
-                        ),
-                    )
+                    if (rowPresets.size == 1) {
+                        Spacer(Modifier.weight(1f))
+                    }
                 }
             }
         }
     }
     Spacer(Modifier.height(12.dp))
-    StageBlock(index = 2) {
+    // 内容生成开关行（原 SettingRow + Switch）
+    StageBlock(index = 3) {
+        BrandPanel(
+            modifier = Modifier.fillMaxWidth(),
+            shape = TwoFAShapes.dialog,
+        ) {
+            SettingRow(
+                label = "内容生成（可选）",
+                desc = "默认开启；关闭只跳过近似贴图生成，结果仍可用",
+            ) {
+                Switch(
+                    checked = generateContent,
+                    onCheckedChange = { SettingsRepository.setGenerateContent(it) },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = c.onAccent,
+                        checkedTrackColor = c.accent,
+                        uncheckedThumbColor = c.ink4,
+                        uncheckedTrackColor = c.surface5,
+                        uncheckedBorderColor = c.hairlineStrong,
+                    ),
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    StageBlock(index = 4) {
         Text(
             text = "其余转换选项（图层修复、着色器适配、物品定义、OptiFine CIT 等）可在「转换」页或「设置」中调整。",
             style = AppText.tagline,
             color = c.ink3,
+        )
+    }
+}
+
+@Composable
+private fun NamingCard(
+    preset: NamingPreset,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val c = Paper.colors
+    Column(
+        modifier = modifier
+            .clip(TwoFAShapes.dialog)
+            .background(if (active) c.accentWash else c.surface)
+            .border(1.dp, if (active) c.accentLine else c.hairlineStrong, TwoFAShapes.dialog)
+            .clickable { SettingsRepository.setNamingPreset(preset) }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = preset.label,
+                style = AppText.itemTitle,
+                color = if (active) c.accent else c.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (active) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = "已选择",
+                    tint = c.accent,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = preset.desc,
+            style = AppText.tagline,
+            color = c.ink3,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -673,6 +959,7 @@ private fun DoneStep(
     themeMode: ThemeMode,
     namingPreset: NamingPreset,
     generateContent: Boolean,
+    onStart: () -> Unit,
 ) {
     val c = Paper.colors
     val themeLabel = when (themeMode) {
@@ -681,7 +968,9 @@ private fun DoneStep(
         ThemeMode.SYSTEM -> "跟随系统"
     }
     StageBlock(index = 0) {
-        StepHeading(
+        StepHero(
+            numeral = "05",
+            kicker = "READY / 完成",
             title = "准备就绪",
             subtitle = if (isReplay) {
                 "引导回顾完成。点击「开始使用」返回设置。"
@@ -690,13 +979,23 @@ private fun DoneStep(
             },
         )
     }
+    // 摘要卡（InfoRow ×5 原数据）
     StageBlock(index = 1) {
-        BrandPanel(modifier = Modifier.fillMaxWidth()) {
+        BrandPanel(
+            modifier = Modifier.fillMaxWidth(),
+            shape = TwoFAShapes.dialog,
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
+                Kicker(
+                    text = "SUMMARY / 摘要",
+                    color = c.ink4,
+                    leadingRule = false,
+                )
+                Spacer(Modifier.height(8.dp))
                 InfoRow(
                     label = "法律确认",
                     value = if (legalAccepted) "已同意（${SettingsRepository.LEGAL_REVISION}）" else "未同意",
@@ -709,9 +1008,50 @@ private fun DoneStep(
         }
     }
     Spacer(Modifier.height(12.dp))
+    // InkStage READY 横幅：点击 = 开始使用（goNext；与底栏「开始使用」同一时机）。
     StageBlock(index = 2) {
+        InkStage(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onStart,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Kicker(
+                        text = "READY",
+                        color = c.onAccent,
+                        ruleColor = c.onAccent.copy(alpha = 0.55f),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = c.onAccent,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "开始转换你的第一个资源包",
+                    style = AppText.sectionTitle,
+                    color = c.onAccent,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "点击进入主页；之后可在「设置」中随时调整偏好与输出目录。",
+                    style = AppText.tagline,
+                    color = c.onAccent.copy(alpha = 0.80f),
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    StageBlock(index = 3) {
         Text(
-            text = "可在「设置 → 关于 → 法律信息」再次查看法律全文，并在「设置」中更换输出目录与偏好。",
+            text = "可在「设置 → 引导与法律（GUIDE & LEGAL）→ 法律信息」再次查看法律全文，并在「设置」中更换输出目录与偏好。",
             style = AppText.tagline,
             color = c.ink3,
         )
@@ -732,6 +1072,50 @@ private fun StageBlock(index: Int, content: @Composable () -> Unit) {
             content()
         }
     }
+}
+
+// 每步统一 Hero（2.7.0）：大编号 01–05（numeral，accent）+ Kicker 眉题 + 32sp display 标题
+// + 13sp 说明 + RulerLine；取代 2.5/2.6 的 18sp StepHeading。外壳不参与错峰，Hero 由 StageBlock 包裹。
+@Composable
+private fun StepHero(
+    numeral: String,
+    kicker: String,
+    title: String,
+    subtitle: String,
+) {
+    val c = Paper.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = numeral,
+            style = AppText.numeral,
+            color = c.accent,
+        )
+        Spacer(Modifier.width(12.dp))
+        Kicker(
+            text = kicker,
+            modifier = Modifier.weight(1f),
+            color = c.ink3,
+            ruleColor = c.accentLine,
+        )
+    }
+    Spacer(Modifier.height(8.dp))
+    Text(
+        text = title,
+        style = AppText.display,
+        color = c.ink,
+    )
+    Spacer(Modifier.height(8.dp))
+    Text(
+        text = subtitle,
+        style = AppText.body,
+        color = c.ink2,
+    )
+    Spacer(Modifier.height(14.dp))
+    RulerLine(ticks = 28, accentEvery = 4)
+    Spacer(Modifier.height(16.dp))
 }
 
 // 5 段步骤轨（2.6.0）：
@@ -785,15 +1169,4 @@ private fun OobeProgressRail(currentStep: Int) {
             }
         }
     }
-}
-
-@Composable
-private fun StepHeading(title: String, subtitle: String? = null) {
-    val c = Paper.colors
-    Text(title, style = AppText.sectionTitle, color = c.ink)
-    if (subtitle != null) {
-        Spacer(Modifier.height(6.dp))
-        Text(subtitle, style = AppText.body, color = c.ink2)
-    }
-    Spacer(Modifier.height(14.dp))
 }

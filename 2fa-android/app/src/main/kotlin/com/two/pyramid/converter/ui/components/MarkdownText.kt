@@ -22,6 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -65,7 +67,7 @@ fun MarkdownText(
     val linkClick by rememberUpdatedState(onLinkClick)
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         blocks.forEachIndexed { index, block ->
             key(index) {
@@ -469,27 +471,44 @@ private fun buildAnnotated(text: String, baseColor: Color, c: PaperColors): Anno
 private fun MarkdownBlockView(block: MdBlock, c: PaperColors, onLinkClick: (String) -> Unit) {
     when (block) {
         is MdBlock.Heading -> {
-            val style = when (block.level) {
-                1 -> AppText.sectionTitle
-                2 -> AppText.dialogTitle
-                else -> AppText.itemTitle
-            }
-            val color = if (block.level <= 2) c.ink else c.ink2
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = if (block.level == 1) 2.dp else 6.dp),
-            ) {
-                InlineMarkdown(block.text, style, color, c, onLinkClick)
-                if (block.level == 1) {
-                    Spacer(Modifier.height(6.dp))
+            when (block.level) {
+                // H1：24sp / 600（文档大标题由 Markdown 渲染；阅读页 meta 带不重复大标题）+ 下方发丝线
+                1 -> Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                ) {
+                    InlineMarkdown(
+                        text = block.text,
+                        style = AppText.pageTitle.copy(fontSize = 24.sp, lineHeight = 30.sp),
+                        color = c.ink,
+                        c = c,
+                        onLinkClick = onLinkClick,
+                    )
+                    Spacer(Modifier.height(10.dp))
                     HairlineDivider()
+                }
+                // H2：16sp / 600；上方 14dp、下方 2dp（与容器 10dp 间距叠出章节呼吸）
+                2 -> Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 14.dp, bottom = 2.dp),
+                ) {
+                    InlineMarkdown(block.text, AppText.subheading, c.ink, c, onLinkClick)
+                }
+                // H3：14sp / 600；上方 6dp
+                else -> Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                ) {
+                    InlineMarkdown(block.text, AppText.itemTitle, c.ink, c, onLinkClick)
                 }
             }
         }
         is MdBlock.Paragraph -> InlineMarkdown(
             text = block.text,
-            style = AppText.body,
+            style = AppText.reading,
             color = c.ink2,
             c = c,
             onLinkClick = onLinkClick,
@@ -499,7 +518,11 @@ private fun MarkdownBlockView(block: MdBlock, c: PaperColors, onLinkClick: (Stri
         is MdBlock.Quote -> QuoteView(block.text, c, onLinkClick)
         is MdBlock.ListBlock -> MarkdownListView(block.items, c, onLinkClick)
         is MdBlock.Table -> MarkdownTableView(block, c, onLinkClick)
-        MdBlock.Rule -> HairlineDivider(Modifier.fillMaxWidth().padding(vertical = 4.dp))
+        // 分隔线：用轻标尺代替单条发丝线（桌面标尺语言的克制用法）
+        MdBlock.Rule -> RulerLine(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            ticks = 24,
+        )
     }
 }
 
@@ -513,14 +536,14 @@ private fun CodeBlockView(code: String, c: PaperColors) {
             .background(c.surface3)
             .border(1.dp, c.hairline, TwoFAShapes.control)
             .horizontalScroll(scroll)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Text(
             text = code.trimEnd(),
             style = AppText.tagline.copy(
                 fontFamily = FontFamily.Monospace,
-                fontSize = 11.5.sp,
-                lineHeight = 17.sp,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
             ),
             color = c.ink2,
         )
@@ -529,37 +552,40 @@ private fun CodeBlockView(code: String, c: PaperColors) {
 
 @Composable
 private fun QuoteView(text: String, c: PaperColors, onLinkClick: (String) -> Unit) {
-    Box(
+    // 引用：左侧 2dp accent 竖线 + surface2 底（drawBehind 画线，避免 IntrinsicSize 与多行文本的坑）
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(TwoFAShapes.row)
+            .clip(TwoFAShapes.control)
             .background(c.surface2)
-            .border(1.dp, c.hairline, TwoFAShapes.row)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .drawBehind {
+                drawRect(color = c.accent, size = Size(2.dp.toPx(), size.height))
+            }
+            .padding(start = 16.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
     ) {
-        InlineMarkdown(text, AppText.body, c.ink2, c, onLinkClick, Modifier.fillMaxWidth())
+        InlineMarkdown(text, AppText.reading, c.ink2, c, onLinkClick, Modifier.fillMaxWidth())
     }
 }
 
 @Composable
 private fun MarkdownListView(items: List<MdListItem>, c: PaperColors, onLinkClick: (String) -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         items.forEach { item ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = (item.level.coerceIn(0, 4) * 16).dp),
+                    .padding(start = (item.level.coerceIn(0, 4) * 18).dp),
             ) {
                 Text(
                     text = item.marker,
-                    style = AppText.body,
-                    color = c.ink3,
-                    modifier = Modifier.width(22.dp),
+                    style = AppText.reading,
+                    color = c.accent,
+                    modifier = Modifier.width(24.dp),
                 )
-                InlineMarkdown(item.text, AppText.body, c.ink2, c, onLinkClick, Modifier.weight(1f))
+                InlineMarkdown(item.text, AppText.reading, c.ink2, c, onLinkClick, Modifier.weight(1f))
             }
         }
     }

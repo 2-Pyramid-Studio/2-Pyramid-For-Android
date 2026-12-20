@@ -54,6 +54,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.two.pyramid.converter.ui.components.HairlineDivider
+import com.two.pyramid.converter.ui.components.StageBackdrop
 import com.two.pyramid.converter.ui.motion.LocalPageMotion
 import com.two.pyramid.converter.ui.motion.PageMotionState
 import com.two.pyramid.converter.ui.motion.PageTransitionFrame
@@ -257,14 +258,17 @@ fun AppNavHost(onReplayOobe: () -> Unit) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Paper.colors.bg)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                             onClick = {},
                         ),
                 ) {
-                    LegalScreen(onBack = { showLegal = false })
+                    // 2.7.0：覆盖层也走 StageBackdrop（阶梯/斜线/暗角），与首页 / OOBE 的
+                    // 纸面质感一致；同时用不透明背景遮住下层设置页（覆盖层滑入期间不露底）。
+                    StageBackdrop {
+                        LegalScreen(onBack = { showLegal = false })
+                    }
                 }
             }
         }

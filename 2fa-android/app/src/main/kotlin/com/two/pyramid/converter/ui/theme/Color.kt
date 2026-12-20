@@ -67,6 +67,11 @@ data class PaperColors(
     val backdropTop: Color,
     val backdropBottom: Color,
     val backdropGlow: Color,
+    // 2.7.0 编辑排版：强调色淡底 / 淡线 + 舞台装饰线（阶梯、标尺、细斜线、暗角）
+    val accentWash: Color,
+    val accentWashStrong: Color,
+    val accentLine: Color,
+    val deco: Color,
 )
 
 // 浅色令牌（mapping §3.1）。alpha 档位：发丝线 0.14 / 深 0.20，悬停 0.06，按下 0.09。
@@ -103,6 +108,10 @@ private fun lightPaper(themeColor: Color): PaperColors = PaperColors(
     backdropTop = Color(0xFFF7F5F1),
     backdropBottom = Color(0xFFF4F2EE),
     backdropGlow = rgba(255, 255, 255, 0.55f),
+    accentWash = themeColor.copy(alpha = 0.07f),
+    accentWashStrong = themeColor.copy(alpha = 0.13f),
+    accentLine = themeColor.copy(alpha = 0.28f),
+    deco = rgba(120, 110, 95, 0.09f),
 )
 
 // 深色令牌（mapping §3.1）：暖色反相，面层逐级提亮并保持同一色相。
@@ -142,6 +151,10 @@ private fun darkPaper(themeColor: Color): PaperColors {
         backdropTop = Color(0xFF201D1A),
         backdropBottom = Color(0xFF1A1815),
         backdropGlow = rgba(255, 252, 245, 0.03f),
+        accentWash = derivedAccent.copy(alpha = 0.16f),
+        accentWashStrong = derivedAccent.copy(alpha = 0.26f),
+        accentLine = derivedAccent.copy(alpha = 0.45f),
+        deco = rgba(150, 143, 132, 0.11f),
     )
 }
 
