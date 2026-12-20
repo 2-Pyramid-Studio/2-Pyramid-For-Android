@@ -133,6 +133,21 @@ cargo run --release --example convert_cli -- \
   `node tools/generate-android-brand.mjs` 生成（幂等、带自检），**不要手改生成物**；
 - 更新品牌素材时连 `brand/*.svg` 一起改，并重跑生成器确认输出无 diff。
 
+### 编辑排版与视觉（2.7.0 起）
+
+- **新字阶只用于编辑场景**：`AppText` 在既有 8 档正文体系外新增 `display`（32/600）、`numeral`（34/600，
+  tnum）、`subheading`（16/600）、`reading`（14/27）；仅用于 hero 大标题 / 大编号 / 小节标题 / 法律长文
+  正文，其余正文继续用既有字阶。
+- **新颜色只做层次**：`Paper.colors` 新增 `accentWash` / `accentWashStrong` / `accentLine` / `deco`
+  （浅 / 深两套）；强调色只做锚点、选中底与墨色舞台块（`InkStage`），不铺满整页；**禁止蓝色**、**默认无
+  投影**、字重 ≤600（品牌名 700 例外）。
+- **复用基础件，不硬编码**：`ui/components/Editorial.kt`（`Kicker` / `RulerLine` / `StairMark` /
+  `CrosshairMark` / `IconTile` / `LabelTile` / `MetaChip` / `MetricTile` / `InkStage`）、全局背景
+  `StageBackdrop`（暖纸 + 阶梯台地 + 细斜线 + 暗角；页面不再自绘背景）、`BrandHeader(compact, trailing)`；
+  卡片圆角用 `TwoFAShapes.dialog`（12dp）、页面左右 20dp；不写死颜色 / 尺寸 / 时长，不引入第三方 UI 库。
+- **文案与业务不变量**：法律正文、OOBE 约束（法律必勾 / 固定目录必选 / 回放）、链接路由与加载逻辑、
+  既有动效（2.6.0）均不改；新页面排版与逐页落点见 `docs/ui-2.7.md`。
+
 ### OOBE、法律资产与固定输出目录
 
 - **法律文本是唯一源**：`legal/*.md`（中文）与 `legal/en/*.md`（English）为源；App 内资产
@@ -156,7 +171,8 @@ cargo run --release --example convert_cli -- \
 ### 版本号与构建号
 
 - 版本号在 `2fa-android/app/build.gradle.kts` 的 `versionName`；构建号在仓库根 `BUILD`；
-- 当前版本线：**2.6.0 / BUILD 26000**（引擎仍与桌面 2.206.0 同源，引擎行为不变；2.6.0 为纯动效/UI 版本）；
+- 当前版本线：**2.7.0 / BUILD 27000**（引擎仍与桌面 2.206.0 同源，引擎行为不变；2.6.0 为纯动效/UI 版本，
+  2.7.0 为纯 UI 排版/视觉版本）；
 - **构建只读不写**：不要为构建号 `+1`，也没有 `version.properties`（该机制已删除）；
 - 发布前：`python tools/set_version.py --set <ver> [--build <n>]`，
   再 `python tools/set_version.py --check --version Stable-<ver>`；并跑

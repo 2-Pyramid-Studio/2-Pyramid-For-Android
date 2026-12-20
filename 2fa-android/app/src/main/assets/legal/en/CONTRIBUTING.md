@@ -145,6 +145,25 @@ cargo run --release --example convert_cli -- \
   generated files**;
 - When updating brand assets, change `brand/*.svg` and re-run the generator; the output must have no diff.
 
+### Editorial typography and visuals (since 2.7.0)
+
+- **New type tiers are for editorial use only**: besides the existing 8-step body scale, `AppText` adds
+  `display` (32/600), `numeral` (34/600, tnum), `subheading` (16/600) and `reading` (14/27); they are used only
+  for hero titles, large numerals, section headings and legal long-form body text — other body copy keeps the
+  existing tiers.
+- **New colors only add layering**: `Paper.colors` adds `accentWash` / `accentWashStrong` / `accentLine` /
+  `deco` (light / dark); the accent color is used only for anchors, selected fills and the ink stage block
+  (`InkStage`), never to flood a page; **no blue**, **no default shadows**, weight ≤600 (brand name 700 is the
+  exception).
+- **Reuse primitives, never hard-code**: `ui/components/Editorial.kt` (`Kicker` / `RulerLine` / `StairMark` /
+  `CrosshairMark` / `IconTile` / `LabelTile` / `MetaChip` / `MetricTile` / `InkStage`), the shared
+  `StageBackdrop` (warm paper + stepped terraces + fine diagonals + vignette; pages no longer paint their own
+  background) and `BrandHeader(compact, trailing)`; cards use `TwoFAShapes.dialog` (12dp) and pages keep 20dp
+  side margins; do not hard-code colors / sizes / durations and do not add a third-party UI library.
+- **Content and behaviour invariants**: the legal body text, OOBE constraints (legal confirmation, fixed output
+  directory, replay), link routing / asset loading and the existing motion (2.6.0) are unchanged; see
+  `docs/ui-2.7.md` for per-page layout.
+
 ### OOBE, legal assets and the fixed output directory
 
 - **Legal texts are the single source**: `legal/*.md` (Chinese) and `legal/en/*.md` (English); the in-app
@@ -174,8 +193,8 @@ cargo run --release --example convert_cli -- \
 ### Version and build number
 
 - Version: `versionName` in `2fa-android/app/build.gradle.kts`; build number: repository-root `BUILD`;
-- Current line: **2.6.0 / BUILD 26000** (engine still synced with desktop 2.206.0; engine behaviour unchanged;
-  2.6.0 is a motion/UI-only release);
+- Current line: **2.7.0 / BUILD 27000** (engine still synced with desktop 2.206.0; engine behaviour unchanged;
+  2.6.0 was a motion/UI-only release, 2.7.0 is a UI/typography-only release);
 - **Builds are read-only**: never `+1` the build number, and there is no `version.properties` (that mechanism
   was removed);
 - Before a release: `python tools/set_version.py --set <ver> [--build <n>]`, then
