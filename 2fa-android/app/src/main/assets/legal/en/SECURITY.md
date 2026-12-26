@@ -9,8 +9,9 @@
 
 | Version line | Support status |
 |---|---|
-| Current line (**2.7.x**, latest Stable tag) | Security fixes prioritized |
-| Previous line (**2.6.x**) | Security fixes (as needed) |
+| Current line (**2.8.x**, latest Stable tag) | Security fixes prioritized |
+| Previous line (**2.7.x**) | Security fixes (as needed) |
+| **2.6.x** | Security fixes (as needed) |
 | **2.5.x** | Security fixes (as needed) |
 | Latest Beta / UnStable | Best effort, no SLA |
 | Older versions (**2.4.x and earlier**) | Upgrade recommended; generally no further patches |
@@ -60,10 +61,12 @@ disclosure timeline.
   accessibility, device-admin or similar sensitive permissions.
 - **Input parsing boundaries**: the conversion engine parses arbitrary user-provided zips / PNGs / JSON /
   text, with bounds on Zip Slip, decompression bombs, entry counts and extracted sizes (inherited from the
-  desktop 2.206.0 engine). Malformed input normally results in a failed conversion rather than executing
+  desktop 2.207.0 engine). Malformed input normally results in a failed conversion rather than executing
   pack content.
-- **No untrusted binaries executed**: shaders are text/JSON rewritten as GLSL source; nothing is compiled or
-  executed on the GPU from untrusted binaries. The app loads no external code or plugins.
+- **No untrusted binaries executed**: shader files are handled as text / JSON only (since 2.8.0 Java
+  conversion no longer rewrites or deletes them — they are preserved as-is; Bedrock conversion still strips
+  Java-only directories); nothing is compiled or executed on the GPU from untrusted binaries. The app loads
+  no external code or plugins.
 - **Rust panic boundary**: the conversion core is built with `panic = "unwind"`, so UniFFI's `catch_unwind`
   turns Rust panics into Kotlin exceptions instead of crashing the foreground service process.
 - **Release integrity**: each Release ships two APKs (`2-Pyramid-Android-<version>-pure.apk` / `-net.apk`),

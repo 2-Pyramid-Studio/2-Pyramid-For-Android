@@ -15,7 +15,7 @@ import uniffi.convert_core.isDevMode as uniIsDevMode
 import uniffi.convert_core.setDevMode as uniSetDevMode
 
 /**
- * 与 Rust convert-core 对接的胶水层（新引擎 2.206.0 facade）。
+ * 与 Rust convert-core 对接的胶水层（新引擎 2.207.0 facade）。
  *
  * 加载流程：
  *   1. System.loadLibrary("convert_core")  — 装载 .so
@@ -75,7 +75,7 @@ object RustNative {
      *
      * @param inputZip 输入 zip 的**文件系统绝对路径**（SAF URI 由 Service 先复制到 cache）
      * @param outputDir 输出目录
-     * @param options 入队时冻结的选项快照（8 开关 + output_naming + 目标版本）
+     * @param options 入队时冻结的选项快照（6 开关 + output_naming + 目标版本）
      * @param onProgress 进度回调：progress ∈ [0,1]，phase 为 extract / 任务名 / output。
      *        **回调来自 Rust worker 线程**，实现方必须线程安全（只写 StateFlow 等）。
      * @throws ConvertException UniFFI 错误（InputNotFound / Conversion；BedrockNotSupported 保留不用）
@@ -156,8 +156,6 @@ data class ConvertReport(
 private fun AppConvertOptions.toUni(): UniConvertOptions = UniConvertOptions(
     targetVersion = targetVersion.coerceAtLeast(0).toUInt(),
     fixAlphaLayers = fixAlphaLayers,
-    adaptShaders = adaptShaders,
-    deleteShaders = deleteShaders,
     convertItemDefinitions = convertItemDefinitions,
     convertCit = convertCit,
     deleteCit = deleteCit,

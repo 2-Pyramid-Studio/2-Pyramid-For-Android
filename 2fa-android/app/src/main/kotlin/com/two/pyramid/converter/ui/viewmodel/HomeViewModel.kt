@@ -21,7 +21,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
      * 用户在 ConvertScreen 选完 target version 后调用，把 zip 入队。
      *
      * v2.1：入队时**冻结**一份 [com.two.pyramid.converter.settings.ConvertOptions] 快照
-     * （7 个开关 + 输出命名 + 目标版本），之后用户改设置不影响已排队任务（S18）。
+     * （6 个开关 + 输出命名 + 目标版本），之后用户改设置不影响已排队任务（S18）。
      */
     fun addFromSaf(uri: android.net.Uri, targetVersion: Int) {
         val ctx = getApplication<Application>().applicationContext

@@ -1,6 +1,61 @@
 ## [Unreleased]
 
-> 2.7.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+> 2.8.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+
+## [2.8.0] - 2026-12-26（BUILD 28000）
+
+> 本次主题：**同步桌面 2.207.0 引擎 —— 移除转换期着色器适配与删除**。转换页 / 设置里的「着色器适配」
+> 「彻底删除 shaders」两个开关与相关任务全部删除，Java 转换**原样保留**包内 `shaders/` / `post_effect/`
+> （不再改写或删除）；转换开关 8→6，`2pyr-gen.json` 记录 7→5；EULA / 隐私声明 / 安全策略与免责声明同步。
+> 目标仍 **28**（27 Java + Bedrock），2.5 OOBE / 2.6 动效 / 2.7 排版均保留；包名 / 仓库 / 签名 / 更新器 /
+> 权限 / 依赖 / 联网不变；`LEGAL_REVISION` 保持 `2026-12-20`，**2.7.x 直接覆盖升级不重新弹 OOBE**。
+> 记录见 `docs/desktop-sync-2.207.md`；发版说明见 `docs/news-2.8.0.md`。
+
+### Removed
+
+- **转换期着色器适配与删除（引擎同步桌面 2.207.0）**：删除 `adapt_java_shaders` 任务与 `shader_adapt.rs`、
+  `delete_shaders_folder` 任务与 `drop_shaders.rs`；移除 Bedrock 的 Java shader 结构转存
+  （`bedrock_convert/shaders.rs`，j2b 不再复制 `.vsh` / `.fsh` 或生成 material stub）；任务元数据表
+  94→93、`adapt_java_shaders` 从辅助表移除；版本图边保留但不再携带着色器任务。
+- **两个转换开关**：UniFFI `ConvertOptions` 移除 `adapt_shaders` / `delete_shaders`（10→8 字段）；转换页与
+  设置移除对应开关行、「彻底删除 shaders」二次确认与文案；危险项只剩「彻底删除 CIT」；旧的
+  `SharedPreferences` 键（`adapt_shaders` / `delete_shaders`）不再读取，残留值被忽略。
+- **`2pyr-gen.json` 两个记录项**：`GenOptions` 由 7 项减为 5 项（`fix_alpha_layers` / `convert_item_definitions` /
+  `convert_cit` / `delete_cit` / `generate_content`）。
+
+### Changed
+
+- **Java 着色器原样保留**：转换器不再改写或删除 `shaders/` / `post_effect/`，目标版本兼容性由着色器自身
+  决定；Bedrock 转换仍剥离 Java-only 目录。**默认产物相对 2.7.0 会变化**（带着色器的包不再被适配或删除，
+  **属预期**）。
+- **UI / 计数**：首页墨色舞台块与 OOBE 欢迎步的「转换开关」指标 8→6；OOBE 偏好步文案与设置页选项摘要去掉
+  着色器项；2.5.0 OOBE / 法律阅读器、2.6.0 全页面动效与「界面动画」三档、2.7.0 Editorial 排版 / 视觉全部保留。
+- **法律（中英 12 份资产同步）**：`legal/EULA.md`、`legal/PRIVACY.md` 及英文版把 `2pyr-gen.json` 的转换开关
+  改为**五个**并更新列表；`legal/DISCLAIMER.md` 移除「着色器」作为改写对象、说明 Java 着色器不做版本适配；
+  `legal/SECURITY.md` 支持版本改为 **2.8.x / 2.7.x / 2.6.x / 2.5.x / 2.4.x 及更早**、着色器表述改为文本
+  处理且 Java 不再改写/删除、输入解析边界改引桌面 2.207.0；`legal/CONTRIBUTING.md` 版本线 → 2.8.0/28000、
+  引擎 2.207.0、开关数 8→6、补「不做转换期着色器适配」约定与差分基线 2.207.0。
+  **生效日期与 `LEGAL_REVISION` 保持 `2026-12-20`**（本次仅收窄记录项、无新增采集或义务；桌面 2.207.0
+  同样只改开关数未改生效日期），2.7.x 升级**不重新弹 OOBE**；`assets/legal/{zh,en}/` 由
+  `tools/sync-legal-assets.py` 重新生成。
+- **未同步的桌面 2.207.0 内容**：`two-pyramid-core` 独立 crate、独立 CLI、C ABI / Python 绑定、Fast-Pack
+  基准与桌面 CI / PR 模板为桌面专属（Android 已自带单 crate + UniFFI 桥与 `build.yml` / `release.yml`）；
+  转换行为不受影响。
+- **版本 / 构建号**：`2.7.0` / BUILD `27000` → `2.8.0` / BUILD `28000`；`convert-core` 2.8.0、`build.rs`
+  默认 `BUILD_NUMBER` 28000（引擎同步桌面 2.207.0）；包名 / 仓库 / 签名 / 更新器不变；2.3.x–2.7.x 可直接
+  覆盖升级；2.7.0 net 更新器可发现 2.8.0。
+- **文档**：新增 `docs/news-2.8.0.md`、`docs/desktop-sync-2.207.md`；README 中英、AGENTS、`docs/README.md`
+  更新版本 / 引擎 / 6 开关 / 2pyr-gen 5 项 / 着色器说明；2.7.0 及更早发版说明与同步记录保留为历史记录。
+- **验证**：`cargo test --lib` **279 passed / 0 failed / 6 ignored**、`android_smoke` **5 passed**（2.7.0 为
+  285 / 6；2.8.0 起含 shaders 原样保留与 `2pyr-gen` 5 项断言）；`cargo check --all-targets`、
+  `cargo build --release --examples` 通过；`set_version.py --check` 6/6、`sync-legal-assets.py --check`
+  12/12、`generate-android-brand.mjs --check` 一致；`.so` + binding 重建后 `:app:compilePureDebugKotlin` /
+  `:app:compileNetDebugKotlin` 与 `:app:assemblePureDebug` / `:app:assembleNetDebug` 均 BUILD SUCCESSFUL
+  （**release APK 未构建、无真机**；**2.207.0 host 差分 oracle 未重跑**）。详见 `docs/desktop-sync-2.207.md` §3。
+
+### Fixed
+
+- 无（本版为引擎同步 / 开关精简版本，未修复额外缺陷）。
 
 ## [2.7.0] - 2026-12-20（BUILD 27000）
 
