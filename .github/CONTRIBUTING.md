@@ -9,8 +9,8 @@
 ```bash
 # ── Rust（host 编译，Windows/Linux/macOS 均可）──────────────────────
 cd convert-core
-cargo test --lib                 # 285 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
-cargo test --test android_smoke  # 6 passed：facade 端到端（15→55 / gen-metadata / delete_shaders / 15→97 / 15→1000 / InputNotFound）
+cargo test --lib                 # 279 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
+cargo test --test android_smoke  # 5 passed：facade 端到端（15→55（含 shaders 原样保留 / 2pyr-gen 5 项）/ gen-metadata / 15→97 / 15→1000 / InputNotFound）
 cargo build --release --examples # host 差分 runner（可选）
 
 # ── 法律资产（2.5.0 起；改 legal/ 后重跑生成器，再提交 assets/legal/）──
@@ -46,6 +46,12 @@ SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 `BrandHeader(compact, trailing)`；卡片 12dp 圆角、页面 20dp 边距；强调色只做锚点/选中，不铺满整页；无投影、
 无蓝色、字重 ≤600；不硬编码颜色/尺寸、不引第三方 UI 库；详见 [`docs/ui-2.7.md`](../docs/ui-2.7.md)。
 
+**着色器 / 转换开关规则（2.8.0 起，桌面 2.207.0）**：转换期**不做**着色器适配与删除——Java 转换原样保留包内
+`shaders/` / `post_effect/`（Bedrock 转换仍剥离 Java-only 目录）；版本边保留但不再携带着色器任务；任务元数据
+94→93；转换开关 **6 个**、`2pyr-gen.json` 记录其中 **5 个**；旧 `adapt_shaders` / `delete_shaders` 设置键不再
+读取（残留值忽略）。**不要重新引入** `adapt_java_shaders` / `delete_shaders_folder` 任务或两个开关字段 / UI /
+旧键读取。详见 [`docs/desktop-sync-2.207.md`](../docs/desktop-sync-2.207.md)。
+
 **更新器规则**：更新组件代码只能放在 `2fa-android/app/src/net/` 源集；`app/src/pure/` 只保留同签名的
 `@Composable fun UpdaterEntry()` 空实现。**pure 构建必须在编译期完全排除 updater 与网络权限**
 （`src/net/AndroidManifest.xml` 才声明 `INTERNET` / `REQUEST_INSTALL_PACKAGES`），两个 flavor 都必须能编译。
@@ -64,7 +70,7 @@ bash tools/build-rust-android.sh arm64-v8a      # Linux / macOS / CI
 > 写目录通配请用 `items/<name>.json` 这种形式。改完 binding 必须跑一次
 > `:app:compilePureDebugKotlin :app:compileNetDebugKotlin`。
 
-### 可选：与桌面 2.206.0 的产物差分
+### 可选：与桌面 2.207.0 的产物差分
 
 改动转换行为时，用 host 差分 runner 与桌面版 CLI 比对产物（条目集合 + 逐条目 SHA-256 + 压缩方法 +
 `pack.mcmeta` 语义；忽略时间戳/顺序）：
@@ -77,12 +83,15 @@ cargo run --release --example convert_cli -- \
 ```
 
 `_sync/` 下的 fixtures / reference 是本地验证资产（不入版本控制），生成方式见
-[`docs/README.md`](../docs/README.md) 与对应同步记录（当前为 `docs/desktop-sync-2.206.md`）。
+[`docs/README.md`](../docs/README.md) 与对应同步记录（当前为 `docs/desktop-sync-2.207.md`）。
+> 现有 oracle 仍是 2.206.0；2.207.0 移除着色器适配会改变带 shader 包的产物，2.206.0 oracle 不再适用，
+> 本次**未重跑** 2.207.0 oracle（见 `docs/desktop-sync-2.207.md` §3/§4）。
 
 ## 版本号 / BUILD / 发版
 
 - 版本号：`2fa-android/app/build.gradle.kts` 的 `versionName`；构建号：仓库根 `BUILD`（**构建只读不写**）。
-  当前版本线 **2.7.0 / BUILD 27000**（引擎仍与桌面 2.206.0 同源，行为不变；2.7.0 为纯 UI 排版/视觉版本）。
+  当前版本线 **2.8.0 / BUILD 28000**（引擎与桌面 2.207.0 同源：移除转换期着色器适配/删除，开关 8→6、
+  `2pyr-gen` 7→5；2.6.0 动效、2.7.0 排版均为 UI 版本）。
 - 自检：`python tools/set_version.py --check`（本地 Windows 用 `python`，CI 用 `python3`）。
   打 tag 前跑 `python tools/set_version.py --check --version Stable-<ver>`；另跑
   `python tools/sync-legal-assets.py --check` 与 `node tools/generate-android-brand.mjs --check`。
@@ -113,13 +122,13 @@ cargo run --release --example convert_cli -- \
 | 版本 / 发布 | 根 `BUILD`、`tools/set_version.py`、`.github/workflows/` |
 
 2.3.0 起 `applicationId` / `namespace` / Kotlin package 为 `com.two.pyramid.converter`
-（旧 `com.twopyramid.twofa` 是另一个应用，不能覆盖升级；2.3.x–2.6.x 同包名，可直接覆盖升级到 2.7.0，
-升级不重新弹 OOBE）；
+（旧 `com.twopyramid.twofa` 是另一个应用，不能覆盖升级；2.3.x–2.7.x 同包名，可直接覆盖升级到 2.8.0，
+2.7.x 升级不重新弹 OOBE）；
 net 更新器的仓库常量指向 `2-Pyramid-Studio/2-Pyramid-For-Android`。
 
 **不要**提交生成物：`convert-core/target/`、`jniLibs/`、`2fa-android/app/src/main/kotlin/com/two/pyramid/converter/uniffi/uniffi/`、
 `2fa-android/app/build/`、`*.apk`。**例外**：法律资产 `2fa-android/app/src/main/assets/legal/` 是生成物但**按约定
-提交**（由 `sync-legal-assets.py --check` 守卫零漂移，不要手改）。转换器行为以桌面 2.206.0 为准；改引擎时优先
+提交**（由 `sync-legal-assets.py --check` 守卫零漂移，不要手改）。转换器行为以桌面 2.207.0 为准；改引擎时优先
 对齐桌面同路径文件做目录级 diff，不要凭感觉重写。
 
 ## 提交信息

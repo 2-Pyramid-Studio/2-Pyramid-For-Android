@@ -443,3 +443,73 @@ CIT damage/弩、风弹不再生成、分析器 min/max、参考数据 104；纯
 - 边界：无真机/模拟器（新排版观感、小屏弹性/滚动回退、大字号、长路径、深色对比、长文滚动未实机验证）；
   无新增依赖/权限/联网/数据/设置项；`LEGAL_REVISION` 保持 `2026-12-20`（2.6.x 升级不重弹 OOBE）；
   `legal/SECURITY`、`legal/CONTRIBUTING` 仅版本行/支持版本/排版约定更新并同步资产，其他法律正文未改。
+
+---
+
+## 16. 增量同步：桌面 2.206.0 → 2.207.0（2026-12-26，Android 2.8.0）
+
+桌面基准 `3f470d8`（`release: 2.207.0 (BUILD 22070)`）；上次同步点 `666b0e2`（2.206.0）。`666b0e2..3f470d8`
+共 5 个 commit：`cc451bb`（core 抽为独立 crate + CLI + C ABI + Python 绑定 + Fast-Pack 基准）、`4e0ff67` /
+`d66d046`（桌面 CI / 文档）、`471ce62`（**移除转换期着色器适配与删除**，本次唯一转换行为变化）、`3f470d8`
+（发布 2.207.0，BUILD 22061→22070）。Android 只同步 `471ce62` 的转换行为与 2.207.0 版本口径；桌面专属的
+core 拆分 / CLI / C ABI / 绑定 / 桌面 CI 不移植（Android 已有单 crate + UniFFI facade + 自己的 workflows）。
+
+### 16.1 同步内容（仅转换行为，按 `471ce62` diff）
+
+- **删除任务与实现**：`natives/surgeon/shader_adapt.rs`（`adapt_java_shaders`，1,013 行）与
+  `natives/eraser/drop_shaders.rs`（`delete_shaders_folder`）；`natives/mod.rs` 去掉两个模块；
+  `task_registry.rs` REGISTRY **94 → 93**、`adapt_java_shaders` 从 `AUXILIARY` 移除。
+- **Bedrock 的 Java shader 结构转存移除**：删除 `bedrock_convert/shaders.rs`；`j2b.rs` 不再复制 `.vsh` /
+  `.fsh` 或生成 `materials/*.material` stub；`strip_java_only` 仍剥离 `shaders` / `post_effect` 等 Java-only 目录。
+- **版本边保留、不再携带着色器任务**（`arom/engine/conversion_maps.rs`）：`6→7` 仍保留
+  `generate_snow_bucket`（`7→6` 为空任务边）、`22→32`、`32↔34`、`34↔42`、`42↔46`、`46↔55`、`69↔75`、
+  `75↔84`、`84↔88`、`88↔97`、`97↔104` 与反向边全部保留（只去掉 `adapt_java_shaders`）；Bedrock 边
+  `84/88/97/104 ↔ 1000` 不变。`scheduler.rs` 两个着色器用例改名保留（`forward_6_to_7_keeps_snow_task` /
+  `reverse_7_to_6_edge_remains_registered`）。
+- **`native_run.rs`**：删除 `adapt_shaders` / `delete_shaders` 选项、`SHADER_ROOTS`、延迟删除 shaders、
+  `deleted_shaders` 报表字段与相关测试；`plan_task_enabled` 不再处理 `adapt_java_shaders`。Java 转换原样保留
+  `shaders/` / `post_effect/`（不改写、不删除）。**保留 Android 适配点**：pipeline 进度埋点、
+  `ConversionOutcome`、Bedrock 源报 1000、`run_gui_surgeon` 生产固定 true 等（与 2.6.0 相同）。
+- **facade 契约**：`lib.rs` 的 `ConvertOptions` 移除 `adapt_shaders` / `delete_shaders`（**10 → 8 字段**；
+  顺序 `target_version`, `fix_alpha_layers`, `convert_item_definitions`, `convert_cit`, `delete_cit`,
+  `generate_content`, `write_gen_metadata`, `output_naming`；UniFFI 生成 `targetVersion`, `fixAlphaLayers`,
+  `convertItemDefinitions`, `convertCit`, `deleteCit`, `generateContent`, `writeGenMetadata`, `outputNaming`）。
+  `process_zip_timed` 参数 **16 → 14**（只由 `lib.rs` 调用；保留 `ConversionOutcome`、三段进度、Bedrock 源报
+  1000、`folder_output = false`）；`invoke_conversion::register_tasks` 参数 **7 → 6**（`native_run` 测试调用）。
+- **`2pyr-gen.json`**：`gen_metadata.rs` 的 `GenOptions` 移除两项（**7 → 5**：`fix_alpha_layers`、
+  `convert_item_definitions`、`convert_cit`、`delete_cit`、`generate_content`；`write_gen_metadata` 仍不记录）；
+  `options` 键集由测试钉住。
+- **测试 / runner**：删除 6 个着色器专项用例（`shader_adapt.rs` 1、`bedrock_convert/shaders.rs` 2、
+  `native_run.rs` 3）；`tests/android_smoke.rs` 删除 `facade_delete_shaders_removes_both_roots`（6 → 5），
+  15→55 用例新增「两棵 shaders 树逐字节原样保留 + `2pyr-gen.options` 恰 5 项」断言；`examples/convert_cli.rs`
+  移除 `--delete-shaders`、report JSON 的 `adaptShaders` / `deleteShaders` 与帮助文本。
+- **版本**：`convert-core` 2.7.0 → **2.8.0**；`build.rs` 默认 `BUILD_NUMBER` 27000 → **28000**（CI/发布仍由
+  仓库 `BUILD` 注入）；`Cargo.lock` 同步；`.so` 重建并嵌入 `2.8.0/28000`。Kotlin 侧 9 个文件移除两开关、
+  首页/OOBE 指标 8→6、设置摘要去着色器项（旧 `adapt_shaders` / `delete_shaders` 键不再读取）；无视觉/动效改动。
+
+### 16.2 验证
+
+- `cargo test --lib`：**279 passed / 0 failed / 6 ignored**（2.7.0：285；少 6 个着色器专项用例）；
+  `cargo test --test android_smoke`：**5 passed / 0 failed**（2.7.0：6；原 delete-shaders 用例改为 shaders
+  原样保留断言）；`cargo check --all-targets` 通过（既有 warnings + smoke 1 个 unused var warning）；
+  `cargo build --release --examples` 通过（`convert_cli --help` 无 `--delete-shaders`）；`grep -ri tauri` 空。
+- `.so`：**6,831,152 B**（2.7.0：6,897,656 B，−66,504 B；与移除约 1.2k 行着色器代码一致）；UniFFI 0.32.0
+  binding 重生成（`ConvertOptions` 8 字段，`adaptShaders` / `deleteShaders` 0 命中）。
+- Kotlin / APK：`:app:compilePureDebugKotlin :app:compileNetDebugKotlin` **BUILD SUCCESSFUL**（15s；既有
+  `MarkdownText.kt` `ClickableText` deprecated 警告）；`:app:assemblePureDebug :app:assembleNetDebug`
+  **BUILD SUCCESSFUL**（8s；`app-pure-debug.apk` 63,914,582 B / `app-net-debug.apk` 63,997,097 B）。
+  **未构建 release APK**。
+- 文档 / 法律 / 版本：`set_version.py --check --version Stable-2.8.0` 6/6；`sync-legal-assets.py --check`
+  12/12（EULA/PRIVACY 五开关；SECURITY/DISCLAIMER 着色器表述；CONTRIBUTING 版本线 2.8.0/28000）；
+  `generate-android-brand.mjs --check` 一致；README / AGENTS / docs/README / news-2.8.0 / desktop-sync-2.207。
+- **未做**：2.207.0 host 差分 oracle（`_sync/reference/` 仍只有 2.204.0 / 2.206.0；2.206 oracle 因着色器
+  行为变化不再适用）；release APK；真机 / 更新器实测。
+
+### 16.3 边界/后续
+
+- 默认产物相对 2.7.0 变化（带 `shaders/` / `post_effect/` 的包不再被适配或删除）属桌面 2.207.0 预期行为；
+- Java 着色器不再做版本适配，目标版本兼容性由着色器自身决定；需要移除时只能转换后手动处理；
+- 桌面 2.207.0 的独立 core crate / CLI / C ABI / Python 绑定 / Fast-Pack 基准 / 桌面 CI 未移植；
+- 2.207.0 oracle 待补跑（见 `docs/desktop-sync-2.207.md` §4.2）；真机项（2.5–2.7 既有清单）仍待验证；
+- 法律生效日期与 `LEGAL_REVISION` 保持 `2026-12-20`（仅收窄 `2pyr-gen` 记录项，无新增采集/义务；与桌面
+  2.207.0 做法一致），2.7.x 升级不重弹 OOBE。

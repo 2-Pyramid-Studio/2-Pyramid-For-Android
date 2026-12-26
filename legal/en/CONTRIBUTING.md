@@ -3,7 +3,7 @@
 Thanks for your interest in **2-Pyramid for Android**! Issues and pull requests are welcome.
 
 This repository is the Android-native port of the desktop [2-Pyramid](https://github.com/2-Pyramid-Studio/2-Pyramid):
-the conversion core (`convert-core/`, Rust) is shared with desktop 2.206.0, and the Android side is Kotlin +
+the conversion core (`convert-core/`, Rust) is shared with desktop 2.207.0, and the Android side is Kotlin +
 Jetpack Compose.
 
 ---
@@ -50,8 +50,8 @@ cd 2fa-android
 ```bash
 # Rust (host; Windows / Linux / macOS)
 cd convert-core
-cargo test --lib                  # 285 passed / 6 ignored (real-pack E2E needs AROM_REAL_PACK)
-cargo test --test android_smoke   # 6 passed
+cargo test --lib                  # 279 passed / 6 ignored (real-pack E2E needs AROM_REAL_PACK)
+cargo test --test android_smoke   # 5 passed
 
 # In-app legal assets must match legal/ (since 2.5.0; regenerate after editing legal/)
 cd ..
@@ -69,7 +69,7 @@ surfaces as inscrutable JNA symbol errors. With flavors in place `assembleDebug`
 exist — always pass the flavor name. Updater code must live only in the `app/src/net/` source set
 (`app/src/pure/` keeps a same-signature no-op implementation).
 
-**Optional: differential check against desktop 2.206.0** (strongly recommended when conversion behaviour
+**Optional: differential check against desktop 2.207.0** (strongly recommended when conversion behaviour
 changes):
 
 ```bash
@@ -104,8 +104,13 @@ cargo run --release --example convert_cli -- \
 
 ### Rust (convert-core)
 
-- Keep the core **in sync with desktop 2.206.0**: prefer directory-level diffs against the desktop tree over
+- Keep the core **in sync with desktop 2.207.0**: prefer directory-level diffs against the desktop tree over
   ad-hoc rewrites;
+- **No conversion-time shader adaptation / deletion since 2.8.0 (desktop 2.207.0)**: Java conversion preserves
+  `shaders/` / `post_effect/` as-is (Bedrock conversion still strips Java-only directories), and version edges
+  are kept without shader tasks. Do not reintroduce the `adapt_java_shaders` / `delete_shaders_folder` tasks or
+  the `adapt_shaders` / `delete_shaders` switches; old config keys are no longer read (stale values are not
+  migrated);
 - Stay UI-framework free: **no Tauri / Windows dependencies** (`grep -ri tauri convert-core/src` must be empty);
 - Access paths through `runtime::*_dir()` (Android has no standard HOME); do not hardcode `dirs` system paths;
 - Avoid new `unwrap()` / `expect()` outside tests;
@@ -193,8 +198,9 @@ cargo run --release --example convert_cli -- \
 ### Version and build number
 
 - Version: `versionName` in `2fa-android/app/build.gradle.kts`; build number: repository-root `BUILD`;
-- Current line: **2.7.0 / BUILD 27000** (engine still synced with desktop 2.206.0; engine behaviour unchanged;
-  2.6.0 was a motion/UI-only release, 2.7.0 is a UI/typography-only release);
+- Current line: **2.8.0 / BUILD 28000** (engine synced with desktop 2.207.0: conversion-time shader adaptation /
+  deletion removed, conversion switches 8 → 6, `2pyr-gen.json` records 7 → 5 switches; 2.6.0 was a motion/UI-only
+  release, 2.7.0 a UI/typography-only release);
 - **Builds are read-only**: never `+1` the build number, and there is no `version.properties` (that mechanism
   was removed);
 - Before a release: `python tools/set_version.py --set <ver> [--build <n>]`, then
@@ -232,7 +238,7 @@ Please include:
 - Whether the first-run onboarding is complete and whether the fixed output directory is usable
   (Settings → Convert (CONVERT) → Fixed output directory);
 - Source / target version (Java `pack_format` or Bedrock);
-- The conversion options (eight toggles + naming template) you used;
+- The conversion options (six toggles + naming template) you used;
 - Reproduction steps and expected result; recent logs are available in Settings → Developer mode (copyable).
 
 A **small, publicly shareable sample pack** makes conversion bugs much faster to fix.

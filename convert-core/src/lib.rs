@@ -104,10 +104,6 @@ pub struct ConvertOptions {
     /// 修复 Alpha 图层。**2.2.0 起是真实实现**（`fix_alpha_layers_in_textures`：历史 9 条像素规则，
     /// 只在用户开启时注入计划；默认关 → 产物逐字节不变）。`2pyr-gen.json` 也会记录该开关。
     pub fix_alpha_layers: bool,
-    /// 着色器适配（**计划级过滤**：为 false 时不派发 `adapt_java_shaders`，不是任务内早退）
-    pub adapt_shaders: bool,
-    /// 彻底删除 shaders（破坏性；删 `assets/minecraft/shaders` 与顶层 `shaders/`）
-    pub delete_shaders: bool,
     /// 生成 1.21.4+ 物品模型定义（`assets/<ns>/items/<name>.json`）
     pub convert_item_definitions: bool,
     /// 转换 OptiFine CIT（2026-10 止血后默认关；打开时保留源文件）
@@ -202,8 +198,7 @@ pub fn convert_zip(
     progress::extract_started();
 
     // 与桌面生产入口一致：`run_gui_surgeon` 固定 true（`--fast` 不暴露给 Android），
-    // `native = NativeSwitches::all()` 由 `process_zip_timed` 内部显式设置；
-    // `adapt_shaders` 是计划级过滤（run_native 的 `plan_task_enabled`），不是任务内早退。
+    // `native = NativeSwitches::all()` 由 `process_zip_timed` 内部显式设置。
     let result = pack::version_converter::process_zip_timed(
         &req.input_zip,
         opts.target_version,
@@ -215,10 +210,8 @@ pub fn convert_zip(
         None,
         Some(&req.output_dir),
         opts.fix_alpha_layers,
-        opts.adapt_shaders,
         // run_gui_surgeon：生产固定 true（与桌面 `commands/conversion.rs` 一致）。
         true,
-        opts.delete_shaders,
         opts.convert_item_definitions,
         opts.convert_cit,
         opts.delete_cit,

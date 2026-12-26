@@ -85,9 +85,9 @@ parameters of that conversion. This behaviour:
 - is **on by default** and can be disabled in the conversion options (persisted with your settings); when
   disabled the file is not produced;
 - **records**: generator name and version, build number (BUILD), generation time (UTC, RFC 3339, second
-  precision), source and target `pack_format`, target version label (when reliably available), and the seven
-  conversion switches used (layer fix, shader adaptation, delete shaders, content generation, item definitions,
-  OptiFine CIT conversion, delete CIT). It also contains a **neutral note** telling recipients that the file was generated
+  precision), source and target `pack_format`, target version label (when reliably available), and the five
+  conversion switches used (layer fix, item-definition upgrade, OptiFine CIT conversion, delete CIT, content
+  generation). It also contains a **neutral note** telling recipients that the file was generated
   by 2-Pyramid, that Minecraft does not read it, and that it can be disabled in the conversion options;
 - **contains no personal information**: no file paths, usernames, device names, hardware IDs, UUIDs, IP
   addresses or network information — it describes conversion parameters only;

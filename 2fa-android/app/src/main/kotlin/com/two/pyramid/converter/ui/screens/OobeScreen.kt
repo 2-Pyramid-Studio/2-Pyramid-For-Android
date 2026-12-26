@@ -356,7 +356,7 @@ private fun WelcomeStep() {
         }
     }
     Spacer(Modifier.height(12.dp))
-    // 2×2 能力卡：保留原 4 条能力信息（28 目标 / 8 开关 / 本地处理 / pure-net 差异）。
+    // 2×2 能力卡：保留原 4 条能力信息（28 目标 / 6 开关 / 本地处理 / pure-net 差异）。
     StageBlock(index = 2) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -378,9 +378,9 @@ private fun WelcomeStep() {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                    value = "8",
+                    value = "6",
                     label = "转换开关",
-                    desc = "图层修复、着色器适配、物品定义、OptiFine CIT、内容生成等按需开启",
+                    desc = "图层修复、物品定义、OptiFine CIT、内容生成等按需开启",
                     accent = true,
                 )
             }
@@ -897,7 +897,7 @@ private fun PrefsStep(
     Spacer(Modifier.height(12.dp))
     StageBlock(index = 4) {
         Text(
-            text = "其余转换选项（图层修复、着色器适配、物品定义、OptiFine CIT 等）可在「转换」页或「设置」中调整。",
+            text = "其余转换选项（图层修复、物品定义、OptiFine CIT 等）可在「转换」页或「设置」中调整。",
             style = AppText.tagline,
             color = c.ink3,
         )

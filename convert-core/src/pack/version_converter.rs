@@ -797,8 +797,8 @@ pub fn process_extracted_dir_only(
 }
 
 pub fn convert_resource_pack(file_path: &str, target_version: u32) -> Result<String, String> {
-    // 单包兼容入口不暴露 shaders 删除与物品定义 / CIT / 内容生成 / 元数据 / folder 输出开关，
-    // 一律走**默认值**：`delete_shaders = false`、`convert_item_definitions = true`、
+    // 单包兼容入口不暴露物品定义 / CIT / 内容生成 / 元数据 / folder 输出开关，
+    // 一律走**默认值**：`convert_item_definitions = true`、
     // `convert_cit = false`（A1 止血之后的新默认）、`delete_cit = false`、
     // `generate_content = true`、`write_gen_metadata = true`（与 GUI 一致）、
     // `folder_output = false`（输出 zip）。
@@ -809,8 +809,6 @@ pub fn convert_resource_pack(file_path: &str, target_version: u32) -> Result<Str
         1.0,
         None,
         None,
-        false,
-        true,
         false,
         true,
         false,
@@ -885,8 +883,6 @@ pub struct ConversionOutcome {
 
 /// 兼容入口：只关心输出路径的调用方（单文件转换、单测）用这个。
 ///
-/// `delete_shaders` 见 [`process_zip_timed`] 的说明：**默认必须传 false**，
-/// 它是用户在转换页显式打开的"删掉 shaders"选项，不是默认行为。
 /// 末尾参数是物品定义 / CIT 的开关、2pyr-gen 元数据开关与**folder 输出开关**，
 /// 见 [`process_zip_timed`] 的说明。
 #[allow(clippy::too_many_arguments)]
@@ -898,8 +894,6 @@ pub fn process_zip(
     parent_folder_path: Option<&str>,
     output_dir_override: Option<&str>,
     fix_alpha_layers: bool,
-    adapt_shaders: bool,
-    delete_shaders: bool,
     convert_item_definitions: bool,
     convert_cit: bool,
     delete_cit: bool,
@@ -915,10 +909,8 @@ pub fn process_zip(
         parent_folder_path,
         output_dir_override,
         fix_alpha_layers,
-        adapt_shaders,
         // 兼容入口保持「完整转换」语义（GUI 手术开）
         true,
-        delete_shaders,
         convert_item_definitions,
         convert_cit,
         delete_cit,
@@ -934,11 +926,6 @@ pub fn process_zip(
 ///
 /// 护甲槽等切图），因此默认开；关它是"用产物完整性换时间"的显式选择。
 ///
-/// **`delete_shaders`**：用户开关（默认 false）。为 true 时，`run_native` 会在**全部任务
-/// 之后**的清理点把 `assets/minecraft/shaders` 与顶层 `shaders/` 整棵删掉（删除时机与理由
-/// 写在 `native_run` 里那段注释）。这里只做透传——删除**不**在本函数里发生，因为本函数
-/// 之后还有 Bedrock 边任务会读那棵树，删早了 `j2b` 就搬不出任何着色器。
-///
 /// **物品定义 / CIT 三项**（`convert_item_definitions` / `convert_cit` / `delete_cit`）：
 /// 全部透传给 [`crate::native_run::MixedRunOptions`]，生效点在 `run_native`：
 #[allow(clippy::too_many_arguments)]
@@ -950,9 +937,7 @@ pub fn process_zip_timed(
     parent_folder_path: Option<&str>,
     output_dir_override: Option<&str>,
     fix_alpha_layers: bool,
-    adapt_shaders: bool,
     run_gui_surgeon: bool,
-    delete_shaders: bool,
     convert_item_definitions: bool,
     convert_cit: bool,
     delete_cit: bool,
@@ -1172,10 +1157,6 @@ pub fn process_zip_timed(
         mopts.target_version = java_target;
         mopts.run_gui_surgeon = run_gui_surgeon && !is_bedrock_target;
         mopts.fix_alpha_layers = fix_alpha_layers;
-        mopts.adapt_shaders = adapt_shaders;
-        // 用户开关：删掉 shaders 两棵树（时机与理由见 `native_run` 的清理点注释）。
-        // 默认 false —— 关着的时候驱动里那一段一条语句都不执行。
-        mopts.delete_shaders = delete_shaders;
         // 物品定义 / CIT 三项：默认值由上层（桌面 UI 命令层 / CLI）归一化后传入。
         // 这里不再二次猜测——三个 bool 一路透传，产物差异只由调用方决定。
         mopts.convert_item_definitions = convert_item_definitions;
@@ -1198,8 +1179,6 @@ pub fn process_zip_timed(
                 target_label.as_deref(),
                 crate::gen_metadata::GenOptions {
                     fix_alpha_layers,
-                    adapt_shaders,
-                    delete_shaders,
                     convert_item_definitions,
                     convert_cit,
                     delete_cit,
@@ -1537,9 +1516,7 @@ mod tests {
             None,
             Some(out_dir.to_str().expect("out path")),
             false,
-            true,
             true,   // §9.138：测试保持「完整转换」语义（GUI 手术开）
-            false,  // delete_shaders：本用例只关心耗时口径，保持默认关
             true,   // convert_item_definitions：默认开
             false,  // convert_cit：A1 之后默认关（夹具没有 CIT 文件，取值不影响断言）
             false,  // delete_cit：默认关
@@ -1619,7 +1596,7 @@ mod tests {
     /// 1. **开**：产物 zip 根目录有 `2pyr-gen.json`，UTF-8、2 空格缩进、可被
     ///    `serde_json` 解析；
     /// 2. **字段与值**：generator / 版本 / BUILD / 源与目标格式 / 目标标签 /
-    ///    七个开关 / UTC RFC3339 秒级时间，全部符合与 Lead 对齐的契约；
+    ///    五个开关 / UTC RFC3339 秒级时间，全部符合与 Lead 对齐的契约；
     /// 3. **不含个人信息**：文本里没有本机临时路径、没有用户名（这个文件会随包
     ///    二次分发，任何本机信息都是泄漏）；
     /// 4. **关**：产物里没有这个文件，且**除它之外的条目集合完全一致**——开关只
@@ -1644,9 +1621,7 @@ mod tests {
                 None,
                 Some(out_dir.to_str().expect("out path")),
                 false, // fix_alpha_layers
-                true,  // adapt_shaders
                 true,  // run_gui_surgeon
-                false, // delete_shaders
                 true,  // convert_item_definitions
                 false, // convert_cit：A1 之后默认关
                 false, // delete_cit
@@ -1723,8 +1698,6 @@ mod tests {
         );
         let opts = &v["options"];
         assert_eq!(opts["fix_alpha_layers"], false);
-        assert_eq!(opts["adapt_shaders"], true);
-        assert_eq!(opts["delete_shaders"], false);
         assert_eq!(opts["convert_item_definitions"], true);
         assert_eq!(opts["convert_cit"], false);
         assert_eq!(opts["delete_cit"], false);
@@ -2080,9 +2053,7 @@ mod tests {
             None,
             Some(out_dir.to_str().expect("out path")),
             false, // fix_alpha_layers
-            true,  // adapt_shaders
             true,  // run_gui_surgeon
-            false, // delete_shaders
             true,  // convert_item_definitions
             false, // convert_cit
             false, // delete_cit

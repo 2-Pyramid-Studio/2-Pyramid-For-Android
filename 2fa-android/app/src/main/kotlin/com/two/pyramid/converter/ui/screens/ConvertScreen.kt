@@ -99,14 +99,13 @@ import java.util.Locale
 // ══ Convert（mapping §4 Convert）══════════════════════════════════════
 //
 // 保留 v2.1 全部业务逻辑：SAF 选包（takePersistableUriPermission）、入队快照、前台服务启动、
-// 通知权限、8 个转换开关（含图层修复、内容生成）、危险项二次确认、26.3/Bedrock 非阻塞警示、
+// 通知权限、6 个转换开关（含图层修复、内容生成）、危险项二次确认、26.3/Bedrock 非阻塞警示、
 // 真进度（ProgressRepository）、结果面板 skipped/notes。
 //
 // 视觉重做点：版本选择弹窗 / 详情 sheet 全部改用统一 BrandDialog / BrandSheet 壳；
 // 状态徽章用 ok/accent/ink3（不再用蓝色）；危险项 danger + 「会删文件」；26.3/Bedrock 用 warn 色。
-
-// 危险开关（需要 danger 标记 + 二次确认的项）
-private enum class DangerKind { DELETE_SHADERS, DELETE_CIT }
+//
+// 2.8.0（桌面 2.207.0）：转换开关由 8 项减为 6 项；危险项只剩「彻底删除 CIT」。
 
 @Composable
 fun ConvertScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
@@ -469,7 +468,7 @@ private fun ConvertVersionDialog(
     var query by remember { mutableStateOf("") }
     val options by SettingsRepository.convertOptions.collectAsState()
     val namingPreset by SettingsRepository.namingPreset.collectAsState()
-    var pendingDanger by remember { mutableStateOf<DangerKind?>(null) }
+    var showDeleteCitConfirm by remember { mutableStateOf(false) }
 
     val filtered = remember(query, versions) {
         if (query.isBlank()) {
@@ -566,36 +565,21 @@ private fun ConvertVersionDialog(
         ConversionOptionsSection(
             options = options,
             namingPreset = namingPreset,
-            onDangerRequest = { kind -> pendingDanger = kind },
+            onDangerRequest = { showDeleteCitConfirm = true },
         )
     }
 
-    // 危险开关的二次确认
-    pendingDanger?.let { kind ->
-        val title: String
-        val body: String
-        when (kind) {
-            DangerKind.DELETE_SHADERS -> {
-                title = Texts.deleteShadersConfirmTitle
-                body = Texts.deleteShadersConfirmBody
-            }
-            DangerKind.DELETE_CIT -> {
-                title = Texts.deleteCitConfirmTitle
-                body = Texts.deleteCitConfirmBody
-            }
-        }
+    // 危险开关的二次确认（仅剩「彻底删除 CIT」）
+    if (showDeleteCitConfirm) {
         BrandConfirmDialog(
-            title = title,
-            body = body,
+            title = Texts.deleteCitConfirmTitle,
+            body = Texts.deleteCitConfirmBody,
             confirmLabel = Texts.confirmEnable,
             onConfirm = {
-                when (kind) {
-                    DangerKind.DELETE_SHADERS -> SettingsRepository.setDeleteShaders(true)
-                    DangerKind.DELETE_CIT -> SettingsRepository.setDeleteCit(true)
-                }
-                pendingDanger = null
+                SettingsRepository.setDeleteCit(true)
+                showDeleteCitConfirm = false
             },
-            onDismiss = { pendingDanger = null },
+            onDismiss = { showDeleteCitConfirm = false },
         )
     }
 }
@@ -666,33 +650,16 @@ private fun VersionStatusBadge(status: AppSettings.VersionStatus) {
 private fun ConversionOptionsSection(
     options: ConvertOptions,
     namingPreset: NamingPreset,
-    onDangerRequest: (DangerKind) -> Unit,
+    onDangerRequest: () -> Unit,
 ) {
     val c = Paper.colors
 
-    // adapt_shaders：默认 true，实验功能
-    ConversionSwitchRow(
-        label = Texts.adaptShadersLabel,
-        hint = Texts.adaptShadersHint,
-        checked = options.adaptShaders,
-        onCheckedChange = { SettingsRepository.setAdaptShaders(it) },
-    )
     // fix_alpha_layers：默认 false；开启才改写 PNG 像素，关闭时产物逐字节不变
     ConversionSwitchRow(
         label = Texts.fixAlphaLayersLabel,
         hint = Texts.fixAlphaLayersHint,
         checked = options.fixAlphaLayers,
         onCheckedChange = { SettingsRepository.setFixAlphaLayers(it) },
-    )
-    // delete_shaders：破坏性，默认 false，danger 标记 + 二次确认
-    ConversionSwitchRow(
-        label = Texts.deleteShadersLabel,
-        hint = Texts.deleteShadersHint,
-        checked = options.deleteShaders,
-        destructive = true,
-        onCheckedChange = { enabled ->
-            if (enabled) onDangerRequest(DangerKind.DELETE_SHADERS) else SettingsRepository.setDeleteShaders(false)
-        },
     )
     // generate_content：默认 true（可选内容生成）；关闭只跳过近似贴图生成，
     // 物品定义与 CIT 迁移各有独立开关，不受影响
@@ -724,7 +691,7 @@ private fun ConversionOptionsSection(
         checked = options.deleteCit,
         destructive = true,
         onCheckedChange = { enabled ->
-            if (enabled) onDangerRequest(DangerKind.DELETE_CIT) else SettingsRepository.setDeleteCit(false)
+            if (enabled) onDangerRequest() else SettingsRepository.setDeleteCit(false)
         },
     )
     // write_gen_metadata：默认 true（仅 Java 目标写 2pyr-gen.json）

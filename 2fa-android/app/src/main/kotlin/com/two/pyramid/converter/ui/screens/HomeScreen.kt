@@ -325,7 +325,7 @@ private fun HeroStage(
                     ) {
                         HeroStat(value = "28", label = "目标版本")
                         HeroDivider()
-                        HeroStat(value = "8", label = "转换开关")
+                        HeroStat(value = "6", label = "转换开关")
                         HeroDivider()
                         HeroStat(value = "0", label = "上传 / 遥测")
                     }

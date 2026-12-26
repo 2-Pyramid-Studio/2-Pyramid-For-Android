@@ -681,11 +681,9 @@ private fun LogDialog(onDismiss: () -> Unit) {
 // ── 文本辅助 ────────────────────────────────────────────────────────────
 
 private fun optionsSummary(options: ConvertOptions): String = buildString {
-    append("着色器适配"); append(if (options.adaptShaders) "开" else "关")
-    append(" · 物品定义"); append(if (options.convertItemDefinitions) "开" else "关")
+    append("物品定义"); append(if (options.convertItemDefinitions) "开" else "关")
     append(" · CIT 转换"); append(if (options.convertCit) "开" else "关")
     append(" · 参数文件"); append(if (options.writeGenMetadata) "开" else "关")
-    if (options.deleteShaders) append(" · 删除 shaders")
     if (options.deleteCit) append(" · 删除 CIT")
 }
 

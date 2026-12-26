@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *  - **初始化**：[init] 由 `TwoFAApp.onCreate` 调用（在 Activity setContent 之前，保证主题首帧
  *    就能拿到正确的深/浅色，避免深色启动白闪）。
  *
- * 默认值与桌面 2.206.0 完全一致（报告 §2），见 [ConvertOptions]。
+ * 默认值与桌面 2.207.0 完全一致（报告 §2），见 [ConvertOptions]。
  */
 object SettingsRepository {
 
@@ -46,8 +46,8 @@ object SettingsRepository {
     private const val KEY_LEGAL_ACCEPTED_VERSION = "legal_accepted_version"
     private const val KEY_LEGAL_ACCEPTED_AT = "legal_accepted_at"
     private const val KEY_FIX_ALPHA_LAYERS = "fix_alpha_layers"
-    private const val KEY_ADAPT_SHADERS = "adapt_shaders"
-    private const val KEY_DELETE_SHADERS = "delete_shaders"
+    // 2.8.0（桌面 2.207.0）起移除了两个旧开关；旧版本留下的键不再读取，
+    // 残留在 SharedPreferences 中也不影响其余选项。
     private const val KEY_CONVERT_ITEM_DEFINITIONS = "convert_item_definitions"
     private const val KEY_CONVERT_CIT = "convert_cit"
     private const val KEY_DELETE_CIT = "delete_cit"
@@ -146,8 +146,6 @@ object SettingsRepository {
             _options.value = ConvertOptions(
                 targetVersion = _lastTargetVersion.value,
                 fixAlphaLayers = p.getBoolean(KEY_FIX_ALPHA_LAYERS, false),
-                adaptShaders = p.getBoolean(KEY_ADAPT_SHADERS, true),
-                deleteShaders = p.getBoolean(KEY_DELETE_SHADERS, false),
                 convertItemDefinitions = p.getBoolean(KEY_CONVERT_ITEM_DEFINITIONS, true),
                 convertCit = p.getBoolean(KEY_CONVERT_CIT, false),
                 deleteCit = p.getBoolean(KEY_DELETE_CIT, false),
@@ -284,19 +282,7 @@ object SettingsRepository {
         updateOptions { it.copy(outputNaming = preset.engineTemplate) }
     }
 
-    // ── 转换开关（8 项全持久化；fix_alpha_layers 2.2.0 起真实实现且 UI 暴露）──
-    fun setAdaptShaders(enabled: Boolean) {
-        if (_options.value.adaptShaders == enabled) return
-        edit { putBoolean(KEY_ADAPT_SHADERS, enabled) }
-        updateOptions { it.copy(adaptShaders = enabled) }
-    }
-
-    fun setDeleteShaders(enabled: Boolean) {
-        if (_options.value.deleteShaders == enabled) return
-        edit { putBoolean(KEY_DELETE_SHADERS, enabled) }
-        updateOptions { it.copy(deleteShaders = enabled) }
-    }
-
+    // ── 转换开关（6 项全持久化；fix_alpha_layers 2.2.0 起真实实现且 UI 暴露）──
     fun setConvertItemDefinitions(enabled: Boolean) {
         if (_options.value.convertItemDefinitions == enabled) return
         edit { putBoolean(KEY_CONVERT_ITEM_DEFINITIONS, enabled) }
@@ -346,8 +332,6 @@ object SettingsRepository {
         _options.value = defaults
         edit {
             putBoolean(KEY_FIX_ALPHA_LAYERS, defaults.fixAlphaLayers)
-            putBoolean(KEY_ADAPT_SHADERS, defaults.adaptShaders)
-            putBoolean(KEY_DELETE_SHADERS, defaults.deleteShaders)
             putBoolean(KEY_CONVERT_ITEM_DEFINITIONS, defaults.convertItemDefinitions)
             putBoolean(KEY_CONVERT_CIT, defaults.convertCit)
             putBoolean(KEY_DELETE_CIT, defaults.deleteCit)

@@ -6,11 +6,11 @@
 //!
 //! 1. format 15 → **55**（Java 1.20.5-1.20.6）：`pack.mcmeta.pack_format == 55`、
 //!    `assets/minecraft/items/*.json` ≥ 46（物品定义迁移）、`2pyr-gen.json` 存在且字段正确；
+//!    另外 2.8.0 起 Java 转换不再适配或删除 shaders：源包两棵 shaders 树**逐字节原样保留**；
 //! 2. `write_gen_metadata=false` 时产物根**没有** `2pyr-gen.json`；
-//! 3. `delete_shaders=true` 时两棵 shaders 树**整棵消失**（`shaders/` + `assets/minecraft/shaders/`）；
-//! 4. format 15 → **97**（26.3）：成功且 `pack.mcmeta` 用 `min_format`/`max_format`（26.x 写法）；
-//! 5. format 15 → **1000**（Bedrock）：产物是 `.mcpack` 且根含 `manifest.json`；
-//! 6. `ConvertProgress` 回调真的被调用：fraction 单调不回退、phase 覆盖 extract/convert/output。
+//! 3. format 15 → **97**（26.3）：成功且 `pack.mcmeta` 用 `min_format`/`max_format`（26.x 写法）；
+//! 4. format 15 → **1000**（Bedrock）：产物是 `.mcpack` 且根含 `manifest.json`；
+//! 5. `ConvertProgress` 回调真的被调用：fraction 单调不回退、phase 覆盖 extract/convert/output。
 //!
 //! 注意：本文件是**集成测试**（独立进程），因此可以安全地调用一次 `init_runtime`；
 //! 所有用例共用一次初始化（`Once`），不污染 `--lib` 单测。
@@ -121,7 +121,7 @@ fn definition_names() -> Vec<String> {
     names
 }
 
-/// 写一个 format 15 的小包；`shaders` / CIT 源目录都放进去，供开关用例断言。
+/// 写一个 format 15 的小包；shaders 两棵树与 CIT 源目录都放进去，供保留/开关用例断言。
 fn write_fixture(path: &Path) {
     let file = std::fs::File::create(path).expect("create fixture zip");
     let mut zip = zip::ZipWriter::new(file);
@@ -149,7 +149,7 @@ fn write_fixture(path: &Path) {
         zip.write_all(&png_bytes()).unwrap();
     }
 
-    // 两棵 shaders 树（delete_shaders 要整棵删掉的两处）。
+    // 两棵 shaders 树（2.8.0 起 Java 转换不再适配/删除，必须原样保留）。
     for (p, body) in [
         ("shaders/foo/gbuffers.vsh", "#version 150\n// fixture shaders"),
         ("shaders/foo/gbuffers.fsh", "#version 150\n// fixture shaders"),
@@ -184,8 +184,6 @@ fn default_options(target_version: u32) -> ConvertOptions {
     ConvertOptions {
         target_version,
         fix_alpha_layers: false,
-        adapt_shaders: true,
-        delete_shaders: false,
         convert_item_definitions: true,
         convert_cit: false,
         delete_cit: false,
@@ -320,20 +318,32 @@ fn facade_converts_format15_to_55_with_item_definitions_and_gen_metadata() {
     assert_eq!(gen["generator_build"], env!("BUILD_NUMBER"));
     assert_eq!(gen["options"]["convert_item_definitions"], true);
     assert_eq!(gen["options"]["convert_cit"], false);
-    assert_eq!(gen["options"]["delete_shaders"], false);
-    // 2.4.0：2pyr-gen 记录 7 个开关，新增 generate_content（默认 true）。
+    // 2.8.0：2pyr-gen 记录 5 个开关（着色器适配 / 删除 shaders 已随桌面 2.207.0 移除），
+    // generate_content（默认 true）仍在记录项里。
     assert_eq!(gen["options"]["generate_content"], true);
-    assert_eq!(gen["options"].as_object().map(|o| o.len()), Some(7));
+    assert_eq!(gen["options"].as_object().map(|o| o.len()), Some(5));
+    assert!(
+        gen["options"].get("adapt_shaders").is_none()
+            && gen["options"].get("delete_shaders").is_none(),
+        "2pyr-gen 不应再记录已移除的着色器开关：{gen}"
+    );
 
-    // shaders 默认保留（开关关）。
-    assert!(
-        entries.iter().any(|p| p.starts_with("shaders/")),
-        "delete_shaders=false 时 shaders/ 必须保留"
-    );
-    assert!(
-        entries.iter().any(|p| p.starts_with("assets/minecraft/shaders/")),
-        "delete_shaders=false 时 assets/minecraft/shaders/ 必须保留"
-    );
+    // 2.8.0：Java 转换不再适配或删除 shaders —— 两棵树必须逐字节原样保留。
+    // 顶层 `shaders/`（OptiFine / Iris 光影）与 `assets/minecraft/shaders/`（core 着色器）都要在；
+    // 内容也必须与源包一致（不能是被改写后的适配结果）。
+    for (path, body) in [
+        ("shaders/foo/gbuffers.vsh", "#version 150\n// fixture shaders"),
+        ("shaders/foo/gbuffers.fsh", "#version 150\n// fixture shaders"),
+        ("assets/minecraft/shaders/core/rendertype_text.vsh", "#version 150\n// core"),
+    ] {
+        let got = zip_read(&out, path)
+            .unwrap_or_else(|| panic!("Java 转换不得删除 shaders 条目：{path}；条目：{entries:?}"));
+        assert_eq!(
+            got,
+            body.as_bytes(),
+            "Java 转换不得改写 shaders 内容（2.8.0 起不做转换期着色器适配）：{path}"
+        );
+    }
 
     // 进度：extract / 任务名 / output，单调，到 1.0。
     assert_progress_sane(&events);
@@ -357,26 +367,6 @@ fn facade_gen_metadata_switch_off_writes_no_file() {
         .filter(|p| p.starts_with("assets/minecraft/items/") && p.ends_with(".json"))
         .count();
     assert!(items >= 46, "物品定义仍应生成，实际 {items}");
-}
-
-/// 开关：delete_shaders=true → 两棵 shaders 树整棵消失。
-#[test]
-fn facade_delete_shaders_removes_both_roots() {
-    let mut opts = default_options(55);
-    opts.delete_shaders = true;
-    let (report, _) = run(55, opts, "to55_delshaders");
-    let out = PathBuf::from(&report.output_path);
-    let entries = zip_entries(&out);
-    assert!(
-        !entries.iter().any(|p| p == "shaders" || p.starts_with("shaders/")),
-        "delete_shaders 后仍残留顶层 shaders/：{entries:?}"
-    );
-    assert!(
-        !entries
-            .iter()
-            .any(|p| p.starts_with("assets/minecraft/shaders")),
-        "delete_shaders 后仍残留 assets/minecraft/shaders/：{entries:?}"
-    );
 }
 
 /// 目标 97（26.3）：成功，pack.mcmeta 用 26.x 的 min_format/max_format。

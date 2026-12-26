@@ -18,14 +18,8 @@ object Texts {
     const val optionsReset = "恢复默认"
     const val optionsHint = "选项在点击「开始转换」时冻结；之后改设置不影响已排队的任务"
 
-    const val adaptShadersLabel = "着色器适配"
-    const val adaptShadersHint = "实验功能：按目标版本改写 shaders，建议先用小体积带 shader 的包试转"
-
     const val fixAlphaLayersLabel = "图层修复"
     const val fixAlphaLayersHint = "默认关闭；开启后才按历史规则改写 PNG 像素；关闭时产物逐字节不变"
-
-    const val deleteShadersLabel = "彻底删除 shaders"
-    const val deleteShadersHint = "删掉后自定义光影不再生效，游戏用原版渲染；只在着色器导致加载失败时使用"
 
     const val generateContentLabel = "内容生成（可选）"
     const val generateContentHint =
@@ -53,10 +47,6 @@ object Texts {
     const val namingHint = "默认模板 [Ver][Name]；同名产物不覆盖，自动追加 (n)"
 
     // ── 危险开关二次确认（S2/契约 §5.2）────────────────────────────
-    const val deleteShadersConfirmTitle = "彻底删除 shaders？"
-    const val deleteShadersConfirmBody =
-        "转换完成后，产物里的 shaders/ 目录与 assets/minecraft/shaders/ 会被整个删除，" +
-            "目录和里面的文件都不保留。代价：包里的自定义光影不再加载，游戏改用原版渲染。这是删除，不是优化。"
     const val deleteCitConfirmTitle = "彻底删除 CIT？"
     const val deleteCitConfirmBody =
         "转换完成后，assets/minecraft/optifine/cit 与 assets/minecraft/mcpatcher/cit 会被整个删除。" +
@@ -85,7 +75,7 @@ object Texts {
         ProgressRepository.PHASE_EXTRACT -> phaseExtract
         ProgressRepository.PHASE_CONVERT -> phaseConvert
         ProgressRepository.PHASE_OUTPUT -> phaseOutput
-        // 任务级 phase（如 adapt_shaders）→ "转换中（任务名）"
+        // 任务级 phase（如某个转换任务名）→ "转换中（任务名）"
         else -> "$phaseConvert（$phase）"
     }
 

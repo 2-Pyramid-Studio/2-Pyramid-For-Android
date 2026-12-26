@@ -13,7 +13,7 @@
 //! ```text
 //! cargo run --release --example convert_cli -- \
 //!     --convert <资源包.zip> --to <55|97|1000|标签> --out <目录> \
-//!     [--cit] [--delete-shaders] [--no-item-definitions] [--delete-cit] \
+//!     [--cit] [--no-item-definitions] [--delete-cit] \
 //!     [--no-gen-metadata] [--naming <模板>] [--report <报告.json>] \
 //!     [--uimage <UImage目录>] [--progress] [--fast(ignored)]
 //! ```
@@ -22,10 +22,9 @@
 //! * `--to` 缺省 **97**（Java 26.3）；
 //! * `--out` 缺省 = 输入包所在目录；
 //! * `fix_alpha_layers=false`（死开关，无 CLI 参数，与桌面同）；
-//! * `adapt_shaders=true`（始终开，与桌面 CLI 一致，无反面参数）；
 //! * `run_gui_surgeon=true`（桌面 `--fast` 才关；Android 生产口径固定 true，
 //!   因此 `--fast` 只打印警告、不改变行为——差分时**不要**给桌面 CLI 加 `--fast`）；
-//! * `delete_shaders=false`、`convert_item_definitions=true`、`convert_cit=false`、
+//! * `convert_item_definitions=true`、`convert_cit=false`、
 //!   `delete_cit=false`、`write_gen_metadata=true`。
 //!
 //! ## 与 Android 的两处刻意一致
@@ -56,7 +55,6 @@ const USAGE: &str = "\
 
 开关（默认值同桌面 GUI/CLI，报告 §2.4）:
   --cit                 转换 OptiFine CIT（默认关）
-  --delete-shaders      删除两棵 shaders 树（默认关）
   --no-item-definitions 不生成 1.21.4+ 物品模型定义（默认生成）
   --delete-cit          删除两棵 CIT 源目录（默认关）
   --no-content-gen      不生成目标版本新增内容（默认生成；只过滤 Architect generate_* 任务）
@@ -81,7 +79,6 @@ struct Args {
     uimage: Option<String>,
     progress: bool,
     cit: bool,
-    delete_shaders: bool,
     no_item_definitions: bool,
     delete_cit: bool,
     no_content_gen: bool,
@@ -124,7 +121,6 @@ fn parse_args() -> Result<Args, String> {
             "--uimage" => a.uimage = Some(arg_value(&argv, &mut i, "--uimage")?),
             "--progress" => a.progress = true,
             "--cit" => a.cit = true,
-            "--delete-shaders" => a.delete_shaders = true,
             "--no-item-definitions" => a.no_item_definitions = true,
             "--delete-cit" => a.delete_cit = true,
             "--no-content-gen" => a.no_content_gen = true,
@@ -183,9 +179,7 @@ fn write_report(
         "targetLabel": convert_core::pack_format_label_for_output(target),
         "options": {
             "fixAlphaLayers": false,
-            "adaptShaders": true,
             "runGuiSurgeon": true,
-            "deleteShaders": args.delete_shaders,
             "convertItemDefinitions": !args.no_item_definitions,
             "convertCit": args.cit,
             "deleteCit": args.delete_cit,
@@ -298,9 +292,8 @@ fn main() -> ExitCode {
     println!("    目标：{}（pack_format {}）", target_label, target);
     println!("    输出目录：{}", out_dir.display());
     println!(
-        "    开关：cit={} delete_shaders={} item_definitions={} delete_cit={} content_gen={} gen_metadata={} naming={:?}",
+        "    开关：cit={} item_definitions={} delete_cit={} content_gen={} gen_metadata={} naming={:?}",
         args.cit,
-        args.delete_shaders,
         !args.no_item_definitions,
         args.delete_cit,
         !args.no_content_gen,
@@ -311,8 +304,6 @@ fn main() -> ExitCode {
     let options = ConvertOptions {
         target_version: target,
         fix_alpha_layers: false, // 默认关（桌面 CLI 无反面参数）
-        adapt_shaders: true,     // 桌面 CLI 无反面参数
-        delete_shaders: args.delete_shaders,
         convert_item_definitions: !args.no_item_definitions,
         convert_cit: args.cit,
         delete_cit: args.delete_cit,

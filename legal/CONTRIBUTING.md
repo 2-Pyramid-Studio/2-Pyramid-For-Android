@@ -3,7 +3,7 @@
 感谢你对 **2-Pyramid for Android** 的兴趣！欢迎 Issue 与 Pull Request。
 
 本仓库是桌面版 [2-Pyramid](https://github.com/2-Pyramid-Studio/2-Pyramid) 的 Android 原生移植：
-转换内核（`convert-core/`，Rust）与桌面 2.206.0 同源，Android 侧是 Kotlin + Jetpack Compose。
+转换内核（`convert-core/`，Rust）与桌面 2.207.0 同源，Android 侧是 Kotlin + Jetpack Compose。
 
 ---
 
@@ -49,8 +49,8 @@ cd 2fa-android
 ```bash
 # Rust（host，Windows / Linux / macOS 均可）
 cd convert-core
-cargo test --lib                  # 285 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
-cargo test --test android_smoke   # 6 passed
+cargo test --lib                  # 279 passed / 6 ignored（真实包 E2E 需 AROM_REAL_PACK）
+cargo test --test android_smoke   # 5 passed
 
 # legal 资产与仓库 legal/ 必须一致（2.5.0 起；改 legal/ 后先重跑生成）
 cd ..
@@ -67,7 +67,7 @@ SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 很难排查的 JNA 符号错误出现。加 flavor 后 `assembleDebug` / `assembleRelease` 不再存在，必须带
 flavor 名。更新组件代码只能放在 `app/src/net/` 源集（`app/src/pure/` 只保留同签名空实现）。
 
-**可选：与桌面 2.206.0 的产物差分**（改动转换行为时强烈建议）：
+**可选：与桌面 2.207.0 的产物差分**（改动转换行为时强烈建议）：
 
 ```bash
 cd convert-core
@@ -100,7 +100,11 @@ cargo run --release --example convert_cli -- \
 
 ### Rust（convert-core）
 
-- 与桌面 2.206.0 **同源**：改引擎时优先对齐桌面同路径文件做目录级 diff，不要凭感觉重写；
+- 与桌面 2.207.0 **同源**：改引擎时优先对齐桌面同路径文件做目录级 diff，不要凭感觉重写；
+- **2.8.0（桌面 2.207.0）起不做转换期着色器适配 / 删除**：Java 转换原样保留包内 `shaders/` /
+  `post_effect/`（Bedrock 转换仍剥离 Java-only 目录），版本边保留但不再携带着色器任务。不要重新引入
+  `adapt_java_shaders` / `delete_shaders_folder` 任务或 `adapt_shaders` / `delete_shaders` 开关；
+  旧配置键不再读取（旧设置残留不迁移）；
 - 完全独立于 UI 框架：**不允许**引入 Tauri / Windows 依赖（`grep -ri tauri convert-core/src` 必须为空）；
 - 路径一律走 `runtime::*_dir()`（Android 没有标准 HOME），不要硬编码 `dirs` 系统目录；
 - 新代码避免在非测试路径新增 `unwrap()` / `expect()`；
@@ -171,8 +175,8 @@ cargo run --release --example convert_cli -- \
 ### 版本号与构建号
 
 - 版本号在 `2fa-android/app/build.gradle.kts` 的 `versionName`；构建号在仓库根 `BUILD`；
-- 当前版本线：**2.7.0 / BUILD 27000**（引擎仍与桌面 2.206.0 同源，引擎行为不变；2.6.0 为纯动效/UI 版本，
-  2.7.0 为纯 UI 排版/视觉版本）；
+- 当前版本线：**2.8.0 / BUILD 28000**（引擎与桌面 2.207.0 同源：移除转换期着色器适配 / 删除，转换开关
+  8→6、`2pyr-gen.json` 记录 7→5；2.6.0 为纯动效/UI 版本，2.7.0 为纯 UI 排版/视觉版本）；
 - **构建只读不写**：不要为构建号 `+1`，也没有 `version.properties`（该机制已删除）；
 - 发布前：`python tools/set_version.py --set <ver> [--build <n>]`，
   再 `python tools/set_version.py --check --version Stable-<ver>`；并跑
@@ -206,7 +210,7 @@ docs: sync legal documents with Android distribution facts
 - Android 版本与设备型号；
 - 是否已完成首次引导、固定输出目录是否可用（设置 → 转换（CONVERT）→ 固定输出目录）；
 - 源包版本 / 目标版本（Java `pack_format` 或 Bedrock）；
-- 转换选项（八个开关与命名模板）的勾选情况；
+- 转换选项（六个开关与命名模板）的勾选情况；
 - 复现步骤与期望结果；设置 → 开发者模式里可查看最近日志（可复制）。
 
 转换类问题若能提供**可公开的小样例包**，修复会快很多。

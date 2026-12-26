@@ -23,15 +23,14 @@ pub struct TaskMeta {
     pub tier: Tier,
 }
 
-/// 94 个任务的元数据，**顺序与旧注册表逐字一致**（勿排序、勿插入；本版的
-/// 四个新任务追加在表尾，见文件末尾注释）。
+/// 93 个任务的元数据，**顺序与旧注册表逐字一致**（勿排序、勿插入；本版的
+/// 新任务追加在表尾，见文件末尾注释）。
 pub const REGISTRY: &[TaskMeta] = &[
     TaskMeta { name: "rename_blocks_items", task_type: TaskType::Exclusive, tier: Tier::Eraser },
     TaskMeta { name: "convert_animated_textures", task_type: TaskType::Exclusive, tier: Tier::Eraser },
     TaskMeta { name: "delete_blockstates_models", task_type: TaskType::Exclusive, tier: Tier::Eraser },
     TaskMeta { name: "delete_horse_folder", task_type: TaskType::Exclusive, tier: Tier::Eraser },
     TaskMeta { name: "delete_enchanted_item_glint", task_type: TaskType::Exclusive, tier: Tier::Eraser },
-    TaskMeta { name: "delete_shaders_folder", task_type: TaskType::Exclusive, tier: Tier::Eraser },
     TaskMeta { name: "delete_font_folder", task_type: TaskType::Exclusive, tier: Tier::Eraser },
     TaskMeta { name: "process_chest_folder", task_type: TaskType::Exclusive, tier: Tier::Eraser },
     TaskMeta { name: "rename_mcpatcher_to_optifine", task_type: TaskType::Exclusive, tier: Tier::Eraser },
@@ -169,14 +168,13 @@ pub const REGISTRY: &[TaskMeta] = &[
 /// 它们由别处注册（`bedrock_convert::register_tasks`；旧闭包注册表已删除），
 /// 因此不在上面那张表里；但 `native_placements` 仍需要它们的阶段来决定放置侧
 /// （§9.52/§9.76）。
-/// **注意**：这张表只提供**查询兜底**，不改变任何注册条件（尤其不改变 `adapt_shaders` 开关）。
+/// **注意**：这张表只提供**查询兜底**，不改变任何注册条件。
 ///
 /// **历史**：这里曾有 `fix_alpha_layers_in_textures`——那时的"图层修复"开关只有
 /// bool 透传、没有任务实现，本表只是给一个不存在于 `plan()` 里的名字留的阶段查询。
 /// 本版把它原生化并接进 `REGISTRY`（见表尾），于是它从这张兜底表移除：
 /// 一个任务有实现之后，它的阶段必须来自唯一事实来源，而不是辅助表。
 pub const AUXILIARY: &[TaskMeta] = &[
-    TaskMeta { name: "adapt_java_shaders", task_type: TaskType::Exclusive, tier: Tier::Surgeon },
     TaskMeta { name: "bedrock_java_to_bedrock", task_type: TaskType::Exclusive, tier: Tier::Surgeon },
     TaskMeta { name: "bedrock_bedrock_to_java", task_type: TaskType::Exclusive, tier: Tier::Surgeon },
 ];
@@ -200,7 +198,7 @@ mod tests {
     use super::*;
     use std::collections::BTreeSet;
 
-    /// **表形状守卫**（§9.125）：94 项、无重名，且三个阶段/三种并发类型都有实例。
+    /// **表形状守卫**（§9.125）：93 项、无重名，且三个阶段/三种并发类型都有实例。
     ///
     /// 为什么钉住这个数：这张表是「驱动取阶段的数据源」，**少一项就会让某个原生任务
     /// 在 `native_placements` 里查不到阶段**，从而静默换到另一侧 ⇒ 产物分叉（§9.124 的风险）。
@@ -232,15 +230,19 @@ mod tests {
     /// 升目标 ≥4 时，按数据表指纹停用"未修改的旧原版" `models/**`、`blockstates/**` JSON，
     /// 避免它们覆盖新版定义（紫黑方块/错误几何/手持大小异常）。它不进旧注册表，
     /// 由 `native_run::inject_legacy_models_task` 注入；进本表是为了派发与放置侧取阶段。
+    ///
+    /// **94 → 93 的理由（2026-12，桌面 2.207.0 移除着色器适配）**：删除
+    /// `delete_shaders_folder`（`drop_shaders`）——「删除 shaders」开关与着色器适配一并退场；
+    /// `adapt_java_shaders` 同时从 [`AUXILIARY`] 移除。其余任务不变。
     #[test]
     fn registry_shape_is_pinned() {
         assert_eq!(
             REGISTRY.len(),
-            94,
+            93,
             "元数据表项数必须与旧注册表 + 纹理卫生三任务 + 旧原版模型停用一致"
         );
         let names: BTreeSet<&str> = REGISTRY.iter().map(|m| m.name).collect();
-        assert_eq!(names.len(), 94, "出现重名：表里每个任务名必须唯一");
+        assert_eq!(names.len(), 93, "出现重名：表里每个任务名必须唯一");
 
         // 三种阶段都必须有实例，否则「阶段」这个维度事实上没被覆盖
         for tier in [Tier::Eraser, Tier::Architect, Tier::Surgeon] {
@@ -261,7 +263,7 @@ mod tests {
             assert_eq!(lookup(m.name).map(|x| x.name), Some(m.name));
             assert_eq!(tier_of(m.name), Some(m.tier));
         }
-        // 辅助表（Bedrock 两项 + 着色器适配）也必须答得出来
+        // 辅助表（Bedrock 两项）也必须答得出来
         for m in AUXILIARY {
             assert_eq!(tier_of(m.name), Some(m.tier), "辅助表项 {} 查不到", m.name);
         }
