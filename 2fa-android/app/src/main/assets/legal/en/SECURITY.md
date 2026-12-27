@@ -9,8 +9,9 @@
 
 | Version line | Support status |
 |---|---|
-| Current line (**2.8.x**, latest Stable tag) | Security fixes prioritized |
-| Previous line (**2.7.x**) | Security fixes (as needed) |
+| Current line (**2.9.x**, latest Stable tag) | Security fixes prioritized |
+| Previous line (**2.8.x**) | Security fixes (as needed) |
+| **2.7.x** | Security fixes (as needed) |
 | **2.6.x** | Security fixes (as needed) |
 | **2.5.x** | Security fixes (as needed) |
 | Latest Beta / UnStable | Best effort, no SLA |

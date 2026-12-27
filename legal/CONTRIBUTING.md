@@ -152,6 +152,15 @@ cargo run --release --example convert_cli -- \
 - **文案与业务不变量**：法律正文、OOBE 约束（法律必勾 / 固定目录必选 / 回放）、链接路由与加载逻辑、
   既有动效（2.6.0）均不改；新页面排版与逐页落点见 `docs/ui-2.7.md`。
 
+### 装饰标签与文案（2.9.0 起）
+
+- **清理装饰性英文眉题**：首页 / OOBE / 法律阅读器 / 设置的装饰小标、分组标题与局部标签统一用中文（如状态条
+  「输出 / 队列 / 引擎」、OOBE「初次使用 / 开始之前 / 输出位置 / 偏好 / 完成」、设置「外观 / 转换 / 数据 /
+  引导与法律 / 开发者 / 关于」）；不要重新引入 `WORKBENCH / 01`、`ARCHIVE`、`PREFERENCES`、`ONBOARDING`、
+  `FLOW`、`LEGAL /`、`NEXT /`、`READY` 等无信息量的英文装饰；
+- **保留结构与技术标识**：`01`–`05` 编号、舞台块、三指标、状态条数值、卡片、标尺、布局尺寸、动效与交互不变；
+  `PURE` / `NET`、`core` 版本、`BUILD` 等技术标识按既有约定保留。
+
 ### OOBE、法律资产与固定输出目录
 
 - **法律文本是唯一源**：`legal/*.md`（中文）与 `legal/en/*.md`（English）为源；App 内资产
@@ -175,8 +184,9 @@ cargo run --release --example convert_cli -- \
 ### 版本号与构建号
 
 - 版本号在 `2fa-android/app/build.gradle.kts` 的 `versionName`；构建号在仓库根 `BUILD`；
-- 当前版本线：**2.8.0 / BUILD 28000**（引擎与桌面 2.207.0 同源：移除转换期着色器适配 / 删除，转换开关
-  8→6、`2pyr-gen.json` 记录 7→5；2.6.0 为纯动效/UI 版本，2.7.0 为纯 UI 排版/视觉版本）；
+- 当前版本线：**2.9.0 / BUILD 29000**（引擎仍与桌面 2.207.0 同源，转换行为不变：28 目标 / 6 转换开关 /
+  `2pyr-gen.json` 记录 5 项；2.9.0 为全应用装饰标签清理，不改布局 / 动效 / 交互与功能；2.8.0 移除转换期
+  着色器适配 / 删除；2.6.0 为纯动效/UI 版本，2.7.0 为纯 UI 排版/视觉版本）；
 - **构建只读不写**：不要为构建号 `+1`，也没有 `version.properties`（该机制已删除）；
 - 发布前：`python tools/set_version.py --set <ver> [--build <n>]`，
   再 `python tools/set_version.py --check --version Stable-<ver>`；并跑

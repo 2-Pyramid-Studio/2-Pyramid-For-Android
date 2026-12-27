@@ -52,6 +52,11 @@ SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 读取（残留值忽略）。**不要重新引入** `adapt_java_shaders` / `delete_shaders_folder` 任务或两个开关字段 / UI /
 旧键读取。详见 [`docs/desktop-sync-2.207.md`](../docs/desktop-sync-2.207.md)。
 
+**装饰标签规则（2.9.0 起）**：首页 / OOBE / 法律阅读器 / 设置不再使用 `WORKBENCH / 01`、`ARCHIVE`、`PREFERENCES`、
+`ONBOARDING`、`FLOW`、`LEGAL /`、`NEXT /`、`READY` 等英文装饰眉题，装饰小标与分组标题统一用中文（状态条
+「输出 / 队列 / 引擎」、设置「外观 / 转换 / 数据 / 引导与法律 / 开发者 / 关于」）；保留 `01`–`05` 编号、舞台块、
+三指标、状态条数值、卡片、标尺与 `PURE` / `NET`、`core` 版本、`BUILD` 等技术标识；不改布局尺寸、动效与交互。
+
 **更新器规则**：更新组件代码只能放在 `2fa-android/app/src/net/` 源集；`app/src/pure/` 只保留同签名的
 `@Composable fun UpdaterEntry()` 空实现。**pure 构建必须在编译期完全排除 updater 与网络权限**
 （`src/net/AndroidManifest.xml` 才声明 `INTERNET` / `REQUEST_INSTALL_PACKAGES`），两个 flavor 都必须能编译。
@@ -90,8 +95,9 @@ cargo run --release --example convert_cli -- \
 ## 版本号 / BUILD / 发版
 
 - 版本号：`2fa-android/app/build.gradle.kts` 的 `versionName`；构建号：仓库根 `BUILD`（**构建只读不写**）。
-  当前版本线 **2.8.0 / BUILD 28000**（引擎与桌面 2.207.0 同源：移除转换期着色器适配/删除，开关 8→6、
-  `2pyr-gen` 7→5；2.6.0 动效、2.7.0 排版均为 UI 版本）。
+  当前版本线 **2.9.0 / BUILD 29000**（引擎仍与桌面 2.207.0 同源：28 目标 / 6 开关 / `2pyr-gen` 5 项；2.9.0 为
+  全应用装饰标签清理，不改布局 / 动效 / 交互与功能；2.8.0 移除转换期着色器适配/删除，开关 8→6、`2pyr-gen`
+  7→5；2.6.0 动效、2.7.0 排版均为 UI 版本）。
 - 自检：`python tools/set_version.py --check`（本地 Windows 用 `python`，CI 用 `python3`）。
   打 tag 前跑 `python tools/set_version.py --check --version Stable-<ver>`；另跑
   `python tools/sync-legal-assets.py --check` 与 `node tools/generate-android-brand.mjs --check`。
@@ -122,8 +128,8 @@ cargo run --release --example convert_cli -- \
 | 版本 / 发布 | 根 `BUILD`、`tools/set_version.py`、`.github/workflows/` |
 
 2.3.0 起 `applicationId` / `namespace` / Kotlin package 为 `com.two.pyramid.converter`
-（旧 `com.twopyramid.twofa` 是另一个应用，不能覆盖升级；2.3.x–2.7.x 同包名，可直接覆盖升级到 2.8.0，
-2.7.x 升级不重新弹 OOBE）；
+（旧 `com.twopyramid.twofa` 是另一个应用，不能覆盖升级；2.3.x–2.8.x 同包名，可直接覆盖升级到 2.9.0，
+2.8.x 升级不重新弹 OOBE）；
 net 更新器的仓库常量指向 `2-Pyramid-Studio/2-Pyramid-For-Android`。
 
 **不要**提交生成物：`convert-core/target/`、`jniLibs/`、`2fa-android/app/src/main/kotlin/com/two/pyramid/converter/uniffi/uniffi/`、
