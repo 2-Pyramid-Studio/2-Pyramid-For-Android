@@ -101,12 +101,14 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
   9 件（`Kicker` / `RulerLine` / `StairMark` / `CrosshairMark` / `IconTile` / `LabelTile` / `MetaChip` /
   `MetricTile` / `InkStage`）；卡片 12dp 圆角、页边距 20dp；强调色只做锚点 / 选中 / 墨色舞台块，仍无投影、
   无蓝色、字重 ≤600。详见 [`docs/ui-2.7.md`](./docs/ui-2.7.md)。
-- **首页 / OOBE / 法律阅读器重排（2.7.0）** —— 首页：墨色舞台块（`WORKBENCH / 01`、「开始转换」32sp、
+- **首页 / OOBE / 法律阅读器重排（2.7.0）** —— 首页：墨色舞台块（`01` 索引、「开始转换」32sp、
   28 目标 / 6 开关 / 0 上传·遥测、胶囊 CTA）+ 实时状态条（固定输出目录 / 队列 / 引擎）+ 历史 / 设置入口卡
   + 标尺页脚；OOBE：紧凑顶栏 + 大编号 Hero（`01`–`05`）+ 2×2 能力卡 + 文档卡 / 确认卡 + 输出目录卡 +
   规则行 + 命名 2 列卡 + 完成步墨色横幅；法律阅读器：新增 **2 列文档库目录**（编号 / 中英标题 / 摘要 /
   元信息）+ **纸张阅读卡** + 文档 meta 带 + **14sp/27sp** 长文 + 表格 / 引用 / 代码块升级 + 目录 ↔ 阅读
   返回层级 + 「下一份」。
+  （2.8.0 之后的首页精简：移除 `WORKBENCH / 01`、`ARCHIVE`、`PREFERENCES` 等英文眉题，状态条标签改用
+  「输出 / 队列 / 引擎」，品牌标语改为中文；布局、指标、舞台、卡片与动效不变。）
 - **完全本地** —— 资源包全程在设备本地处理；**pure 构建未声明 `INTERNET` 权限**、完全离线；
   net 构建只在你手动检查更新时访问 GitHub（见「两种构建」），转换过程不联网、无账号、无遥测。
 - **首次启动引导（OOBE，2.5.0）** —— 5 步：欢迎 → 使用须知与法律确认 → 固定输出目录 → 偏好设置 →
@@ -580,6 +582,9 @@ desktop **2.207.0**: **conversion-time shader adaptation and deletion are remove
   two-column naming cards + ink-stage Done banner; legal reader: new **two-column document library** (numbers,
   bilingual titles, summaries, meta) + **paper reading card** + document meta strip + **14sp/27sp** long-form
   body + upgraded tables / quotes / code blocks + library ↔ reading back hierarchy + "Next document".
+  (Post-2.8.0 home cleanup: the `WORKBENCH / 01`, `ARCHIVE` and `PREFERENCES` English kickers are removed, the
+  status strip uses 输出 / 队列 / 引擎 labels, and the brand tagline is Chinese; layout, metrics, stage, cards
+  and motion are unchanged.)
 - **Fully local** — packs are processed entirely on the device; the **pure build declares no `INTERNET`
   permission** and is fully offline. The net build only contacts GitHub when *you* tap "check for updates"
   (see "Two builds"); conversion itself never goes online. No account, no telemetry.

@@ -66,10 +66,10 @@ import com.two.pyramid.converter.util.SafUtils
 //
 // 结构（自上而下，左右 20dp）：
 //   1 品牌头（BrandHeader + 十字准星 + 版本/构建/渠道 meta）
-//   2 墨色舞台块（InkStage）：WORKBENCH / 01 + 大标题「开始转换」+ 一行说明
+//   2 墨色舞台块（InkStage）：01 索引 + 大标题「开始转换」+ 一行说明
 //     + 三指标 + 胶囊 CTA + 阶梯水印；整卡可点
 //   3 状态条（纸面 3 列）：当前输出目录 / 队列 / 引擎（就绪·转换中 + convert-core）
-//   4 快捷入口：历史记录（ARCHIVE / 02，显示条数）与设置（PREFERENCES / 03）
+//   4 快捷入口：历史记录（02，显示条数）与设置（03）
 //   5 标尺 + 页脚：本地处理 · 无账号 · 无遥测 ｜ BUILD / 版本
 //
 // 响应式：
@@ -173,8 +173,8 @@ private fun HomeSections(
 
         PageStagger(index = 0) {
             BrandHeader(
-                tagline = "Modern Universal Multi-Version Resource Pack Converter",
-                meta = "for Android · v$appVersion · BUILD $buildNumber · " +
+                tagline = "现代化通用多版本资源包转换器",
+                meta = "v$appVersion · BUILD $buildNumber · " +
                     (if (isNet) "net" else "pure"),
                 trailing = { CrosshairMark(modifier = Modifier.size(30.dp)) },
             )
@@ -218,7 +218,6 @@ private fun HomeSections(
                 NavCard(
                     index = "02",
                     icon = Icons.Filled.History,
-                    kicker = "ARCHIVE",
                     title = "历史记录",
                     desc = if (historyCount == 0) "还没有转换记录" else "$historyCount 条转换记录",
                     onClick = onOpenHistory,
@@ -228,7 +227,6 @@ private fun HomeSections(
                 NavCard(
                     index = "03",
                     icon = Icons.Filled.Settings,
-                    kicker = "PREFERENCES",
                     title = "设置",
                     desc = "外观 · 目录 · 法律",
                     onClick = onOpenSettings,
@@ -289,10 +287,10 @@ private fun HeroStage(
             ) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Kicker(
-                            text = "WORKBENCH / 01",
+                        Text(
+                            text = "01",
+                            style = AppText.numeric.copy(fontWeight = FontWeight.Medium),
                             color = c.onAccent.copy(alpha = 0.74f),
-                            ruleColor = c.onAccent.copy(alpha = 0.50f),
                         )
                         Spacer(Modifier.weight(1f))
                         MetaChip(
@@ -423,7 +421,7 @@ private fun StatusStrip(
         ) {
             StatusCell(
                 modifier = Modifier.weight(1.25f),
-                kicker = "OUTPUT",
+                kicker = "输出",
                 value = outputLabel,
                 sub = if (outputChosen) "固定输出目录" else "尚未选择",
                 dotColor = if (outputChosen) c.ok else c.warn,
@@ -431,7 +429,7 @@ private fun StatusStrip(
             StatusDivider()
             StatusCell(
                 modifier = Modifier.weight(0.9f),
-                kicker = "QUEUE",
+                kicker = "队列",
                 value = if (running > 0) "$running 个进行中" else "空闲",
                 sub = "${queueSize} 项队列",
                 dotColor = if (running > 0) c.accent else c.ink4,
@@ -439,7 +437,7 @@ private fun StatusStrip(
             StatusDivider()
             StatusCell(
                 modifier = Modifier.weight(1.05f),
-                kicker = "ENGINE",
+                kicker = "引擎",
                 value = if (running > 0) "转换中" else "就绪",
                 sub = "core ${coreVersion ?: "—"}",
                 dotColor = if (running > 0) c.accent else c.ok,
@@ -506,7 +504,6 @@ private fun StatusDivider() {
 private fun NavCard(
     index: String,
     icon: ImageVector,
-    kicker: String,
     title: String,
     desc: String,
     onClick: () -> Unit,
@@ -544,8 +541,6 @@ private fun NavCard(
             )
         }
         Column {
-            Kicker(kicker, leadingRule = false, color = c.ink4)
-            Spacer(Modifier.height(3.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = title, style = AppText.subheading, color = c.ink, maxLines = 1)
                 Spacer(Modifier.weight(1f))
