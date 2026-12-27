@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-2.8.0-14171A?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-2.9.0-14171A?style=flat-square">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Android%2012%2B-3DDC84?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=flat-square">
@@ -29,7 +29,8 @@
 
 **2-Pyramid for Android** 是桌面版 [2-Pyramid](https://github.com/2-Pyramid-Studio/2-Pyramid) 的
 Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（约 3 万行 Rust），**v2.8.0** 已同步到
-桌面 **2.207.0**；剥离 Tauri shell 后通过 UniFFI 桥到 Kotlin / Jetpack Compose；界面按
+桌面 **2.207.0**，**v2.9.0** 清理全应用装饰标签（引擎与转换行为不变）；剥离 Tauri shell 后通过 UniFFI 桥到
+Kotlin / Jetpack Compose；界面按
 **Precision Geometry** 设计语言重做（暖纸墨令牌、无投影发丝线、统一弹窗壳、可选强调色）。
 **v2.3.0** 起每次发布提供 **pure（纯净版）** 与 **net（网络版）** 两个 APK：前者完全离线，
 后者带**可选、仅手动**的更新组件（见「两种构建」）。**自 v2.3.0 起包名为 `com.two.pyramid.converter`**
@@ -42,11 +43,14 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
 实时状态条、OOBE 大编号 Hero 与卡片化步骤、法律阅读器「文档库目录 + 纸张阅读卡」与 14sp 长文排版；
 引擎与转换行为不变。**v2.8.0** 同步桌面 **2.207.0** 引擎：**移除转换期着色器适配与删除**（Java 转换原样
 保留包内 `shaders/` / `post_effect/`，不再改写或删除）、转换开关 **8→6**、`2pyr-gen.json` 记录 **7→5**；
-2.5–2.7 的 OOBE / 法律 / 固定输出目录、动效、排版全部保留。文档已扁平化到 [`docs/`](./docs/README.md)
+2.5–2.7 的 OOBE / 法律 / 固定输出目录、动效、排版全部保留。**v2.9.0** 为纯文案 / 标签清理版本：移除或中文化
+首页 / OOBE / 法律阅读器 / 设置中的英文装饰标签（`WORKBENCH / 01`、`ARCHIVE`、`PREFERENCES`、`ONBOARDING`、
+`LEGAL /`、`GUIDE & LEGAL` 等），品牌标语、状态条、步骤小标与分组标题改为中文；**不改布局、动效、交互与
+功能**，引擎仍与桌面 **2.207.0** 同源（28 目标 / 6 转换开关 / `2pyr-gen.json` 5 项），EULA / PRIVACY / DISCLAIMER 正文不变。文档已扁平化到 [`docs/`](./docs/README.md)
 （发版说明 `docs/news-<版本>.md`、品牌说明 `docs/brand.md`、OOBE / 法律 / 固定目录记录 `docs/oobe-2.5.md`、
 动效记录 `docs/motion-2.6.md`、排版记录 `docs/ui-2.7.md`、同步记录 `docs/desktop-sync-*.md`）。
 
-> **版本 / 构建号**：`versionName = 2.8.0`，`versionCode` 来自仓库根 [`BUILD`](./BUILD)（当前 **28000**）。
+> **版本 / 构建号**：`versionName = 2.9.0`，`versionCode` 来自仓库根 [`BUILD`](./BUILD)（当前 **29000**）。
 > 构建只读不写 —— 发布前用 `python tools/set_version.py --set X.Y.Z --build N` 显式推进，
 > 一致性由 `python tools/set_version.py --check` 校验；法律资产一致性由
 > `python tools/sync-legal-assets.py --check` 校验。**没有** `version.properties` 自动 +1。
@@ -107,9 +111,11 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
   规则行 + 命名 2 列卡 + 完成步墨色横幅；法律阅读器：新增 **2 列文档库目录**（编号 / 中英标题 / 摘要 /
   元信息）+ **纸张阅读卡** + 文档 meta 带 + **14sp/27sp** 长文 + 表格 / 引用 / 代码块升级 + 目录 ↔ 阅读
   返回层级 + 「下一份」。
-  （2.8.0 之后的精简：移除首页 `WORKBENCH / 01`、`ARCHIVE`、`PREFERENCES`，OOBE `ONBOARDING` 与英文步骤小标，
-  法律阅读器 `LEGAL /`、`NEXT /` 标签，以及设置分组 `GUIDE & LEGAL` 等英文装饰；状态条标签改用
-  「输出 / 队列 / 引擎」，品牌标语与 OOBE / 法律 / 设置标签改为中文；布局、指标、舞台、卡片与动效不变。）
+  （**2.9.0 装饰标签清理**：首页移除 `WORKBENCH / 01`、`ARCHIVE`、`PREFERENCES` 英文眉题与英文品牌标语，
+  品牌标语改为「现代化通用多版本资源包转换器」，状态条标签改为「输出 / 队列 / 引擎」；OOBE 去掉 `ONBOARDING`、
+  `FLOW`、`READY` 等装饰，步骤小标 / 目录 / 摘要改为中文；法律阅读器去掉 `LEGAL LIBRARY`、`LEGAL /`、
+  `NEXT /` 英文前缀；设置分组标题改为「外观 / 转换 / 数据 / 引导与法律 / 开发者 / 关于」。保留编号、舞台块、
+  三指标、状态条数值、卡片、布局尺寸、动效 / 交互与全部功能。）
 - **完全本地** —— 资源包全程在设备本地处理；**pure 构建未声明 `INTERNET` 权限**、完全离线；
   net 构建只在你手动检查更新时访问 GitHub（见「两种构建」），转换过程不联网、无账号、无遥测。
 - **首次启动引导（OOBE，2.5.0）** —— 5 步：欢迎 → 使用须知与法律确认 → 固定输出目录 → 偏好设置 →
@@ -129,7 +135,7 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
 - **轻量 APK** —— R8 + 资源裁剪后约 **11 MB**（`arm64-v8a` only；`.so` 内编入转换引擎与约 1 MB
   旧版模型参考数据，相对 2.1.0 体积小幅增加；pure / net 体积差异很小；2.5.0 随包新增 6 份法律全文
   约 0.13 MB，2.6.0 动效、2.7.0 排版均为 UI 变更、无实质体积变化；2.8.0 移除着色器适配代码（体积影响
-  很小，最终以 Release 资产为准）。
+  很小）；2.9.0 仅文案 / 标签清理，无实质体积变化（最终以 Release 资产为准）。
 - **JNA 桥接** —— UniFFI 0.32 生成的 Kotlin binding 通过 JNA 调 `.so` 中的 Rust 函数。
 
 ### 🧭 两种构建：pure / net
@@ -146,12 +152,13 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
 
 - **下载哪个**：不想让应用有任何联网能力 → `2-Pyramid-Android-<版本>-pure.apk`；接受「设置里手动
   检查更新」→ `2-Pyramid-Android-<版本>-net.apk`。每个 APK 都附带同名 `.apk.sha256`。
-- **切换 / 覆盖安装**：2.3.0 起 pure / net 之间、以及 2.3.x–2.7.x → 2.8.0 都可直接互相覆盖安装
-  （同包名、同签名），设置 / 历史 / 固定输出目录保留（**2.8.0 无破坏性变更**；带 `shaders/` 的包默认产物
-  与 2.7.0 不同，属引擎同步的预期行为）。**2.7.x 升级到 2.8.0 不重新弹 OOBE**（`LEGAL_REVISION` 仍为
-  `2026-12-20`；本版法律文本只是把转换参数记录由七个开关收窄为五个，无新增采集 / 权限 / 义务；需要时可在
+- **切换 / 覆盖安装**：2.3.0 起 pure / net 之间、以及 2.3.x–2.8.x → 2.9.0 都可直接互相覆盖安装
+  （同包名、同签名），设置 / 历史 / 固定输出目录保留（**2.9.0 无破坏性变更**；仅装饰标签清理，不改布局、
+  动效、交互与功能；Java 着色器自 2.8.0 起原样保留，带 `shaders/` 的包默认产物仍与 2.7.0 不同，属既有
+  引擎同步的预期行为）。**2.8.x 升级到 2.9.0 不重新弹 OOBE**（`LEGAL_REVISION` 仍为 `2026-12-20`；本版
+  不改 EULA / PRIVACY / DISCLAIMER 正文，仅更新贡献指南版本线与安全策略支持版本，无新增采集 / 权限 / 义务；需要时可在
   「设置 → 引导与法律 → 重新查看使用引导」回放）；**2.4.x 及更早**仍未完成过 OOBE，
-  升级到 2.5.0+（含 2.8.0）会按 2.5.0 规则显示一次（旧的可用固定 SAF 目录会预填，旧的「跟随源文件」/
+  升级到 2.5.0+（含 2.9.0）会按 2.5.0 规则显示一次（旧的可用固定 SAF 目录会预填，旧的「跟随源文件」/
   旧文件系统路径需重选）。
   **2.2.0 及更早的旧版包名为 `com.twopyramid.twofa`，与 2.3.0 起的 `com.two.pyramid.converter` 是
   两个不同应用：旧版不能覆盖升级到 2.3.0+**（可以共存）；要干净切换请先卸载旧版再安装新版，
@@ -159,10 +166,10 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
 - **net 的更新行为**：只在设置 → 关于点「检查更新」时联网（不自动、不后台、不静默下载）；查询
   GitHub Releases 的 `latest`（只指向非 prerelease 的正式版，即 Stable / Safe 渠道），确认后经
   **HTTPS** 下载并**本地重算 SHA-256 校验**（不匹配立即删除），再交给 Android 系统安装器由你确认
-  安装；**不自动安装**，也没有「跳过校验」入口。更新器逻辑与资产命名本版不变，**2.7.0 的 net 更新器
-  即可发现并升级到 2.8.0**。
+  安装；**不自动安装**，也没有「跳过校验」入口。更新器逻辑与资产命名本版不变，**2.8.0 的 net 更新器
+  即可发现并升级到 2.9.0**。
 - **pure 的更新行为**：与 2.3.0 相同 —— 无联网能力，升级 = 从 Releases 手动下载新 APK 覆盖安装
-  （2.4.x–2.7.x → 2.8.0 同包名可直接覆盖）。
+  （2.4.x–2.8.x → 2.9.0 同包名可直接覆盖）。
 
 ### ⚠️ 已知限制（请先读）
 
@@ -183,13 +190,16 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
   OOBE：内容较长（2×2 卡 / 文档卡 / 规则行 / 命名卡），滚动 + 固定底栏。法律目录 2 列卡在窄屏 / 大字号下
   可能换行；目录 / 阅读返回层级（目录 → 阅读 → 返回文档库 / OOBE 入口直接关闭）需真机确认。桌面多栏 /
   侧栏不照搬（手机用单列 + 目录/阅读双模式）。
+- **装饰标签清理未在真机复测（2.9.0）**：仅移除 / 中文化首页、OOBE、法律阅读器与设置的英文装饰标签，不改
+  布局尺寸、动效、交互与功能；中文标签在小屏 / 系统大字号 / 深色下的换行与对比仍建议真机走查首页 → OOBE →
+  法律目录 / 阅读 → 设置。
 - **更新流程未真机验证（仅 net）**：更新检查 API、HTTPS 下载、SHA-256 校验、系统安装器确认与
   「安装未知应用」授权引导仍需真机实测；弱网 / 断网交互同理。
 - **更新只在 Stable / Safe 渠道推送**：GitHub `latest` 不含 prerelease，`Beta-*` / `UnStable-*`
   需要手动下载；不支持增量 / 断点续传（每次下载完整 APK）。
 - **2.3.0 起包名变更**：`com.two.pyramid.converter` 与旧版 `com.twopyramid.twofa` 是**两个不同应用**，
   旧版无法覆盖升级（可共存）；2.3.0 的 net 更新器只检查新仓库
-  `2-Pyramid-Studio/2-Pyramid-For-Android`。**2.3.x–2.7.x → 2.8.0 同包名可直接覆盖升级**（2.7.x 升级不
+  `2-Pyramid-Studio/2-Pyramid-For-Android`。**2.3.x–2.8.x → 2.9.0 同包名可直接覆盖升级**（2.8.x 升级不
   重新弹 OOBE；2.4.x 及更早仍会按 2.5.0 规则显示一次）。
 - **2.5.0 起仅固定输出目录（行为变更）**：不再有「跟随源文件」；旧 `FOLLOW`、空值、旧文件系统路径与
   失效授权在升级后需在 OOBE 重选目录（旧的可用 `FIXED` SAF 目录会预填）；旧用户升级后会看到一次 OOBE，
@@ -238,26 +248,26 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
 2. 校验完整性（可选但推荐；文件名替换为你下载的那一个）：
 
    ```bash
-   sha256sum -c 2-Pyramid-Android-2.8.0-net.apk.sha256
+   sha256sum -c 2-Pyramid-Android-2.9.0-net.apk.sha256
    ```
 
    ```powershell
-   Get-FileHash .\2-Pyramid-Android-2.8.0-net.apk -Algorithm SHA256
+   Get-FileHash .\2-Pyramid-Android-2.9.0-net.apk -Algorithm SHA256
    ```
 
-3. 允许「安装未知应用」后侧载安装（Android 12+ / arm64-v8a；2.3.x–2.7.x 的 pure / net 覆盖安装保留
-   设置、历史与固定输出目录，**2.8.0 可直接覆盖 2.3.x–2.7.x**；**从 2.2.0 旧包名升级需先卸载旧版**，见下）；
+3. 允许「安装未知应用」后侧载安装（Android 12+ / arm64-v8a；2.3.x–2.8.x 的 pure / net 覆盖安装保留
+   设置、历史与固定输出目录，**2.9.0 可直接覆盖 2.3.x–2.8.x**；**从 2.2.0 旧包名升级需先卸载旧版**，见下）；
 4. 首次安装、或从 **2.4.x 及更早**升级到 2.5.0+ 时会进入 5 步引导（OOBE）：确认已阅读法律文件、选择
-   **固定输出目录**、设置偏好；**2.7.x 升级到 2.8.0 不重新弹 OOBE**（需要时可在设置里回放）。完成后在
+   **固定输出目录**、设置偏好；**2.8.x 升级到 2.9.0 不重新弹 OOBE**（需要时可在设置里回放）。完成后在
    首页选 zip 包、目标版本与转换选项，点「开始转换」（产物只写入固定输出目录）。
 
 > **更新方式**：`pure` 无联网能力，升级 = 手动下载新 APK 覆盖安装；`net` 可在设置 → 关于 →
 > 「检查更新」里手动检查并下载（HTTPS + Release `.sha256` 本地校验 + 系统安装器确认，不自动安装、
-> 不后台检查；只检查新仓库 `2-Pyramid-Studio/2-Pyramid-For-Android`）。**2.7.0 的 net 更新器即可发现
-> 并升级到 2.8.0**。
+> 不后台检查；只检查新仓库 `2-Pyramid-Studio/2-Pyramid-For-Android`）。**2.8.0 的 net 更新器即可发现
+> 并升级到 2.9.0**。
 > **包名变更**：2.3.0 起为 `com.two.pyramid.converter`，与 2.2.0 的 `com.twopyramid.twofa` 是两个
 > 不同应用 —— 旧版不能覆盖升级、两者可共存，干净切换需先卸载旧版（设置 / 历史不迁移）；2.3.x 的
-> pure ↔ net 及 2.3.x–2.7.x → 2.8.0 可直接覆盖安装（2.7.x 不重弹 OOBE；2.4.x 及更早按 2.5.0 规则一次）。
+> pure ↔ net 及 2.3.x–2.8.x → 2.9.0 可直接覆盖安装（2.8.x 不重弹 OOBE；2.4.x 及更早按 2.5.0 规则一次）。
 > 官方 APK 使用仓库内公开的
 > debug keystore（`tools/ci/debug.keystore`，Android 标准 debug 口令）签名（便于覆盖安装与自建包互操作），
 > 该签名**不能证明来源**；完整性以官方 Release 页 + `.sha256` 为准，
@@ -313,7 +323,7 @@ python tools/sync-legal-assets.py --check
 
 发布资产为**两个 APK + 各自同名 `.apk.sha256`（共 4 个）**：
 `2-Pyramid-Android-<版本>-pure.apk` 与 `2-Pyramid-Android-<版本>-net.apk`；Release 正文同时列出两个
-APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.8.0-BUILD28000`。
+APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.9.0-BUILD29000`。
 日常 PR / main 验证走 `build.yml`（构建 pure / net 双 debug 变体 + 无 tag 的版本自检）。
 发版说明自 **2.4.0** 起位于 `docs/news-<版本>.md`（对齐桌面主仓库的文档扁平化）；2.1.0–2.3.0 的说明
 已迁到 `docs/`，旧 `compose/releases/` 子目录已删除。完整文档索引见 [`docs/README.md`](./docs/README.md)。
@@ -389,7 +399,7 @@ APK 的实际 SHA-256。Release 标题形如 `2-Pyramid for Android Stable 2.8.0
 
 ```
 2-Pyramid-For-Android/
-├── BUILD                          构建号（版本 28000；versionCode 直接读取）
+├── BUILD                          构建号（版本 29000；versionCode 直接读取）
 ├── CHANGELOG.md                   变更记录（Keep a Changelog 风格）
 ├── brand/                         Precision Geometry 矢量源 + logo-256[-white].png（README 用；说明见 docs/brand.md）
 ├── legal/                         法律文本源（中英各 6 份）→ App 内资产 assets/legal/{zh,en}/（tools/sync-legal-assets.py 生成，提交）
@@ -453,6 +463,10 @@ SKIP_RUST_BUILD=true ./gradlew :app:assemblePureDebug :app:assembleNetDebug
 改到新页面排版 / 视觉时：用 4 档编辑字阶与 `ui/components/Editorial.kt` 基础件、`StageBackdrop` 与
 `BrandHeader(compact, trailing)`；卡片 12dp、页边距 20dp、强调色只做锚点；不硬编码颜色/尺寸、不引第三方
 UI 库；逐页落点见 [`docs/ui-2.7.md`](./docs/ui-2.7.md)。
+改到首页 / OOBE / 法律阅读器 / 设置的文案或标签时：装饰小标与分组标题用中文，不重新引入 `WORKBENCH / 01`、
+`ARCHIVE`、`PREFERENCES`、`ONBOARDING`、`FLOW`、`LEGAL /`、`NEXT /`、`READY` 等英文装饰；保留编号、舞台块、
+三指标、状态条、卡片、标尺与 `PURE` / `NET`、`core` 版本、`BUILD` 等技术标识，不改布局、动效与交互
+（见 [`docs/news-2.9.0.md`](./docs/news-2.9.0.md)）。
 改动 updater 时只能放在 `app/src/net/` 源集（`app/src/pure/` 只保留同签名空实现），并确保两个 flavor
 都能编译；加 flavor 后 `assembleDebug` / `assembleRelease` 不再存在，请用 flavor 任务。
 提交信息用英文祈使句 + conventional commits（如 `feat(ui): adopt Precision Geometry tokens`）。
@@ -472,8 +486,8 @@ App 内可读全部 6 份全文（中 / 英，离线）：**OOBE 第 2 步**可�
 | [legal/DISCLAIMER.md](./legal/DISCLAIMER.md) | 免责声明；非 Mojang / Microsoft 官方工具；固定输出目录风险 |
 | [legal/PRIVACY.md](./legal/PRIVACY.md) | 本地优先隐私；pure 无网络权限，net 仅更新检查（无遥测）；OOBE / 法律 / 界面动画记录仅本机 |
 | [legal/THIRD-PARTY-NOTICES.md](./legal/THIRD-PARTY-NOTICES.md) | 开源依赖声明（Rust / Kotlin / Compose / JNA …）；OOBE / 法律阅读器 / 动效 / 编辑排版基础件自研、零新增依赖 |
-| [legal/SECURITY.md](./legal/SECURITY.md) | 漏洞报告、支持版本（2.8.x / 2.7.x / 2.6.x / 2.5.x / 2.4.x 及更早）、更新完整性与安全边界 |
-| [legal/CONTRIBUTING.md](./legal/CONTRIBUTING.md) | 贡献指南（含 OOBE / 法律资产 / 固定输出目录 / 动效 / 编辑排版规则） |
+| [legal/SECURITY.md](./legal/SECURITY.md) | 漏洞报告、支持版本（2.9.x / 2.8.x / 2.7.x / 2.6.x / 2.5.x 及更早）、更新完整性与安全边界 |
+| [legal/CONTRIBUTING.md](./legal/CONTRIBUTING.md) | 贡献指南（含 OOBE / 法律资产 / 固定输出目录 / 动效 / 编辑排版 / 装饰标签规则） |
 
 英文版在 [`legal/en/`](./legal/en/)。完整变更记录见 [CHANGELOG.md](./CHANGELOG.md)。
 
@@ -484,7 +498,8 @@ App 内可读全部 6 份全文（中 / 英，离线）：**OOBE 第 2 步**可�
 **2-Pyramid for Android** is the Android-native port of the desktop
 [2-Pyramid](https://github.com/2-Pyramid-Studio/2-Pyramid) resource-pack converter.
 Since **v2.1.0** it shares the desktop M3 / A-ROM conversion core (~30 kLOC Rust); **v2.8.0** syncs it to desktop
-**2.207.0**, with the Tauri shell stripped and the engine bridged into Kotlin / Jetpack Compose via UniFFI. The UI
+**2.207.0**, and **v2.9.0** trims decorative labels app-wide (engine and conversion behaviour unchanged), with the
+Tauri shell stripped and the engine bridged into Kotlin / Jetpack Compose via UniFFI. The UI
 follows the **Precision Geometry** design language — warm-paper ink tokens, no default shadows (1dp hairlines), a
 single dialog shell, and a user-selectable accent color. Since **v2.3.0** every release ships **two APKs**:
 **pure** (fully offline) and **net** (adds an optional, manual-only updater — see "Two builds"). The app id /
@@ -504,9 +519,14 @@ legal-library index + paper reading card with 14sp long-form typography. **v2.8.
 desktop **2.207.0**: **conversion-time shader adaptation and deletion are removed** (Java conversion preserves
 `shaders/` / `post_effect/` as-is), the conversion option count drops **8 → 6**, and `2pyr-gen.json` records
 **7 → 5** switches; the 2.5–2.7 OOBE / legal / fixed-output-directory, motion and typography work is retained.
+**v2.9.0** is a **copy / decorative-label-only** release: English decorative kickers are removed or localized in
+Home / OOBE / legal reader / Settings (`WORKBENCH / 01`, `ARCHIVE`, `PREFERENCES`, `ONBOARDING`, `LEGAL /`,
+`GUIDE & LEGAL`, …), and the brand tagline, status strip, step kickers and group headings become Chinese; layout,
+motion, interactions and all features are unchanged, the engine remains desktop **2.207.0** (28 targets / 6
+conversion switches / 5 `2pyr-gen.json` records), and the EULA / PRIVACY / DISCLAIMER body text is unchanged.
 
-> **Version / build number**: `versionName = 2.8.0`; `versionCode` comes from the repository-root
-> [`BUILD`](./BUILD) file (currently **28000**). Builds are read-only — a release explicitly advances it with
+> **Version / build number**: `versionName = 2.9.0`; `versionCode` comes from the repository-root
+> [`BUILD`](./BUILD) file (currently **29000**). Builds are read-only — a release explicitly advances it with
 > `python tools/set_version.py --set X.Y.Z --build N`, and `python tools/set_version.py --check` verifies
 > consistency; legal-asset consistency is checked by `python tools/sync-legal-assets.py --check`.
 > There is **no** `version.properties` auto-increment.
@@ -583,10 +603,12 @@ desktop **2.207.0**: **conversion-time shader adaptation and deletion are remove
   two-column naming cards + ink-stage Done banner; legal reader: new **two-column document library** (numbers,
   bilingual titles, summaries, meta) + **paper reading card** + document meta strip + **14sp/27sp** long-form
   body + upgraded tables / quotes / code blocks + library ↔ reading back hierarchy + "Next document".
-  (Post-2.8.0 cleanup: English decorative labels were removed from the home — `WORKBENCH / 01`, `ARCHIVE`,
-  `PREFERENCES` — OOBE, the legal reader and settings groups; status strip labels use 输出 / 队列 / 引擎,
-  and the brand tagline, OOBE, legal and settings labels are Chinese. Layout, metrics, stage, cards and motion
-  are unchanged.)
+  (**2.9.0 decorative-label cleanup**: Home drops the `WORKBENCH / 01`, `ARCHIVE` and `PREFERENCES` kickers and the
+  English brand tagline (now 「现代化通用多版本资源包转换器」), and the status strip reads 输出 / 队列 / 引擎; OOBE
+  drops `ONBOARDING`, `FLOW`, `READY` and localizes step kickers / directory / summary labels; the legal reader
+  drops `LEGAL LIBRARY`, `LEGAL /` and `NEXT /` prefixes; Settings group headings become
+  外观 / 转换 / 数据 / 引导与法律 / 开发者 / 关于. Numbers, stage block, metrics, status values, cards, layout
+  sizes, motion / interactions and all features are retained.)
 - **Fully local** — packs are processed entirely on the device; the **pure build declares no `INTERNET`
   permission** and is fully offline. The net build only contacts GitHub when *you* tap "check for updates"
   (see "Two builds"); conversion itself never goes online. No account, no telemetry.
@@ -612,7 +634,7 @@ desktop **2.207.0**: **conversion-time shader adaptation and deletion are remove
 - **Tiny APK** — ~**11 MB** after R8 + resource shrinking (`arm64-v8a` only; the `.so` bundles the engine
   plus ~1 MB of legacy-model reference data, a small increase over 2.1.0; pure/net differ only marginally;
   2.5.0 adds ~0.13 MB of legal texts; 2.6.0 (motion) and 2.7.0 (typography) are UI-only with no material size
-  change — final size per release asset).
+  change; 2.9.0 is copy / label-only with no material size change — final size per release asset).
 - **JNA bridge** — the UniFFI 0.32 generated Kotlin binding calls into the Rust `.so` via JNA.
 
 ### 🧭 Two builds: pure / net
@@ -631,14 +653,15 @@ share the same `applicationId` / `versionCode` / signing key, and **can be insta
   "check for updates" button → `2-Pyramid-Android-<version>-net.apk`. Each APK comes with a same-named
   `.apk.sha256`.
 - **Switching / overwrite installs**: since 2.3.0 the pure / net builds install over each other directly, and
-  2.3.x–2.7.x → 2.8.0 installs in place (same package name and signature), keeping settings / history / fixed
-  output directory (**2.8.0 has no breaking change**; the default output for packs with `shaders/` differs from
-  2.7.0 as expected from the engine sync). **2.7.x → 2.8.0 does not re-show OOBE** (`LEGAL_REVISION` is still
-  `2026-12-20`; the legal texts only narrow the recorded conversion parameters from seven switches to five, with
-  no new collection / permission / obligation; replay it from "Settings → 引导与法律 (Guide & Legal) → Replay
-  onboarding" if desired). **2.4.x and earlier** have not completed OOBE yet, so upgrading to 2.5.0+ (including
-  2.8.0) still shows it once under the 2.5.0 rules (a still-usable fixed SAF directory is pre-filled, while
-  follow-source / old raw paths must be re-picked). **2.2.0 and earlier used the old package
+  2.3.x–2.8.x → 2.9.0 installs in place (same package name and signature), keeping settings / history / fixed
+  output directory (**2.9.0 has no breaking change**; copy / label cleanup only — no layout, motion, interaction
+  or feature change; Java shaders have been preserved as-is since 2.8.0, so the default output for packs with
+  `shaders/` still differs from 2.7.0 as expected from the engine sync). **2.8.x → 2.9.0 does not re-show OOBE**
+  (`LEGAL_REVISION` is still `2026-12-20`; this release does not change EULA / PRIVACY / DISCLAIMER text — only the contributing
+  version line and the security supported-versions table — with no new collection / permission / obligation;
+  replay it from "Settings → 引导与法律 (Guide & Legal) → Replay onboarding" if desired). **2.4.x and earlier**
+  have not completed OOBE yet, so upgrading to 2.5.0+ (including 2.9.0) still shows it once under the 2.5.0 rules
+  (a still-usable fixed SAF directory is pre-filled, while follow-source / old raw paths must be re-picked). **2.2.0 and earlier used the old package
   `com.twopyramid.twofa`, which is a different app from 2.3.0+'s `com.two.pyramid.converter`: the old version
   cannot be upgraded in place** (the two can coexist); for a clean switch, uninstall the old version first —
   its settings / conversion history are **not** migrated.
@@ -647,9 +670,9 @@ share the same `applicationId` / `versionCode` / signing key, and **can be insta
   downloads the APK over **HTTPS**, **recomputes SHA-256 locally** against the Release `.sha256` (mismatch is
   deleted immediately) and hands it to the Android system installer for confirmation. **No automatic installs**
   and **no "skip verification" path**. The updater logic and asset naming are unchanged in this release, so a
-  **2.7.0 net build can discover and upgrade to 2.8.0**.
+  **2.8.0 net build can discover and upgrade to 2.9.0**.
 - **pure update behaviour**: same as 2.3.0 — no network capability; upgrade by manually downloading a new APK
-  from Releases and installing over the old one (2.4.x–2.7.x → 2.8.0 installs in place).
+  from Releases and installing over the old one (2.4.x–2.8.x → 2.9.0 installs in place).
 
 ### ⚠️ Known Limitations (read first)
 
@@ -679,6 +702,10 @@ bugs to be fixed:
   may wrap on narrow screens / large fonts; library ↔ reader back hierarchy (library → reading → back to
   library, or close directly from OOBE) needs device confirmation. The desktop multi-column / sidebar layout is
   deliberately not copied.
+- **Decorative-label cleanup not re-validated on a device (2.9.0)**: only English decorative labels were removed
+  or localized in Home, OOBE, the legal reader and Settings; layout sizes, motion, interactions and features are
+  unchanged; Chinese labels' wrapping and contrast on small screens / large font scales / dark mode still warrant
+  a device walkthrough across Home → OOBE → legal library / reader → Settings.
 - **Update flow not validated on a device (net only)**: the update-check API, HTTPS download, SHA-256
   verification, system-installer confirmation and "install unknown apps" permission guide still need
   on-device testing; weak/no-network interactions likewise.
@@ -687,8 +714,8 @@ bugs to be fixed:
   is downloaded each time).
 - **Package rename in 2.3.0**: `com.two.pyramid.converter` and the old `com.twopyramid.twofa` are **two
   different applications**, so the old version cannot be upgraded in place (they can coexist); the net
-  updater checks only the new repository `2-Pyramid-Studio/2-Pyramid-For-Android`. **2.3.x–2.7.x → 2.8.0
-  installs in place** (same package; 2.7.x does not re-show OOBE, while 2.4.x and earlier still see it once
+  updater checks only the new repository `2-Pyramid-Studio/2-Pyramid-For-Android`. **2.3.x–2.8.x → 2.9.0
+  installs in place** (same package; 2.8.x does not re-show OOBE, while 2.4.x and earlier still see it once
   under the 2.5.0 rules).
 - **Fixed output directory only since 2.5.0 (behaviour change)**: there is no "follow source file" any more;
   old `FOLLOW`, empty values, old raw filesystem paths and stale grants require re-picking a directory in the
@@ -752,27 +779,27 @@ bugs to be fixed:
 2. Verify integrity (recommended; use the file you downloaded):
 
    ```bash
-   sha256sum -c 2-Pyramid-Android-2.8.0-net.apk.sha256
+   sha256sum -c 2-Pyramid-Android-2.9.0-net.apk.sha256
    ```
 
-3. Allow "install unknown apps" and sideload it (Android 12+, arm64-v8a). The 2.3.x–2.7.x pure / net builds
-   install over each other while keeping settings, history and the fixed output directory (**2.8.0 installs in
-   place over 2.3.x–2.7.x**); **upgrading from a 2.2.0 install requires uninstalling the old version first**
+3. Allow "install unknown apps" and sideload it (Android 12+, arm64-v8a). The 2.3.x–2.8.x pure / net builds
+   install over each other while keeping settings, history and the fixed output directory (**2.9.0 installs in
+   place over 2.3.x–2.8.x**); **upgrading from a 2.2.0 install requires uninstalling the old version first**
    (see below).
 4. First installs, or upgrades from **2.4.x and earlier** to 2.5.0+, enter the 5-step onboarding (OOBE): confirm
-   the legal documents, pick the **fixed output directory**, and set preferences; **2.7.x → 2.8.0 does not
+   the legal documents, pick the **fixed output directory**, and set preferences; **2.8.x → 2.9.0 does not
    re-show OOBE** (replay it from Settings if desired). Then pick a pack, target version and options on the home
    screen and hit "Start conversion" (output goes only to the fixed output directory).
 
 > **Updates**: `pure` has no network capability — upgrade by manually downloading a new APK and installing it
 > over the old one. `net` can check for and download updates manually in Settings → About → "Check for
 > updates" (HTTPS + locally verified Release `.sha256` + system-installer confirmation; no automatic installs,
-> no background checks; checks the new repository `2-Pyramid-Studio/2-Pyramid-For-Android` only). A **2.7.0
-> net build can discover and upgrade to 2.8.0**.
+> no background checks; checks the new repository `2-Pyramid-Studio/2-Pyramid-For-Android` only). A **2.8.0
+> net build can discover and upgrade to 2.9.0**.
 > **Package rename**: since 2.3.0 the app id is `com.two.pyramid.converter`, a different application from the
 > 2.2.0 `com.twopyramid.twofa` — the old version cannot be upgraded in place (both can coexist); a clean
 > switch means uninstalling the old version (settings/history are not migrated), while 2.3.x's pure ↔ net
-> builds and 2.3.x–2.7.x → 2.8.0 install over each other directly (2.8.0 has no breaking change; **2.7.x does
+> builds and 2.3.x–2.8.x → 2.9.0 install over each other directly (2.9.0 has no breaking change; **2.8.x does
 > not re-show OOBE**, while 2.4.x and earlier still see it once under the 2.5.0 rules). Official APKs
 > are signed with the repository's public debug keystore (`tools/ci/debug.keystore`, standard Android debug
 > credentials; keeps overwrite-installs and self-built packages interoperable); that signature **does not
@@ -830,7 +857,7 @@ Settings → About → "Check for updates" (no automatic installs, no background
 
 Release assets are **two APKs, each with its own same-named `.apk.sha256`** (4 assets total):
 `2-Pyramid-Android-<version>-pure.apk` and `2-Pyramid-Android-<version>-net.apk`; the Release body lists the
-actual SHA-256 of both APKs. Titles look like `2-Pyramid for Android Stable 2.8.0-BUILD28000`. PR / main
+actual SHA-256 of both APKs. Titles look like `2-Pyramid for Android Stable 2.9.0-BUILD29000`. PR / main
 validation runs in `build.yml` (builds both pure/net debug variants, plus a tag-less version self-check).
 Since **2.4.0** release notes live at `docs/news-<version>.md` (matching the desktop repository's flattened
 docs); the 2.1.0–2.3.0 notes moved to `docs/`, and the old `compose/releases/` sub-directory is gone. Full
@@ -906,7 +933,7 @@ convert-core/ (Rust crate, same source as desktop 2.207.0)
 
 ```
 2-Pyramid-For-Android/
-├── BUILD                          build number (currently 28000; read by versionCode)
+├── BUILD                          build number (currently 29000; read by versionCode)
 ├── CHANGELOG.md                   changelog (Keep a Changelog style)
 ├── brand/                         Precision Geometry vector sources + logo-256[-white].png (docs: docs/brand.md)
 ├── legal/                         legal source texts (6 Chinese + 6 English) → in-app assets/legal/{zh,en}/ (generated by tools/sync-legal-assets.py, committed)
@@ -964,6 +991,11 @@ When touching page layout / visuals: use the four editorial type tiers and the `
 primitives, `StageBackdrop` and `BrandHeader(compact, trailing)`; 12dp cards, 20dp page margins, accent only as
 anchors; never hard-code colors / sizes, and do not add a third-party UI library — see
 [`docs/ui-2.7.md`](./docs/ui-2.7.md) for per-page layout.
+When touching copy or labels on Home, OOBE, the legal reader or Settings: keep decorative kickers and group
+headings Chinese — do not reintroduce English decoration such as `WORKBENCH / 01`, `ARCHIVE`, `PREFERENCES`,
+`ONBOARDING`, `FLOW`, `LEGAL /`, `NEXT /` or `READY`; keep numbering, the stage block, three metrics, status
+values, cards, the ruler and technical identifiers (`PURE` / `NET`, `core` version, `BUILD`); layout, motion and
+interactions stay unchanged (see [`docs/news-2.9.0.md`](./docs/news-2.9.0.md)).
 Updater changes must live only in the `app/src/net/` source set (`app/src/pure/` keeps a same-signature no-op
 implementation), and both flavors must keep compiling; with flavors in place `assembleDebug` / `assembleRelease`
 no longer exist — use the flavor tasks. Use English imperative conventional-commit messages
@@ -985,8 +1017,8 @@ card** (Chinese/English switch, back to library, next document). The texts ship 
 | [legal/en/DISCLAIMER.md](./legal/en/DISCLAIMER.md) | Disclaimer; not an official Mojang/Microsoft tool; fixed-directory risks |
 | [legal/en/PRIVACY.md](./legal/en/PRIVACY.md) | Local-first privacy; pure has no network permission, net only checks for updates (no telemetry); OOBE / legal / interface-animation records on-device only |
 | [legal/en/THIRD-PARTY-NOTICES.md](./legal/en/THIRD-PARTY-NOTICES.md) | Open-source notices (Rust / Kotlin / Compose / JNA …); self-developed OOBE / legal reader / motion / editorial primitives, no new dependencies |
-| [legal/en/SECURITY.md](./legal/en/SECURITY.md) | Vulnerability reporting, supported versions (2.8.x / 2.7.x / 2.6.x / 2.5.x / 2.4.x and earlier), update integrity and security boundaries |
-| [legal/en/CONTRIBUTING.md](./legal/en/CONTRIBUTING.md) | Contributing guide (includes OOBE / legal-asset / fixed-directory / motion / editorial rules) |
+| [legal/en/SECURITY.md](./legal/en/SECURITY.md) | Vulnerability reporting, supported versions (2.9.x / 2.8.x / 2.7.x / 2.6.x / 2.5.x and earlier), update integrity and security boundaries |
+| [legal/en/CONTRIBUTING.md](./legal/en/CONTRIBUTING.md) | Contributing guide (includes OOBE / legal-asset / fixed-directory / motion / editorial / decorative-label rules) |
 
 Chinese originals are in [`legal/`](./legal/). Full change history: [CHANGELOG.md](./CHANGELOG.md).
 

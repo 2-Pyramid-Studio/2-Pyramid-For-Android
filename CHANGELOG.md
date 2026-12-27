@@ -1,15 +1,60 @@
 ## [Unreleased]
 
-> 2.8.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+> 2.9.0 之后的改动记录在这里。发布前把相关条目移入对应版本段，并把 `[Unreleased]` 留在顶部。
+
+## [2.9.0] - 2026-12-27（BUILD 29000）
+
+> 本次主题：**全应用装饰标签清理**。首页移除 `WORKBENCH / 01`、`ARCHIVE / PREFERENCES` 英文眉题与英文品牌标语，
+> 状态条 `OUTPUT / QUEUE / ENGINE` 改为「输出 / 队列 / 引擎」；OOBE 移除 `ONBOARDING` / `FLOW` 等装饰与英文步骤
+> 小标并改为中文；法律阅读器去掉 `LEGAL LIBRARY` / `LEGAL /` / `NEXT /` 等英文前缀；设置分组标题与 `DIR` 等
+> 局部英文标签中文化。**布局尺寸、动效、交互与全部功能不变；不改 Kotlin 逻辑 / UI 结构 / Rust 引擎**；引擎仍与
+> 桌面 **2.207.0** 同源（28 目标 / 6 转换开关 / `2pyr-gen.json` 5 项）；无权限 / 依赖 / 联网 / 包名 / 仓库 / 签名 /
+> 更新器变化；`LEGAL_REVISION` 保持 `2026-12-20`，**2.8.x 直接覆盖升级不重新弹 OOBE**。发版说明见
+> `docs/news-2.9.0.md`。
 
 ### Changed
 
-- **首页 / OOBE / 法律阅读器 / 设置精简装饰标签**：移除首页 `WORKBENCH / 01`、`ARCHIVE`、`PREFERENCES`
-  英文眉题与英文品牌标语，品牌标语改为中文；状态条标签 `OUTPUT / QUEUE / ENGINE` 改为「输出 / 队列 / 引擎」。
-  OOBE 顶栏去掉 `ONBOARDING`，步骤小标与 `FLOW` / `LEGAL /` / `NEXT /` 等英文装饰改为中文（标题、编号、
-  步骤轨、卡片与交互不变）；法律阅读器去掉 `LEGAL LIBRARY`、`LEGAL / ERROR` 英文前缀；设置分组标题改为
-  「外观 / 转换 / 数据 / 引导与法律 / 开发者 / 关于」；`DIR` 标签改为「目录」。保留 `01`–`03` 编号、舞台块、
-  三指标、状态条数值、历史 / 设置卡片、底部标尺与全部动效 / 交互，不改布局尺寸。
+- **首页装饰标签清理**：移除墨色舞台块眉题 `WORKBENCH / 01`，改为纯数字 `01` 索引（`01` 编号保留）；移除历史 /
+  设置快捷卡的 `ARCHIVE` / `PREFERENCES` 眉题（`02` / `03` 编号、图标、标题与描述不变）；品牌标语由英文改为
+  「现代化通用多版本资源包转换器」，品牌 meta 去掉 `for Android ·` 前缀；状态条三列标签 `OUTPUT` / `QUEUE` /
+  `ENGINE` 改为「输出 / 队列 / 引擎」。舞台块、三指标（28 目标 / 6 开关 / 0 上传·遥测）、胶囊 CTA、阶梯水印、
+  状态条数值、快捷卡、标尺页脚、布局尺寸、按压与页面动效全部保留。
+- **OOBE 装饰标签清理**：顶栏去掉 `ONBOARDING` 眉题，仅保留 `01 / 05` 步骤计数；步骤小标改为中文
+  （「初次使用」「开始之前」「输出位置」「偏好」「完成」）；流程提示去掉 `FLOW` 眉题；目录卡 `DIR` 改为
+  「目录」、`CURRENT / 当前目录` 改为「当前目录」；完成步去掉 `SUMMARY` / `READY` 英文装饰（横幅改为
+  「开始使用」）；完成说明移除 `GUIDE & LEGAL` 英文括注。5 步结构、大编号 `01`–`05`、进度轨、2×2 能力卡、
+  文档卡 / 确认卡、SAF 选择、命名 2 列卡、墨点与错峰动效、返回与法律必勾 / 固定目录必选逻辑全部保留。
+- **法律阅读器装饰标签清理**：目录顶栏 `LEGAL / 文档库` →「文档库」，文档库 Hero `LEGAL LIBRARY` →「法律文档」；
+  阅读顶栏与纸张阅读卡 `LEGAL / 0X` →「文档 0X」；错误卡 `LEGAL / ERROR` →「读取失败」；文末 `NEXT / 下一份`
+  →「下一份」。目录 ↔ 阅读双模式、返回层级、语言切换、Markdown 排版、链接路由与加载 / 重试逻辑不变。
+- **设置分组标题中文化**：`APPEARANCE` / `CONVERT` / `DATA` / `GUIDE & LEGAL` / `DEVELOPER` / `ABOUT` 改为
+  「外观 / 转换 / 数据 / 引导与法律 / 开发者 / 关于」；设置行、开关、计数（6 开关）、摘要与交互不变。
+- **保留与不变**：2.5.0 五步 OOBE / 法律阅读器 / 固定输出目录、2.6.0 全页面动效与「界面动画」三档、2.7.0 Editorial
+  排版与视觉、2.8.0 引擎同步（Java 着色器原样保留、6 开关、`2pyr-gen.json` 5 项）全部保留；`PURE` / `NET`、
+  `core` 版本、`BUILD` 等技术标识按既有约定保留；不改布局尺寸、动效时长、交互路径与任何功能。
+- **法律（中英 12 份资产同步）**：`legal/CONTRIBUTING.md` 与 `legal/en/CONTRIBUTING.md` 版本线 → **2.9.0 / BUILD
+  29000**、引擎仍桌面 **2.207.0**，并补 2.9.0 装饰标签 / 文案约定（中文小标、技术标识保留、不改布局 / 动效 /
+  交互）；`legal/SECURITY.md` 与 `legal/en/SECURITY.md` 支持版本改为 **2.9.x / 2.8.x / 2.7.x / 2.6.x / 2.5.x
+  及更早**；`EULA` / `PRIVACY` 保持 2.8.0 口径（转换选项 6 个开关、`2pyr-gen.json` 记录 5 个开关）与全部正文，
+  `DISCLAIMER` / `THIRD-PARTY-NOTICES` 未改；**生效日期与 `LEGAL_REVISION` 保持 `2026-12-20`**（仅装饰标签清理与
+  版本行更新，无新增采集、权限、联网或用户义务），2.8.x 升级**不重新弹 OOBE**；`assets/legal/{zh,en}/` 由
+  `tools/sync-legal-assets.py` 重新生成。
+- **版本 / 构建号**：`2.8.0` / BUILD `28000` → **`2.9.0` / BUILD `29000`**；`convert-core` crate `Cargo.toml` /
+  `Cargo.lock` → 2.9.0、`build.rs` 默认 `BUILD_NUMBER` → 29000（仅版本串同步；引擎行为仍桌面 2.207.0，无 Rust
+  逻辑改动；`2pyr-gen.json` 报告的生成器版本随之变为 2.9.0 / 29000）；包名 / 仓库 / 签名 / 更新器不变；2.3.x–2.8.x
+  可直接覆盖升级；**2.8.0 的 net 更新器可发现 2.9.0**。
+- **文档**：新增 `docs/news-2.9.0.md`；README（中英）、`docs/README.md`、`.github/CONTRIBUTING.md`、
+  `.github/SECURITY.md` 更新当前版本 / 引擎 / 清理说明与法律版本引用；2.8.0 及更早发版说明与同步记录保留为
+  历史记录。
+- **验证**：`python tools/set_version.py --check --version Stable-2.9.0` → 6 项通过；`python
+  tools/sync-legal-assets.py --check` → 12/12 一致（zh / en 各 6）；`git diff --check` 通过。2.9.0 清理改动在 PR #2
+  中通过 `SKIP_RUST_BUILD=true ./gradlew.bat :app:compilePureDebugKotlin :app:compileNetDebugKotlin`；Rust 引擎未改，
+  单测沿用 2.8.0 记录（`cargo test --lib` 279 passed / 6 ignored、`android_smoke` 5 passed，本版未重跑）。本机未
+  构建 release APK、未真机验证；Release 资产由 `Stable-2.9.0` tag 触发的 CI 构建并附带 `.sha256`。
+
+### Fixed
+
+- 无（本版为纯装饰标签清理版本，未修复额外缺陷）。
 
 ## [2.8.0] - 2026-12-26（BUILD 28000）
 

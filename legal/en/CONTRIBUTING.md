@@ -169,6 +169,17 @@ cargo run --release --example convert_cli -- \
   directory, replay), link routing / asset loading and the existing motion (2.6.0) are unchanged; see
   `docs/ui-2.7.md` for per-page layout.
 
+### Decorative labels and copy (since 2.9.0)
+
+- **Trim decorative English kickers**: decorative kickers, group headings and local labels in Home, OOBE, the legal
+  reader and Settings are Chinese (e.g. status strip 「输出 / 队列 / 引擎」, OOBE 「初次使用 / 开始之前 / 输出位置 /
+  偏好 / 完成」, Settings 「外观 / 转换 / 数据 / 引导与法律 / 开发者 / 关于」). Do not reintroduce low-information
+  English decoration such as `WORKBENCH / 01`, `ARCHIVE`, `PREFERENCES`, `ONBOARDING`, `FLOW`, `LEGAL /`, `NEXT /`
+  or `READY`;
+- **Keep structure and technical identifiers**: `01`–`05` numbering, the stage block, three metrics, status values,
+  cards, ruler, layout sizes, motion and interactions stay unchanged; technical identifiers such as `PURE` / `NET`,
+  `core` version and `BUILD` remain as established.
+
 ### OOBE, legal assets and the fixed output directory
 
 - **Legal texts are the single source**: `legal/*.md` (Chinese) and `legal/en/*.md` (English); the in-app
@@ -198,9 +209,10 @@ cargo run --release --example convert_cli -- \
 ### Version and build number
 
 - Version: `versionName` in `2fa-android/app/build.gradle.kts`; build number: repository-root `BUILD`;
-- Current line: **2.8.0 / BUILD 28000** (engine synced with desktop 2.207.0: conversion-time shader adaptation /
-  deletion removed, conversion switches 8 → 6, `2pyr-gen.json` records 7 → 5 switches; 2.6.0 was a motion/UI-only
-  release, 2.7.0 a UI/typography-only release);
+- Current line: **2.9.0 / BUILD 29000** (engine still synced with desktop 2.207.0, conversion behaviour unchanged:
+  28 targets / 6 conversion switches / 5 `2pyr-gen.json` records; 2.9.0 is an app-wide decorative-label cleanup with
+  no layout / motion / interaction / feature changes; 2.8.0 removed conversion-time shader adaptation / deletion;
+  2.6.0 was a motion/UI-only release, 2.7.0 a UI/typography-only release);
 - **Builds are read-only**: never `+1` the build number, and there is no `version.properties` (that mechanism
   was removed);
 - Before a release: `python tools/set_version.py --set <ver> [--build <n>]`, then
