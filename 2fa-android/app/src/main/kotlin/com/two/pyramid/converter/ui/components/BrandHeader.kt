@@ -33,11 +33,11 @@ import com.two.pyramid.converter.ui.theme.Paper
 // 品牌名是**唯一**允许 700 字重的标识文本（其余 UI 文本 ≤600）。
 //
 // 2.7.0：+compact（OOBE 顶栏：34dp mark + 24sp 品牌名，省出垂直空间给 hero）
-// 与 +trailing（首页右侧十字装饰 / OOBE 右侧 ONBOARDING + 01 / 05）；旧调用不传即保持原样。
+// 与 +trailing（首页右侧十字装饰 / OOBE 右侧 01 / 05）；旧调用不传即保持原样。
 @Composable
 fun BrandHeader(
     modifier: Modifier = Modifier,
-    tagline: String = "Modern Universal Multi-Version Resource Pack Converter",
+    tagline: String = "现代化通用多版本资源包转换器",
     meta: String? = null,
     compact: Boolean = false,
     trailing: (@Composable RowScope.() -> Unit)? = null,

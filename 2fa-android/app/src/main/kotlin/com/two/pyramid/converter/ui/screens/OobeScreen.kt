@@ -91,16 +91,16 @@ import com.two.pyramid.converter.util.SafUtils
 // ◈ 首次启动引导 OOBE（2.5.0 引入；2.7.0 编辑排版重排）
 //
 // 步骤：01 欢迎 → 02 使用须知（法律确认，必勾选）→ 03 固定输出目录（SafUtils.isOutputDirReady，
-// 必须就绪）→ 04 偏好（主题 / 命名 / 内容生成）→ 05 完成（摘要 + READY 舞台 + 开始使用）。
+// 必须就绪）→ 04 偏好（主题 / 命名 / 内容生成）→ 05 完成（摘要 + 开始使用横幅）。
 //
 // 排版（2.7.0，见 docs/ui-2.7.md §4.2）：
-//   * 顶部：BrandHeader(compact) 紧凑锁排 + 右侧 Kicker("ONBOARDING") / 01 / 05；5 段进度轨；
-//   * 每步：StepHero（大编号 01–05 + Kicker + 32sp display 标题 + 说明 + RulerLine）；
+//   * 顶部：BrandHeader(compact) 紧凑锁排 + 右侧 01 / 05；5 段进度轨；
+//   * 每步：StepHero（大编号 01–05 + 中文小标 + 32sp display 标题 + 说明 + RulerLine）；
 //   * 01 欢迎：版本 MetaChip 行 + 2×2 能力卡（MetricTile）+ 流程提示；
 //   * 02 使用须知：3 张文档卡（LabelTile 01/02/03）+ 选中态确认卡（accentWash / accentLine）；
-//   * 03 固定输出目录：DIR 目录卡 + 主按钮 46dp + 3 条 Check 规则行；
+//   * 03 固定输出目录：目录卡 + 主按钮 46dp + 3 条 Check 规则行；
 //   * 04 偏好：主题分段 + 2 列命名预设卡 + 内容生成开关行；
-//   * 05 完成：摘要卡（InfoRow ×5）+ InkStage READY 横幅（点击 = 开始使用）。
+//   * 05 完成：摘要卡（InfoRow ×5）+ InkStage 开始使用横幅（点击 = 开始使用）。
 //
 // 约束：不使用 PageTopBar；底部固定「上一步 / 下一步（步骤 2 同意并继续、步骤 5 开始使用）」。
 // 系统返回：法律阅读器先关 → step>0 上一步 → step0：回放调 onFinished()，首次启动 finish() 退出。
@@ -222,24 +222,16 @@ fun OobeScreen(isReplay: Boolean, onFinished: () -> Unit) {
                 .fillMaxSize()
                 .systemBarsPadding(),
         ) {
-            // 顶部：紧凑品牌锁排 + 右侧 ONBOARDING 眉题 / 步骤计数（外壳稳定，不参与错峰）
+            // 顶部：紧凑品牌锁排 + 右侧步骤计数（外壳稳定，不参与错峰）
             BrandHeader(
                 compact = true,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 2.dp),
                 trailing = {
-                    Column(horizontalAlignment = Alignment.End) {
-                        Kicker(
-                            text = "ONBOARDING",
-                            color = c.ink3,
-                            ruleColor = c.accentLine,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = "${(renderedStep + 1).toString().padStart(2, '0')} / ${STEP_COUNT.toString().padStart(2, '0')}",
-                            style = AppText.numeric.copy(fontWeight = FontWeight.Medium),
-                            color = c.ink2,
-                        )
-                    }
+                    Text(
+                        text = "${(renderedStep + 1).toString().padStart(2, '0')} / ${STEP_COUNT.toString().padStart(2, '0')}",
+                        style = AppText.numeric.copy(fontWeight = FontWeight.Medium),
+                        color = c.ink2,
+                    )
                 },
             )
             // 5 段步骤轨：当前段 380ms ease-out 填充 + 高度 2→3dp；已过段保持 accent；无流动/呼吸装饰
@@ -333,7 +325,7 @@ private fun WelcomeStep() {
     StageBlock(index = 0) {
         StepHero(
             numeral = "01",
-            kicker = "WELCOME / 欢迎",
+            kicker = "初次使用",
             title = "欢迎使用 2-Pyramid for Android",
             subtitle = "资源包只在本机处理：无账号、无遥测；开始前完成 4 步设置即可开始第一次转换。",
         )
@@ -416,24 +408,11 @@ private fun WelcomeStep() {
     Spacer(Modifier.height(12.dp))
     // 一句流程提示（保留原欢迎说明）
     StageBlock(index = 3) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Kicker(
-                text = "FLOW",
-                modifier = Modifier.padding(top = 2.dp),
-                color = c.ink4,
-                leadingRule = false,
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = "开始前有 4 步设置：使用须知 → 固定输出目录 → 偏好 → 完成。你可以随时返回上一步。",
-                style = AppText.tagline,
-                color = c.ink3,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        Text(
+            text = "开始前有 4 步设置：使用须知 → 固定输出目录 → 偏好 → 完成。你可以随时返回上一步。",
+            style = AppText.tagline,
+            color = c.ink3,
+        )
     }
 }
 
@@ -478,7 +457,7 @@ private fun LegalStep(
     StageBlock(index = 0) {
         StepHero(
             numeral = "02",
-            kicker = "TERMS / 使用须知",
+            kicker = "开始之前",
             title = "使用须知",
             subtitle = "使用前请阅读并确认以下三份文件：它们说明你依 MIT 享有的权利、本应用如何处理数据，以及免责边界。",
         )
@@ -649,13 +628,13 @@ private fun OutputDirStep(
     StageBlock(index = 0) {
         StepHero(
             numeral = "03",
-            kicker = "OUTPUT / 输出目录",
+            kicker = "输出位置",
             title = "固定输出目录",
             subtitle = "所有转换产物只会写入你选择的这一个目录：不会写回源包所在目录，也不会修改或删除源包。" +
                 "之后可在「设置」中随时更换。",
         )
     }
-    // 当前目录卡：LabelTile("DIR") + 路径 + 状态 + 主按钮 46dp；保留 pickError 与 SAF 逻辑。
+    // 当前目录卡：LabelTile("目录") + 路径 + 状态 + 主按钮 46dp；保留 pickError 与 SAF 逻辑。
     StageBlock(index = 1) {
         BrandPanel(
             modifier = Modifier.fillMaxWidth(),
@@ -667,11 +646,11 @@ private fun OutputDirStep(
                     .padding(16.dp),
             ) {
                 Row(verticalAlignment = Alignment.Top) {
-                    LabelTile(text = "DIR", size = 42.dp, accent = ready)
+                    LabelTile(text = "目录", size = 42.dp, accent = ready)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Kicker(
-                            text = "CURRENT / 当前目录",
+                            text = "当前目录",
                             color = c.ink4,
                             leadingRule = false,
                         )
@@ -796,7 +775,7 @@ private fun PrefsStep(
     StageBlock(index = 0) {
         StepHero(
             numeral = "04",
-            kicker = "PREFERENCES / 偏好",
+            kicker = "偏好",
             title = "偏好设置",
             subtitle = "这些设置会立即生效，之后可在「设置」中修改。",
         )
@@ -970,7 +949,7 @@ private fun DoneStep(
     StageBlock(index = 0) {
         StepHero(
             numeral = "05",
-            kicker = "READY / 完成",
+            kicker = "完成",
             title = "准备就绪",
             subtitle = if (isReplay) {
                 "引导回顾完成。点击「开始使用」返回设置。"
@@ -991,7 +970,7 @@ private fun DoneStep(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 Kicker(
-                    text = "SUMMARY / 摘要",
+                    text = "摘要",
                     color = c.ink4,
                     leadingRule = false,
                 )
@@ -1008,7 +987,7 @@ private fun DoneStep(
         }
     }
     Spacer(Modifier.height(12.dp))
-    // InkStage READY 横幅：点击 = 开始使用（goNext；与底栏「开始使用」同一时机）。
+    // InkStage 开始使用横幅：点击 = 开始使用（goNext；与底栏「开始使用」同一时机）。
     StageBlock(index = 2) {
         InkStage(
             modifier = Modifier.fillMaxWidth(),
@@ -1021,7 +1000,7 @@ private fun DoneStep(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Kicker(
-                        text = "READY",
+                        text = "开始使用",
                         color = c.onAccent,
                         ruleColor = c.onAccent.copy(alpha = 0.55f),
                     )
@@ -1051,7 +1030,7 @@ private fun DoneStep(
     Spacer(Modifier.height(12.dp))
     StageBlock(index = 3) {
         Text(
-            text = "可在「设置 → 引导与法律（GUIDE & LEGAL）→ 法律信息」再次查看法律全文，并在「设置」中更换输出目录与偏好。",
+            text = "可在「设置 → 引导与法律 → 法律信息」再次查看法律全文，并在「设置」中更换输出目录与偏好。",
             style = AppText.tagline,
             color = c.ink3,
         )
@@ -1074,7 +1053,7 @@ private fun StageBlock(index: Int, content: @Composable () -> Unit) {
     }
 }
 
-// 每步统一 Hero（2.7.0）：大编号 01–05（numeral，accent）+ Kicker 眉题 + 32sp display 标题
+// 每步统一 Hero（2.7.0）：大编号 01–05（numeral，accent）+ 中文小标 + 32sp display 标题
 // + 13sp 说明 + RulerLine；取代 2.5/2.6 的 18sp StepHeading。外壳不参与错峰，Hero 由 StageBlock 包裹。
 @Composable
 private fun StepHero(

@@ -135,10 +135,10 @@ fun SettingsScreen(
             Spacer(Modifier.height(4.dp))
         }
 
-        // ── APPEARANCE：主题 + 强调色 + 界面动画 + 动画速率 ──
+        // ── 外观：主题 + 强调色 + 界面动画 + 动画速率 ──
         item {
             PageStagger(index = 1) {
-                SettingsGroup(title = "APPEARANCE") {
+                SettingsGroup(title = "外观") {
                 SettingRow(
                     label = "主题",
                     desc = "浅色 / 深色 / 跟随系统（默认跟随系统）",
@@ -209,10 +209,10 @@ fun SettingsScreen(
             }
         }
 
-        // ── CONVERT ──
+        // ── 转换 ──
         item {
             PageStagger(index = 2) {
-                SettingsGroup(title = "CONVERT") {
+                SettingsGroup(title = "转换") {
                 SettingRow(
                     label = "固定输出目录",
                     desc = "唯一输出位置：所有转换结果只写入此处（不再跟随源文件）\n当前：" +
@@ -276,10 +276,10 @@ fun SettingsScreen(
             }
         }
 
-        // ── DATA ──
+        // ── 数据 ──
         item {
             PageStagger(index = 3) {
-                SettingsGroup(title = "DATA") {
+                SettingsGroup(title = "数据") {
                 SettingRow(
                     label = "清空历史记录",
                     desc = "删除全部转换记录（不可恢复）",
@@ -297,10 +297,10 @@ fun SettingsScreen(
             }
         }
 
-        // ── GUIDE & LEGAL（2.5.0：OOBE 回放 + App 内法律全文）──
+        // ── 引导与法律（2.5.0：OOBE 回放 + App 内法律全文）──
         item {
             PageStagger(index = 4) {
-                SettingsGroup(title = "GUIDE & LEGAL") {
+                SettingsGroup(title = "引导与法律") {
                 SettingRow(
                     label = "法律信息",
                     desc = "最终用户须知、隐私说明、免责声明、第三方组件声明等 6 份（中 / English）",
@@ -334,10 +334,10 @@ fun SettingsScreen(
             }
         }
 
-        // ── DEVELOPER ──
+        // ── 开发者 ──
         item {
             PageStagger(index = 5) {
-                SettingsGroup(title = "DEVELOPER") {
+                SettingsGroup(title = "开发者") {
                 SettingRow(
                     label = "开发者模式",
                     desc = "开启后运行时会输出详细日志",
@@ -375,10 +375,10 @@ fun SettingsScreen(
             }
         }
 
-        // ── ABOUT ──
+        // ── 关于 ──
         item {
             PageStagger(index = 6) {
-                SettingsGroup(title = "ABOUT") {
+                SettingsGroup(title = "关于") {
                 AboutBlock(
                     appVersion = appVersion,
                     buildNumber = buildNumber,

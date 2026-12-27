@@ -82,7 +82,7 @@ import com.two.pyramid.converter.ui.theme.motion
 // 双模式：
 //   * 目录（initialDoc == null，设置入口）：法律信息顶栏 + 语言分段 + Hero（大标题 + 修订/双语/离线
 //     元信息）+ 6 张 2 列文档卡（编号 + 中英标题 + 摘要 + 箭头）+ 底部说明与 GitHub 仓库链接；
-//   * 阅读（点卡进入；OOBE 入口 initialDoc != null 直接进入）：顶栏（返回 + LEGAL / 0X + 文档标题 +
+//   * 阅读（点卡进入；OOBE 入口 initialDoc != null 直接进入）：顶栏（返回 + 文档 0X + 文档标题 +
 //     语言分段/回目录）+ 滚动纸张卡（meta 带 + 标尺 + Markdown 正文 + 文档尾返回目录/下一份）。
 // 返回层级：目录 → onBack；目录进入的阅读 → 回目录；OOBE 入口的阅读 → onBack（BackHandler 同步）。
 //
@@ -211,7 +211,7 @@ fun LegalScreen(
         if (showIndex) {
             // ── 文档库：目录模式（不需要资产加载）──
             LegalTopBar(
-                kicker = "LEGAL / 文档库",
+                kicker = "文档库",
                 title = "法律信息",
                 titleStyle = AppText.pageTitle,
                 language = language,
@@ -247,7 +247,7 @@ fun LegalScreen(
         } else {
             // ── 阅读：顶栏 + 滚动纸张卡（loading / 错误 / 正文共用 200ms fade + 6dp 过渡）──
             LegalTopBar(
-                kicker = "LEGAL / $indexLabel",
+                kicker = "文档 $indexLabel",
                 title = doc.title(language),
                 titleStyle = AppText.sectionTitle,
                 language = language,
@@ -384,7 +384,7 @@ private fun LegalTopBar(
 private fun LibraryHero() {
     val c = Paper.colors
     Column(modifier = Modifier.fillMaxWidth()) {
-        Kicker("LEGAL LIBRARY")
+        Kicker("法律文档")
         Spacer(Modifier.height(8.dp))
         Text(
             text = "法律与规则",
@@ -588,7 +588,7 @@ private fun LegalError(message: String, onRetry: () -> Unit) {
             borderColor = c.hairlineStrong,
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
-                Kicker("LEGAL / ERROR")
+                Kicker("读取失败")
                 Spacer(Modifier.height(6.dp))
                 Text("无法打开这份文档", style = AppText.subheading, color = c.ink)
                 Spacer(Modifier.height(6.dp))
@@ -700,7 +700,7 @@ private fun PaperReaderCard(
                 LabelTile(text = indexLabel, size = 36.dp, accent = true)
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Kicker("LEGAL / $indexLabel")
+                    Kicker("文档 $indexLabel")
                     Spacer(Modifier.height(3.dp))
                     Text(
                         text = secondaryTitle,
@@ -747,7 +747,7 @@ private fun PaperReaderCard(
             Spacer(Modifier.height(12.dp))
             // ── 文档尾：下一份 / 返回文档库 / 结束标记 ──
             if (nextDoc != null) {
-                Kicker("NEXT / 下一份", leadingRule = false, color = c.ink4)
+                Kicker("下一份", leadingRule = false, color = c.ink4)
                 Spacer(Modifier.height(3.dp))
                 Text(
                     text = nextDoc.title(language),

@@ -101,24 +101,27 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
   9 件（`Kicker` / `RulerLine` / `StairMark` / `CrosshairMark` / `IconTile` / `LabelTile` / `MetaChip` /
   `MetricTile` / `InkStage`）；卡片 12dp 圆角、页边距 20dp；强调色只做锚点 / 选中 / 墨色舞台块，仍无投影、
   无蓝色、字重 ≤600。详见 [`docs/ui-2.7.md`](./docs/ui-2.7.md)。
-- **首页 / OOBE / 法律阅读器重排（2.7.0）** —— 首页：墨色舞台块（`WORKBENCH / 01`、「开始转换」32sp、
+- **首页 / OOBE / 法律阅读器重排（2.7.0）** —— 首页：墨色舞台块（`01` 索引、「开始转换」32sp、
   28 目标 / 6 开关 / 0 上传·遥测、胶囊 CTA）+ 实时状态条（固定输出目录 / 队列 / 引擎）+ 历史 / 设置入口卡
   + 标尺页脚；OOBE：紧凑顶栏 + 大编号 Hero（`01`–`05`）+ 2×2 能力卡 + 文档卡 / 确认卡 + 输出目录卡 +
   规则行 + 命名 2 列卡 + 完成步墨色横幅；法律阅读器：新增 **2 列文档库目录**（编号 / 中英标题 / 摘要 /
   元信息）+ **纸张阅读卡** + 文档 meta 带 + **14sp/27sp** 长文 + 表格 / 引用 / 代码块升级 + 目录 ↔ 阅读
   返回层级 + 「下一份」。
+  （2.8.0 之后的精简：移除首页 `WORKBENCH / 01`、`ARCHIVE`、`PREFERENCES`，OOBE `ONBOARDING` 与英文步骤小标，
+  法律阅读器 `LEGAL /`、`NEXT /` 标签，以及设置分组 `GUIDE & LEGAL` 等英文装饰；状态条标签改用
+  「输出 / 队列 / 引擎」，品牌标语与 OOBE / 法律 / 设置标签改为中文；布局、指标、舞台、卡片与动效不变。）
 - **完全本地** —— 资源包全程在设备本地处理；**pure 构建未声明 `INTERNET` 权限**、完全离线；
   net 构建只在你手动检查更新时访问 GitHub（见「两种构建」），转换过程不联网、无账号、无遥测。
 - **首次启动引导（OOBE，2.5.0）** —— 5 步：欢迎 → 使用须知与法律确认 → 固定输出目录 → 偏好设置 →
   完成；法律确认必须显式勾选（只是确认已阅读，**不构成 MIT 之外的条件**），接受记录仅存本机；老用户
-  升级与法律实质修订后也会出现；可在「设置 → 引导与法律（GUIDE & LEGAL）→ 重新查看使用引导」回放
+  升级与法律实质修订后也会出现；可在「设置 → 引导与法律 → 重新查看使用引导」回放
   （不重置设置 / 历史 / 接受记录）。
 - **App 内法律全文（2.5.0）** —— 6 份法律文件（中 / 英）随 APK 打包、离线可读；**OOBE 第 2 步可打开
-  《最终用户须知》《隐私说明》《免责声明》三份全文**，「设置 → 引导与法律（GUIDE & LEGAL）→ 法律信息」
+  《最终用户须知》《隐私说明》《免责声明》三份全文**，「设置 → 引导与法律 → 法律信息」
   可读全部 6 份；自研轻量 Markdown 渲染（零新增依赖，无 WebView / 无第三方 Markdown 库）。改 `legal/`
   后运行 `python tools/sync-legal-assets.py` 重新生成 `assets/legal/{zh,en}/`，不要手改资产。
 - **仅固定输出目录（2.5.0，行为变更）** —— 唯一输出模式：所有产物**只**写入你在 OOBE /「设置 → 转换
-  （CONVERT）→ 固定输出目录」中选定的**一个固定 SAF 目录**（持久授权）；**不再提供「跟随源文件」**，
+  → 固定输出目录」中选定的**一个固定 SAF 目录**（持久授权）；**不再提供「跟随源文件」**，
   不写回源包目录、不修改 / 删除源包；未设置或授权失效时阻止转换并提示重选；同名文件由系统接口追加
   `(1)` / `(2)`，不覆盖已有文件。
 - **可选更新（仅 net）** —— 设置 → 关于 →「检查更新」：手动检查 GitHub Releases（只含 Stable / Safe
@@ -147,7 +150,7 @@ Android 原生移植。**v2.1.0** 起与桌面 M3 / A-ROM 转换内核同源（�
   （同包名、同签名），设置 / 历史 / 固定输出目录保留（**2.8.0 无破坏性变更**；带 `shaders/` 的包默认产物
   与 2.7.0 不同，属引擎同步的预期行为）。**2.7.x 升级到 2.8.0 不重新弹 OOBE**（`LEGAL_REVISION` 仍为
   `2026-12-20`；本版法律文本只是把转换参数记录由七个开关收窄为五个，无新增采集 / 权限 / 义务；需要时可在
-  「设置 → 引导与法律（GUIDE & LEGAL）→ 重新查看使用引导」回放）；**2.4.x 及更早**仍未完成过 OOBE，
+  「设置 → 引导与法律 → 重新查看使用引导」回放）；**2.4.x 及更早**仍未完成过 OOBE，
   升级到 2.5.0+（含 2.8.0）会按 2.5.0 规则显示一次（旧的可用固定 SAF 目录会预填，旧的「跟随源文件」/
   旧文件系统路径需重选）。
   **2.2.0 及更早的旧版包名为 `com.twopyramid.twofa`，与 2.3.0 起的 `com.two.pyramid.converter` 是
@@ -458,7 +461,7 @@ UI 库；逐页落点见 [`docs/ui-2.7.md`](./docs/ui-2.7.md)。
 ### ⚖️ 法律
 
 App 内可读全部 6 份全文（中 / 英，离线）：**OOBE 第 2 步**可打开《最终用户须知》《隐私说明》《免责声明》
-三份；**设置 → 引导与法律（GUIDE & LEGAL）→ 法律信息**先进入 2 列**文档库目录**（编号 / 标题 / 摘要），
+三份；**设置 → 引导与法律 → 法律信息**先进入 2 列**文档库目录**（编号 / 标题 / 摘要），
 选卡进入**纸张阅读卡**（中 / 英切换、返回文档库、下一份）。全文随 APK 打包在 `assets/legal/{zh,en}/`，
 由 `tools/sync-legal-assets.py` 从本目录 `legal/` 生成。
 
@@ -580,6 +583,10 @@ desktop **2.207.0**: **conversion-time shader adaptation and deletion are remove
   two-column naming cards + ink-stage Done banner; legal reader: new **two-column document library** (numbers,
   bilingual titles, summaries, meta) + **paper reading card** + document meta strip + **14sp/27sp** long-form
   body + upgraded tables / quotes / code blocks + library ↔ reading back hierarchy + "Next document".
+  (Post-2.8.0 cleanup: English decorative labels were removed from the home — `WORKBENCH / 01`, `ARCHIVE`,
+  `PREFERENCES` — OOBE, the legal reader and settings groups; status strip labels use 输出 / 队列 / 引擎,
+  and the brand tagline, OOBE, legal and settings labels are Chinese. Layout, metrics, stage, cards and motion
+  are unchanged.)
 - **Fully local** — packs are processed entirely on the device; the **pure build declares no `INTERNET`
   permission** and is fully offline. The net build only contacts GitHub when *you* tap "check for updates"
   (see "Two builds"); conversion itself never goes online. No account, no telemetry.
@@ -587,14 +594,14 @@ desktop **2.207.0**: **conversion-time shader adaptation and deletion are remove
   directory → Preferences → Done. The legal confirmation requires an explicit tick (it only confirms you have
   read the documents and **adds no conditions beyond MIT**); the acceptance record stays on-device. Existing
   users see it once after upgrading, and substantive legal revisions re-trigger it; replay it from
-  "Settings → Guide & Legal (GUIDE & LEGAL) → Replay onboarding" (does not reset settings / history / record).
+  "Settings → 引导与法律 (Guide & Legal) → Replay onboarding" (does not reset settings / history / record).
 - **Legal documents in-app (2.5.0)** — six documents (Chinese / English) ship inside the APK and are readable
   offline; **OOBE step 2 opens the full text of the EULA, privacy policy and disclaimer**, while
-  "Settings → Guide & Legal (GUIDE & LEGAL) → Legal information" opens all six; a self-developed lightweight
+  "Settings → 引导与法律 (Guide & Legal) → Legal information" opens all six; a self-developed lightweight
   Markdown renderer (no new dependencies, no WebView, no third-party Markdown library). After editing `legal/`,
   run `python tools/sync-legal-assets.py` to regenerate `assets/legal/{zh,en}/`; never edit the assets by hand.
 - **Fixed output directory only (2.5.0, behaviour change)** — the only output mode: all output goes **only** to
-  the single fixed SAF directory you pick in the OOBE or in "Settings → Convert (CONVERT) → Fixed output
+  the single fixed SAF directory you pick in the OOBE or in "Settings → 转换 (Convert) → Fixed output
   directory" (persisted grant). **Follow-source output is removed**; the app never writes into the source-pack
   directory and never modifies or deletes your source pack. A missing/revoked directory blocks conversion and
   asks you to re-select; name collisions get `(1)` / `(2)` suffixes from the system file API instead of being
@@ -628,7 +635,7 @@ share the same `applicationId` / `versionCode` / signing key, and **can be insta
   output directory (**2.8.0 has no breaking change**; the default output for packs with `shaders/` differs from
   2.7.0 as expected from the engine sync). **2.7.x → 2.8.0 does not re-show OOBE** (`LEGAL_REVISION` is still
   `2026-12-20`; the legal texts only narrow the recorded conversion parameters from seven switches to five, with
-  no new collection / permission / obligation; replay it from "Settings → Guide & Legal (GUIDE & LEGAL) → Replay
+  no new collection / permission / obligation; replay it from "Settings → 引导与法律 (Guide & Legal) → Replay
   onboarding" if desired). **2.4.x and earlier** have not completed OOBE yet, so upgrading to 2.5.0+ (including
   2.8.0) still shows it once under the 2.5.0 rules (a still-usable fixed SAF directory is pre-filled, while
   follow-source / old raw paths must be re-picked). **2.2.0 and earlier used the old package
@@ -966,7 +973,7 @@ auto-increment the build number.
 ### ⚖️ Legal
 
 All six documents are readable in-app (Chinese / English, offline): **OOBE step 2** opens the EULA, privacy
-policy and disclaimer; **Settings → Guide & Legal (GUIDE & LEGAL) → Legal information** first shows the
+policy and disclaimer; **Settings → 引导与法律 (Guide & Legal) → Legal information** first shows the
 two-column **document library** (numbers / titles / summaries), and selecting a card opens the **paper reading
 card** (Chinese/English switch, back to library, next document). The texts ship in the APK under
 `assets/legal/{zh,en}/`, generated from `legal/` by `tools/sync-legal-assets.py`.
